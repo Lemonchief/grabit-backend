@@ -1,0 +1,4 @@
+name: grabit-dev
+
+include:
+  - path: ./infra/docker/docker-compose.dev.yaml

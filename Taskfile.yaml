@@ -1,0 +1,19 @@
+version: "3"
+
+tasks:
+  gen-auth-proto:
+    desc: "Generate auth code from proto file"
+    cmds:
+      - protoc -I proto proto/auth.proto --go_out=./gen/auth/ --go_opt=paths=source_relative --go-grpc_out=./gen/auth/ --go-grpc_opt=paths=source_relative
+
+  dev:
+    cmds:
+      - docker compose -f docker-compose.yaml -f infra/docker/docker-compose.dev.yaml up -d
+
+  prod:
+    cmds:
+      - docker compose -f docker-compose.yaml -f infra/docker/docker-compose.prod.yaml up -d
+
+  down:
+    cmds:
+      - docker compose down

@@ -1,0 +1,9 @@
+tls:
+  certificates:
+    - certFile: /etc/traefik/cert/localhost.pem
+      keyFile: /etc/traefik/cert/localhost-key.pem
+  stores:
+    default:
+      defaultCertificate:
+        certFile: /etc/traefik/cert/localhost.pem
+        keyFile: /etc/traefik/cert/localhost-key.pem
