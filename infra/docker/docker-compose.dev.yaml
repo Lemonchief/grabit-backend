@@ -111,6 +111,19 @@ services:
     networks:
       - keycloak
 
+  redis:
+    image: redis:7.2-alpine
+    container_name: bff-redis
+    restart: unless-stopped
+    command: redis-server --save 60 1 --loglevel warning
+    networks:
+      - proxy
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
 volumes:
   keycloak-db-data-test:
 

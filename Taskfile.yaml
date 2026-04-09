@@ -8,11 +8,11 @@ tasks:
 
   dev:
     cmds:
-      - docker compose -f docker-compose.yaml -f infra/docker/docker-compose.dev.yaml up -d
+      - docker compose -f docker-compose.dev.yaml up
 
   prod:
     cmds:
-      - docker compose -f docker-compose.yaml -f infra/docker/docker-compose.prod.yaml up -d
+      - docker compose -f docker-compose.prod.yaml up -d
 
   down:
     cmds:

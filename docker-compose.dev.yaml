@@ -2,3 +2,35 @@ name: grabit-dev
 
 include:
   - path: ./infra/docker/docker-compose.dev.yaml
+
+services:
+  bff:
+    build:
+      context: ./services/bff
+      dockerfile: Dockerfile
+    container_name: bff
+    environment:
+      - CONFIG_PATH=/app/config/config.yaml
+      - KEYCLOAK_WEB_SECRET=${KEYCLOAK_WEB_SECRET}
+      - KEYCLOAK_MOBILE_SECRET=${KEYCLOAK_MOBILE_SECRET}
+    depends_on:
+      redis:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    networks:
+      - proxy
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=proxy"
+
+      - "traefik.http.routers.bff.entrypoints=http"
+      - "traefik.http.routers.bff.rule=Host(`grabit.localhost`) && PathPrefix(`/api/v1`)"
+      - "traefik.http.routers.bff.middlewares=traefik-https-redirect@docker"
+
+      - "traefik.http.routers.bff-secure.entrypoints=https"
+      - "traefik.http.routers.bff-secure.rule=Host(`grabit.localhost`) && PathPrefix(`/api/v1`)"
+      - "traefik.http.routers.bff-secure.tls=true"
+      - "traefik.http.routers.bff-secure.service=bff-service"
+
+      - "traefik.http.services.bff-service.loadbalancer.server.port=8000"

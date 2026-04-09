@@ -1,0 +1,60 @@
+package http
+
+import (
+	"github.com/GrabIt-org/grabit-backend/services/bff/internal/service"
+	"log/slog"
+	"net/http"
+	"strings"
+)
+
+type SSOMiddleware struct {
+	log *slog.Logger
+	svc SSOService
+}
+
+func NewSSOMiddleware(log *slog.Logger, svc *service.SSOService) *SSOMiddleware {
+	return &SSOMiddleware{log: log, svc: svc}
+}
+
+func (m *SSOMiddleware) VerifySession(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var sessionID string
+		clientType := m.detectClient(r.URL.Path)
+
+		if clientType == "web" {
+			cookie, err := r.Cookie("session_id")
+			if err != nil {
+				m.log.Warn("session verification failed: no cookie found", "err", err)
+				http.Error(w, "Unauthorized", http.StatusUnauthorized)
+				return
+			}
+			sessionID = cookie.Value
+		} else {
+			authHeader := r.Header.Get("Authorization")
+			sessionID = strings.TrimPrefix(authHeader, "Bearer ")
+		}
+
+		if sessionID == "" || sessionID == r.Header.Get("Authorization") {
+			m.log.Warn("session verification failed: empty session id", "client", clientType)
+			http.Error(w, "Unauthorized", http.StatusUnauthorized)
+			return
+		}
+
+		token, err := m.svc.GetValidToken(r.Context(), sessionID, clientType)
+		if err != nil {
+			m.log.Warn("session verification failed: token error", "error", err)
+			http.Error(w, "Unauthorized", http.StatusUnauthorized)
+			return
+		}
+
+		r.Header.Set("Authorization", "Bearer "+token.AccessToken)
+		next.ServeHTTP(w, r)
+	})
+}
+
+func (m *SSOMiddleware) detectClient(path string) string {
+	if strings.Contains(path, "/mobile/") {
+		return "mobile"
+	}
+	return "web"
+}
