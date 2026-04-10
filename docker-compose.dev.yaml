@@ -6,14 +6,16 @@ include:
 services:
   bff:
     build:
-      context: ./services/bff
-      dockerfile: Dockerfile
+      # Context — корень монорепо, т.к. Dockerfile копирует gen/user и services/bff
+      context: .
+      dockerfile: services/bff/Dockerfile
     container_name: bff
     restart: unless-stopped
     environment:
       - CONFIG_PATH=/app/config/config.yaml
       - KEYCLOAK_WEB_SECRET=${KEYCLOAK_WEB_SECRET}
       - KEYCLOAK_MOBILE_SECRET=${KEYCLOAK_MOBILE_SECRET}
+      - USER_SERVICE_ADDR=user:50051
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://localhost:8000/health"]
       interval: 10s
@@ -24,6 +26,8 @@ services:
       redis:
         condition: service_healthy
       keycloak:
+        condition: service_healthy
+      user:
         condition: service_healthy
     networks:
       - proxy
@@ -41,3 +45,35 @@ services:
       - "traefik.http.routers.bff-secure.service=bff-service"
 
       - "traefik.http.services.bff-service.loadbalancer.server.port=8000"
+
+  user:
+    build:
+      # Context — корень монорепо, т.к. Dockerfile копирует gen/user и services/user
+      context: .
+      dockerfile: services/user/Dockerfile
+    container_name: user
+    restart: unless-stopped
+    environment:
+      - CONFIG_PATH=/app/config/config.yaml
+      - USER_DB_DSN=postgresql://${USER_DB_USER}:${USER_DB_PASSWORD}@postgres-user:5432/user_db
+      - MINIO_ACCESS_KEY=${MINIO_ACCESS_KEY}
+      - MINIO_SECRET_KEY=${MINIO_SECRET_KEY}
+      - RABBITMQ_URL=amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672/
+      - KEYCLOAK_JWKS_URL=http://keycloak:8080/realms/grabit/protocol/openid-connect/certs
+    healthcheck:
+      test: ["CMD", "nc", "-z", "localhost", "50051"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 15s
+    depends_on:
+      postgres-user:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    networks:
+      - proxy

@@ -8,11 +8,12 @@ import (
 )
 
 type Config struct {
-	ServiceName string         `yaml:"service_name" env:"SERVICE_NAME" env-default:"auth_service"`
-	Env         string         `yaml:"env" env-default:"local"`
-	HTTP        HTTPConfig     `yaml:"http"`
-	Redis       RedisConfig    `yaml:"redis"`
-	Keycloak    KeycloakConfig `yaml:"keycloak"`
+	ServiceName string            `yaml:"service_name" env:"SERVICE_NAME" env-default:"auth_service"`
+	Env         string            `yaml:"env" env-default:"local"`
+	HTTP        HTTPConfig        `yaml:"http"`
+	Redis       RedisConfig       `yaml:"redis"`
+	Keycloak    KeycloakConfig    `yaml:"keycloak"`
+	UserService UserServiceConfig `yaml:"user_service"`
 }
 
 type HTTPConfig struct {
@@ -53,6 +54,10 @@ type MobileClientConfig struct {
 	ClientID     string `yaml:"client_id"`
 	ClientSecret string `yaml:"client_secret" env:"KEYCLOAK_MOBILE_SECRET" env-required:"true"`
 	RedirectURL  string `yaml:"redirect_url"`
+}
+
+type UserServiceConfig struct {
+	Addr string `yaml:"addr" env:"USER_SERVICE_ADDR" env-default:"localhost:50051"`
 }
 
 func MustLoad() *Config {

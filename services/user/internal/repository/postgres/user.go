@@ -1,0 +1,304 @@
+package postgres
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+type User struct {
+	ID                  uuid.UUID
+	KeycloakID          uuid.UUID
+	Email               string
+	Username            *string
+	FirstName           *string
+	LastName            *string
+	Gender              *string
+	BirthDate           *time.Time
+	Phone               *string
+	AvatarURL           *string
+	AvgRatingAsOwner    float64
+	ReviewCountAsOwner  int32
+	AvgRatingAsRenter   float64
+	ReviewCountAsRenter int32
+	CreatedAt           time.Time
+	UpdatedAt           time.Time
+	DeletedAt           *time.Time
+}
+
+// IsProfileComplete — единый критерий завершённости профиля.
+// Должен совпадать с критерием очистки в DeleteIncompleteOlderThan.
+func (u *User) IsProfileComplete() bool {
+	return u.Username != nil && u.FirstName != nil && u.LastName != nil && u.BirthDate != nil
+}
+
+var ErrNotFound = errors.New("user not found")
+var ErrUsernameTaken = errors.New("username already taken")
+var ErrDeleted = errors.New("user account is deleted")
+
+type CompleteProfileParams struct {
+	Username  string
+	FirstName string
+	LastName  string
+	BirthDate time.Time
+	Gender    *string
+	Phone     *string
+}
+
+type UpdateProfileParams struct {
+	FirstName *string
+	LastName  *string
+	Gender    *string
+	BirthDate *time.Time
+	Phone     *string
+}
+
+type UserRepository struct {
+	db *pgxpool.Pool
+}
+
+func NewUserRepository(db *pgxpool.Pool) *UserRepository {
+	return &UserRepository{db: db}
+}
+
+// Upsert создаёт или обновляет пользователя по keycloak_id.
+// Email обновляется всегда — Keycloak является источником истины.
+// Возвращает ErrDeleted если аккаунт мягко удалён.
+func (r *UserRepository) Upsert(ctx context.Context, keycloakID uuid.UUID, email string) (*User, error) {
+	const op = "postgres.UserRepository.Upsert"
+
+	query := `
+		INSERT INTO users (keycloak_id, email)
+		VALUES ($1, $2)
+		ON CONFLICT (keycloak_id) DO UPDATE
+			SET email = EXCLUDED.email, updated_at = NOW()
+		RETURNING id, keycloak_id, email, username, first_name, last_name,
+		          gender, birth_date, phone, avatar_url,
+		          avg_rating_as_owner, review_count_as_owner,
+		          avg_rating_as_renter, review_count_as_renter,
+		          created_at, updated_at, deleted_at
+	`
+
+	u, err := r.scanUser(ctx, op, r.db.QueryRow(ctx, query, keycloakID, email))
+	if err != nil {
+		return nil, err
+	}
+	if u.DeletedAt != nil {
+		return nil, ErrDeleted
+	}
+	return u, nil
+}
+
+// GetByKeycloakID ищет пользователя по keycloak_id. Возвращает ErrNotFound если не найден.
+func (r *UserRepository) GetByKeycloakID(ctx context.Context, keycloakID uuid.UUID) (*User, error) {
+	const op = "postgres.UserRepository.GetByKeycloakID"
+
+	query := `
+		SELECT id, keycloak_id, email, username, first_name, last_name,
+		       gender, birth_date, phone, avatar_url,
+		       avg_rating_as_owner, review_count_as_owner,
+		       avg_rating_as_renter, review_count_as_renter,
+		       created_at, updated_at, deleted_at
+		FROM users
+		WHERE keycloak_id = $1 AND deleted_at IS NULL
+	`
+
+	return r.scanUser(ctx, op, r.db.QueryRow(ctx, query, keycloakID))
+}
+
+// GetByUsername ищет активного пользователя по username.
+func (r *UserRepository) GetByUsername(ctx context.Context, username string) (*User, error) {
+	const op = "postgres.UserRepository.GetByUsername"
+
+	query := `
+		SELECT id, keycloak_id, email, username, first_name, last_name,
+		       gender, birth_date, phone, avatar_url,
+		       avg_rating_as_owner, review_count_as_owner,
+		       avg_rating_as_renter, review_count_as_renter,
+		       created_at, updated_at, deleted_at
+		FROM users
+		WHERE username = $1 AND deleted_at IS NULL
+	`
+
+	return r.scanUser(ctx, op, r.db.QueryRow(ctx, query, username))
+}
+
+// IsUsernameTaken проверяет занятость username среди активных пользователей.
+func (r *UserRepository) IsUsernameTaken(ctx context.Context, username string) (bool, error) {
+	const op = "postgres.UserRepository.IsUsernameTaken"
+
+	var exists bool
+	err := r.db.QueryRow(ctx,
+		`SELECT EXISTS(SELECT 1 FROM users WHERE username = $1 AND deleted_at IS NULL)`,
+		username,
+	).Scan(&exists)
+	if err != nil {
+		return false, fmt.Errorf("%s: %w", op, err)
+	}
+	return exists, nil
+}
+
+// CompleteProfile заполняет профиль впервые и возвращает обновлённого пользователя.
+func (r *UserRepository) CompleteProfile(ctx context.Context, keycloakID uuid.UUID, p CompleteProfileParams) (*User, error) {
+	const op = "postgres.UserRepository.CompleteProfile"
+
+	query := `
+		UPDATE users
+		SET username   = $1,
+		    first_name = $2,
+		    last_name  = $3,
+		    birth_date = $4,
+		    gender     = $5,
+		    phone      = $6,
+		    updated_at = NOW()
+		WHERE keycloak_id = $7 AND deleted_at IS NULL
+		RETURNING id, keycloak_id, email, username, first_name, last_name,
+		          gender, birth_date, phone, avatar_url,
+		          avg_rating_as_owner, review_count_as_owner,
+		          avg_rating_as_renter, review_count_as_renter,
+		          created_at, updated_at, deleted_at
+	`
+
+	return r.scanUser(ctx, op, r.db.QueryRow(ctx, query,
+		p.Username, p.FirstName, p.LastName, p.BirthDate,
+		p.Gender, p.Phone, keycloakID,
+	))
+}
+
+// UpdateProfile обновляет только переданные (не nil) поля профиля.
+func (r *UserRepository) UpdateProfile(ctx context.Context, keycloakID uuid.UUID, p UpdateProfileParams) (*User, error) {
+	const op = "postgres.UserRepository.UpdateProfile"
+
+	query := `
+		UPDATE users
+		SET first_name = COALESCE($1, first_name),
+		    last_name  = COALESCE($2, last_name),
+		    gender     = COALESCE($3, gender),
+		    birth_date = COALESCE($4, birth_date),
+		    phone      = COALESCE($5, phone),
+		    updated_at = NOW()
+		WHERE keycloak_id = $6 AND deleted_at IS NULL
+		RETURNING id, keycloak_id, email, username, first_name, last_name,
+		          gender, birth_date, phone, avatar_url,
+		          avg_rating_as_owner, review_count_as_owner,
+		          avg_rating_as_renter, review_count_as_renter,
+		          created_at, updated_at, deleted_at
+	`
+
+	return r.scanUser(ctx, op, r.db.QueryRow(ctx, query,
+		p.FirstName, p.LastName, p.Gender, p.BirthDate, p.Phone, keycloakID,
+	))
+}
+
+// UpdateAvatarURL обновляет URL аватара.
+func (r *UserRepository) UpdateAvatarURL(ctx context.Context, keycloakID uuid.UUID, avatarURL string) (*User, error) {
+	const op = "postgres.UserRepository.UpdateAvatarURL"
+
+	query := `
+		UPDATE users SET avatar_url = $1, updated_at = NOW()
+		WHERE keycloak_id = $2 AND deleted_at IS NULL
+		RETURNING id, keycloak_id, email, username, first_name, last_name,
+		          gender, birth_date, phone, avatar_url,
+		          avg_rating_as_owner, review_count_as_owner,
+		          avg_rating_as_renter, review_count_as_renter,
+		          created_at, updated_at, deleted_at
+	`
+
+	return r.scanUser(ctx, op, r.db.QueryRow(ctx, query, avatarURL, keycloakID))
+}
+
+// RemoveAvatarURL обнуляет avatar_url.
+func (r *UserRepository) RemoveAvatarURL(ctx context.Context, keycloakID uuid.UUID) error {
+	const op = "postgres.UserRepository.RemoveAvatarURL"
+
+	_, err := r.db.Exec(ctx,
+		`UPDATE users SET avatar_url = NULL, updated_at = NOW() WHERE keycloak_id = $1 AND deleted_at IS NULL`,
+		keycloakID,
+	)
+	if err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+	return nil
+}
+
+// SoftDelete выставляет deleted_at = NOW().
+func (r *UserRepository) SoftDelete(ctx context.Context, keycloakID uuid.UUID) error {
+	const op = "postgres.UserRepository.SoftDelete"
+
+	tag, err := r.db.Exec(ctx,
+		`UPDATE users SET deleted_at = NOW() WHERE keycloak_id = $1 AND deleted_at IS NULL`,
+		keycloakID,
+	)
+	if err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+	if tag.RowsAffected() == 0 {
+		return fmt.Errorf("%s: %w", op, ErrNotFound)
+	}
+	return nil
+}
+
+// UpdateRating пересчитывает рейтинг пользователя (вызывается из RabbitMQ consumer).
+// role: "owner" | "renter"
+func (r *UserRepository) UpdateRating(ctx context.Context, userID uuid.UUID, role string, newAvg float64, newCount int32) error {
+	const op = "postgres.UserRepository.UpdateRating"
+
+	var query string
+	switch role {
+	case "owner":
+		query = `UPDATE users SET avg_rating_as_owner = $1, review_count_as_owner = $2, updated_at = NOW() WHERE id = $3`
+	case "renter":
+		query = `UPDATE users SET avg_rating_as_renter = $1, review_count_as_renter = $2, updated_at = NOW() WHERE id = $3`
+	default:
+		return fmt.Errorf("%s: unknown role %q", op, role)
+	}
+
+	_, err := r.db.Exec(ctx, query, newAvg, newCount, userID)
+	if err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+	return nil
+}
+
+// DeleteIncompleteOlderThan удаляет пользователей с незавершённым профилем
+// старше указанного количества дней. Возвращает количество удалённых строк.
+func (r *UserRepository) DeleteIncompleteOlderThan(ctx context.Context, days int) (int64, error) {
+	const op = "postgres.UserRepository.DeleteIncompleteOlderThan"
+
+	tag, err := r.db.Exec(ctx, `
+		DELETE FROM users
+		WHERE (username IS NULL OR first_name IS NULL OR last_name IS NULL OR birth_date IS NULL)
+		  AND deleted_at IS NULL
+		  AND created_at < NOW() - ($1 || ' days')::INTERVAL
+	`, days)
+	if err != nil {
+		return 0, fmt.Errorf("%s: %w", op, err)
+	}
+	return tag.RowsAffected(), nil
+}
+
+// ─── helpers ─────────────────────────────────────────────────────────────────
+
+func (r *UserRepository) scanUser(ctx context.Context, op string, row pgx.Row) (*User, error) {
+	var u User
+	err := row.Scan(
+		&u.ID, &u.KeycloakID, &u.Email,
+		&u.Username, &u.FirstName, &u.LastName,
+		&u.Gender, &u.BirthDate, &u.Phone, &u.AvatarURL,
+		&u.AvgRatingAsOwner, &u.ReviewCountAsOwner,
+		&u.AvgRatingAsRenter, &u.ReviewCountAsRenter,
+		&u.CreatedAt, &u.UpdatedAt, &u.DeletedAt,
+	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, fmt.Errorf("%s: %w", op, ErrNotFound)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("%s: scan: %w", op, err)
+	}
+	return &u, nil
+}

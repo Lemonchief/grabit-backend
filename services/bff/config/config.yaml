@@ -34,11 +34,5 @@ keycloak:
     redirect_url: "grabit://sso/callback"
 
 
-#jwt:
-#  jwks_url: https://auth.example.com/realms/grabit/protocol/openid-connect/certs
-#
-#services:
-#  user_service:
-#    grpc_addr: user:50051
-#  rent_service:
-#    grpc_addr: rent:50052
+user_service:
+  addr: "user:50051"
