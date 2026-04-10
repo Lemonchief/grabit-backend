@@ -32,34 +32,25 @@ services:
   keycloak:
     build: ../keycloak
     container_name: keycloak
-    command: start-dev --import-realm
+    # --import-realm убран: конфигурацией управляет keycloak-config (keycloak-config-cli)
+    command: start-dev
     environment:
       KC_HOSTNAME: ${KC_HOSTNAME}
-
-#      KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_BOOTSTRAP_ADMIN_USERNAME}
-#      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD}
-
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_BOOTSTRAP_ADMIN_USERNAME}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD}
       KC_DB: postgres
       KC_DB_URL: jdbc:postgresql://postgres/${POSTGRES_DB}
       KC_DB_USERNAME: ${POSTGRES_USER}
       KC_DB_PASSWORD: ${POSTGRES_PASSWORD}
-
       KC_PROXY_HEADERS: xforwarded
       KC_HTTP_ENABLED: true
       KC_HEALTH_ENABLED: true
-
-      YANDEX_CLIENT_ID: ${YANDEX_CLIENT_ID}
-      YANDEX_SECRET: ${YANDEX_SECRET}
-      YANDEX_EMAIL_PASSWORD: ${YANDEX_EMAIL_PASSWORD}
-    volumes:
-      - ../keycloak/realms/my-realm-export.json:/opt/keycloak/data/import/grabit.json
-      - ../keycloak/realms/master-admin-export.json:/opt/keycloak/data/import/master.json
     healthcheck:
-      test: [ "CMD-SHELL", "cat < /dev/null > /dev/tcp/127.0.0.1/8080" ]
-      interval: 5s
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && grep -q 'UP' <&3"]
+      interval: 10s
       timeout: 5s
-      retries: 12
-      start_period: 10s
+      retries: 15
+      start_period: 60s
     restart: unless-stopped
     depends_on:
       postgres:
@@ -83,27 +74,45 @@ services:
       - "traefik.http.routers.keycloak-secure.service=keycloak"
       - "traefik.http.services.keycloak.loadbalancer.server.port=8080"
 
+  # Применяет конфигурацию Keycloak через Admin API при каждом старте (идемпотентно).
+  # Чтобы добавить IdP или изменить настройки — редактируй infra/keycloak/config/grabit.json,
+  # затем перезапусти этот сервис: docker compose restart keycloak-config
+  keycloak-config:
+    image: adorsys/keycloak-config-cli:latest-26.0.5
+    container_name: keycloak-config
+    restart: on-failure
+    environment:
+      KEYCLOAK_URL: http://keycloak:8080
+      KEYCLOAK_USER: ${KC_BOOTSTRAP_ADMIN_USERNAME}
+      KEYCLOAK_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD}
+      KEYCLOAK_AVAILABILITYCHECK_ENABLED: "true"
+      KEYCLOAK_AVAILABILITYCHECK_TIMEOUT: "120s"
+      IMPORT_FILES_LOCATIONS: /config/*
+      IMPORT_VARSUBSTITUTION_ENABLED: "true"
+      # Переменные для подстановки в grabit.json
+      YANDEX_CLIENT_ID: ${YANDEX_CLIENT_ID}
+      YANDEX_SECRET: ${YANDEX_SECRET}
+      YANDEX_EMAIL_PASSWORD: ${YANDEX_EMAIL_PASSWORD}
+    volumes:
+      - ../keycloak/config:/config:ro
+    depends_on:
+      keycloak:
+        condition: service_healthy
+    networks:
+      - proxy
+
   postgres:
-    image: postgres:18
+    image: postgres:17-alpine
     container_name: keycloak-db
     restart: unless-stopped
     volumes:
-      - keycloak-db-data-test:/var/lib/postgresql
+      - keycloak-db-data:/var/lib/postgresql/data
     environment:
       POSTGRES_DB: ${POSTGRES_DB}
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     healthcheck:
-      test:
-        [
-          "CMD",
-          "pg_isready",
-          "-q",
-          "-d",
-          "${POSTGRES_DB}",
-          "-U",
-          "${POSTGRES_USER}",
-        ]
+      test: ["CMD", "pg_isready", "-q", "-d", "${POSTGRES_DB}", "-U", "${POSTGRES_USER}"]
       interval: 10s
       timeout: 5s
       retries: 3
@@ -111,12 +120,24 @@ services:
     networks:
       - keycloak
 
+  redis:
+    image: redis:7.2-alpine
+    container_name: bff-redis
+    restart: unless-stopped
+    command: redis-server --save 60 1 --loglevel warning
+    networks:
+      - proxy
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
 volumes:
-  keycloak-db-data-test:
+  keycloak-db-data:
 
 networks:
   keycloak:
     name: keycloak
   proxy:
     name: proxy
-
