@@ -24,7 +24,7 @@ func (m *SSOMiddleware) VerifySession(next http.Handler) http.Handler {
 		if clientType == "web" {
 			cookie, err := r.Cookie("session_id")
 			if err != nil {
-				m.log.Warn("session verification failed: no cookie found", "err", err)
+				m.log.Warn("session verification failed: no cookie found", "error", err)
 				http.Error(w, "Unauthorized", http.StatusUnauthorized)
 				return
 			}

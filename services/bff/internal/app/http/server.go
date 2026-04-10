@@ -6,7 +6,6 @@ import (
 	"context"
 	"log/slog"
 	"net/http"
-	"time"
 )
 
 type Server struct {
@@ -19,9 +18,9 @@ func NewServer(log *slog.Logger, cfg config.HTTPConfig, handler http.Handler) *S
 		httpServer: &http.Server{
 			Addr:         cfg.Host + ":" + cfg.Port,
 			Handler:      handler,
-			ReadTimeout:  time.Duration(cfg.ReadTimeout) * time.Second,
-			WriteTimeout: time.Duration(cfg.WriteTimeout) * time.Second,
-			IdleTimeout:  time.Duration(cfg.IdleTimeout) * time.Second,
+			ReadTimeout:  cfg.ReadTimeout,
+			WriteTimeout: cfg.WriteTimeout,
+			IdleTimeout:  cfg.IdleTimeout,
 		},
 		log: log,
 	}

@@ -11,6 +11,8 @@ RUN CGO_ENABLED=0 go build -o /bff ./cmd/app/main.go
 
 FROM alpine:3.23
 
+RUN apk add --no-cache wget
+
 WORKDIR /app
 
 COPY --from=builder /bff .

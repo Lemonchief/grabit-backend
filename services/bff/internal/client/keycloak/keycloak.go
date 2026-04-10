@@ -3,6 +3,7 @@ package client
 import (
 	"context"
 	"fmt"
+
 	"github.com/GrabIt-org/grabit-backend/services/bff/internal/config"
 	"golang.org/x/oauth2"
 )
@@ -37,21 +38,37 @@ func NewKeycloakClient(cfg config.KeycloakConfig) *KeycloakClient {
 	}
 }
 
+func (k *KeycloakClient) cfg(clientType string) (*oauth2.Config, error) {
+	c, ok := k.configs[clientType]
+	if !ok {
+		return nil, fmt.Errorf("unknown client type: %s", clientType)
+	}
+	return c, nil
+}
+
 // GetAuthURL генерирует ссылку, на которую перенаправляется пользователь
-func (k *KeycloakClient) GetAuthURL(state string, clientType string) string {
-	return k.configs[clientType].AuthCodeURL(state)
+func (k *KeycloakClient) GetAuthURL(state string, clientType string) (string, error) {
+	c, err := k.cfg(clientType)
+	if err != nil {
+		return "", err
+	}
+	return c.AuthCodeURL(state), nil
 }
 
 // ExchangeCode меняет временный код на реальные токены (JWT)
 func (k *KeycloakClient) ExchangeCode(ctx context.Context, code string, clientType string) (*oauth2.Token, error) {
-	fmt.Println("ClientID= " + k.configs[clientType].ClientID)
-	fmt.Println("ClientSecret= " + k.configs[clientType].ClientSecret)
-	fmt.Println("RedirectURL= " + k.configs[clientType].RedirectURL)
-
-	return k.configs[clientType].Exchange(ctx, code)
+	c, err := k.cfg(clientType)
+	if err != nil {
+		return nil, err
+	}
+	return c.Exchange(ctx, code)
 }
 
 // RefreshToken получает новые токены, если Access истёк
 func (k *KeycloakClient) RefreshToken(ctx context.Context, refreshToken string, clientType string) (*oauth2.Token, error) {
-	return k.configs[clientType].TokenSource(ctx, &oauth2.Token{RefreshToken: refreshToken}).Token()
+	c, err := k.cfg(clientType)
+	if err != nil {
+		return nil, err
+	}
+	return c.TokenSource(ctx, &oauth2.Token{RefreshToken: refreshToken}).Token()
 }

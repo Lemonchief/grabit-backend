@@ -1,0 +1,156 @@
+basePath: /api/v1
+host: grabit.localhost
+info:
+  contact: {}
+  description: Auth gateway для платформы аренды GrabIt. Обрабатывает SSO через Keycloak
+    и проксирует запросы к микросервисам.
+  title: GrabIt BFF API
+  version: "1.0"
+paths:
+  /mobile/sso/exchange:
+    post:
+      consumes:
+      - application/json
+      description: Принимает код авторизации от мобильного приложения и возвращает
+        session_id. Только для mobile-клиента.
+      parameters:
+      - description: Authorization code
+        in: body
+        name: body
+        required: true
+        schema:
+          properties:
+            code:
+              type: string
+          type: object
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            properties:
+              session_id:
+                type: string
+            type: object
+        "400":
+          description: Invalid request
+          schema:
+            type: string
+        "401":
+          description: Unauthorized
+          schema:
+            type: string
+      summary: SSO Token Exchange (Mobile)
+      tags:
+      - SSO
+  /mobile/sso/login:
+    get:
+      description: Перенаправляет пользователя на страницу входа Keycloak. Работает
+        для web и mobile клиентов в зависимости от пути запроса.
+      responses:
+        "307":
+          description: Redirect to Keycloak
+          schema:
+            type: string
+        "500":
+          description: Internal server error
+          schema:
+            type: string
+      summary: SSO Login
+      tags:
+      - SSO
+  /mobile/sso/logout:
+    post:
+      description: 'Удаляет сессию. Web: читает session_id из cookie, сбрасывает cookie.
+        Mobile: читает session_id из Bearer-токена.'
+      responses:
+        "204":
+          description: No content
+          schema:
+            type: string
+        "400":
+          description: No active session
+          schema:
+            type: string
+        "500":
+          description: Internal server error
+          schema:
+            type: string
+      security:
+      - BearerAuth: []
+      summary: SSO Logout
+      tags:
+      - SSO
+  /web/sso/callback:
+    get:
+      description: Принимает код авторизации от Keycloak, создаёт сессию и устанавливает
+        cookie session_id. Только для web-клиента.
+      parameters:
+      - description: Authorization code from Keycloak
+        in: query
+        name: code
+        required: true
+        type: string
+      - description: CSRF state token
+        in: query
+        name: state
+        required: true
+        type: string
+      responses:
+        "302":
+          description: Redirect to /
+          schema:
+            type: string
+        "400":
+          description: Invalid state or missing code
+          schema:
+            type: string
+        "401":
+          description: Unauthorized
+          schema:
+            type: string
+      summary: SSO Callback (Web)
+      tags:
+      - SSO
+  /web/sso/login:
+    get:
+      description: Перенаправляет пользователя на страницу входа Keycloak. Работает
+        для web и mobile клиентов в зависимости от пути запроса.
+      responses:
+        "307":
+          description: Redirect to Keycloak
+          schema:
+            type: string
+        "500":
+          description: Internal server error
+          schema:
+            type: string
+      summary: SSO Login
+      tags:
+      - SSO
+  /web/sso/logout:
+    post:
+      description: 'Удаляет сессию. Web: читает session_id из cookie, сбрасывает cookie.
+        Mobile: читает session_id из Bearer-токена.'
+      responses:
+        "204":
+          description: No content
+          schema:
+            type: string
+        "400":
+          description: No active session
+          schema:
+            type: string
+        "500":
+          description: Internal server error
+          schema:
+            type: string
+      security:
+      - BearerAuth: []
+      summary: SSO Logout
+      tags:
+      - SSO
+schemes:
+- https
+swagger: "2.0"

@@ -9,10 +9,17 @@ services:
       context: ./services/bff
       dockerfile: Dockerfile
     container_name: bff
+    restart: unless-stopped
     environment:
       - CONFIG_PATH=/app/config/config.yaml
       - KEYCLOAK_WEB_SECRET=${KEYCLOAK_WEB_SECRET}
       - KEYCLOAK_MOBILE_SECRET=${KEYCLOAK_MOBILE_SECRET}
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://localhost:8000/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
     depends_on:
       redis:
         condition: service_healthy

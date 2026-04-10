@@ -6,9 +6,20 @@ tasks:
     cmds:
       - protoc -I proto proto/auth.proto --go_out=./gen/auth/ --go_opt=paths=source_relative --go-grpc_out=./gen/auth/ --go-grpc_opt=paths=source_relative
 
+  swagger-bff:
+    desc: "Regenerate Swagger docs for BFF service"
+    dir: services/bff
+    cmds:
+      - swag init -g cmd/app/main.go -o docs
+
+  keycloak-apply:
+    desc: "Повторно применить конфиг Keycloak после изменения infra/keycloak/config/grabit.json"
+    cmds:
+      - docker compose -f docker-compose.dev.yaml restart keycloak-config
+
   dev:
     cmds:
-      - docker compose -f docker-compose.dev.yaml up
+      - docker compose -f docker-compose.dev.yaml up -d
 
   prod:
     cmds:
