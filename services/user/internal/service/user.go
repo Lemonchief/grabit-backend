@@ -1,0 +1,237 @@
+package service
+
+import (
+	"context"
+	"fmt"
+	"log/slog"
+	"time"
+
+	"github.com/GrabIt-org/grabit-backend/services/user/internal/client/rabbitmq"
+	"github.com/GrabIt-org/grabit-backend/services/user/internal/repository/postgres"
+	"github.com/google/uuid"
+)
+
+// ─── Interfaces ───────────────────────────────────────────────────────────────
+
+type UserRepository interface {
+	Upsert(ctx context.Context, keycloakID uuid.UUID, email string) (*postgres.User, error)
+	GetByKeycloakID(ctx context.Context, keycloakID uuid.UUID) (*postgres.User, error)
+	GetByUsername(ctx context.Context, username string) (*postgres.User, error)
+	IsUsernameTaken(ctx context.Context, username string) (bool, error)
+	CompleteProfile(ctx context.Context, keycloakID uuid.UUID, p postgres.CompleteProfileParams) (*postgres.User, error)
+	UpdateProfile(ctx context.Context, keycloakID uuid.UUID, p postgres.UpdateProfileParams) (*postgres.User, error)
+	UpdateAvatarURL(ctx context.Context, keycloakID uuid.UUID, avatarURL string) (*postgres.User, error)
+	RemoveAvatarURL(ctx context.Context, keycloakID uuid.UUID) error
+	SoftDelete(ctx context.Context, keycloakID uuid.UUID) error
+	UpdateRating(ctx context.Context, userID uuid.UUID, role string, newAvg float64, newCount int32) error
+	DeleteIncompleteOlderThan(ctx context.Context, days int) (int64, error)
+}
+
+type AvatarStorage interface {
+	UploadAvatar(ctx context.Context, userID uuid.UUID, contentType string, data []byte) (string, error)
+	DeleteAvatar(ctx context.Context, userID uuid.UUID) error
+}
+
+// ─── Service ──────────────────────────────────────────────────────────────────
+
+type UserService struct {
+	log     *slog.Logger
+	repo    UserRepository
+	storage AvatarStorage
+}
+
+func NewUserService(log *slog.Logger, repo UserRepository, storage AvatarStorage) *UserService {
+	return &UserService{log: log, repo: repo, storage: storage}
+}
+
+// CreateUser выполняет upsert по keycloak_id и возвращает внутренний ID и флаг завершённости профиля.
+func (s *UserService) CreateUser(ctx context.Context, keycloakID uuid.UUID, email string) (userID string, profileComplete bool, err error) {
+	const op = "service.UserService.CreateUser"
+
+	user, err := s.repo.Upsert(ctx, keycloakID, email)
+	if err != nil {
+		s.log.Error("upsert failed", "op", op, "keycloak_id", keycloakID, "error", err)
+		return "", false, fmt.Errorf("%s: %w", op, err)
+	}
+
+	s.log.Info("user upserted", "user_id", user.ID, "keycloak_id", keycloakID, "profile_complete", user.IsProfileComplete())
+	return user.ID.String(), user.IsProfileComplete(), nil
+}
+
+// CompleteProfile заполняет профиль впервые.
+func (s *UserService) CompleteProfile(ctx context.Context, keycloakID uuid.UUID, p postgres.CompleteProfileParams) (*postgres.User, error) {
+	const op = "service.UserService.CompleteProfile"
+
+	taken, err := s.repo.IsUsernameTaken(ctx, p.Username)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+	if taken {
+		return nil, fmt.Errorf("%s: %w", op, postgres.ErrUsernameTaken)
+	}
+
+	user, err := s.repo.CompleteProfile(ctx, keycloakID, p)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+
+	s.log.Info("profile completed", "user_id", user.ID, "username", p.Username)
+	return user, nil
+}
+
+// UpdateProfile обновляет изменяемые поля профиля.
+func (s *UserService) UpdateProfile(ctx context.Context, keycloakID uuid.UUID, p postgres.UpdateProfileParams) (*postgres.User, error) {
+	const op = "service.UserService.UpdateProfile"
+
+	user, err := s.repo.UpdateProfile(ctx, keycloakID, p)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+	return user, nil
+}
+
+// GetMe возвращает полный профиль пользователя по keycloak_id.
+func (s *UserService) GetMe(ctx context.Context, keycloakID uuid.UUID) (*postgres.User, error) {
+	const op = "service.UserService.GetMe"
+
+	user, err := s.repo.GetByKeycloakID(ctx, keycloakID)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+	return user, nil
+}
+
+// GetUserProfile возвращает публичный профиль по username.
+func (s *UserService) GetUserProfile(ctx context.Context, username string) (*postgres.User, error) {
+	const op = "service.UserService.GetUserProfile"
+
+	user, err := s.repo.GetByUsername(ctx, username)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+	return user, nil
+}
+
+// UploadAvatar загружает аватар в MinIO и сохраняет URL в БД.
+func (s *UserService) UploadAvatar(ctx context.Context, keycloakID uuid.UUID, contentType string, data []byte) (*postgres.User, error) {
+	const op = "service.UserService.UploadAvatar"
+
+	// Получаем internal UUID для MinIO ключа
+	existing, err := s.repo.GetByKeycloakID(ctx, keycloakID)
+	if err != nil {
+		return nil, fmt.Errorf("%s: get user: %w", op, err)
+	}
+
+	avatarURL, err := s.storage.UploadAvatar(ctx, existing.ID, contentType, data)
+	if err != nil {
+		return nil, fmt.Errorf("%s: upload: %w", op, err)
+	}
+
+	user, err := s.repo.UpdateAvatarURL(ctx, keycloakID, avatarURL)
+	if err != nil {
+		return nil, fmt.Errorf("%s: update url: %w", op, err)
+	}
+
+	s.log.Info("avatar uploaded", "user_id", existing.ID, "url", avatarURL)
+	return user, nil
+}
+
+// RemoveAvatar удаляет аватар из MinIO и обнуляет URL в БД.
+func (s *UserService) RemoveAvatar(ctx context.Context, keycloakID uuid.UUID) error {
+	const op = "service.UserService.RemoveAvatar"
+
+	existing, err := s.repo.GetByKeycloakID(ctx, keycloakID)
+	if err != nil {
+		return fmt.Errorf("%s: get user: %w", op, err)
+	}
+
+	if err = s.storage.DeleteAvatar(ctx, existing.ID); err != nil {
+		return fmt.Errorf("%s: delete from minio: %w", op, err)
+	}
+
+	if err = s.repo.RemoveAvatarURL(ctx, keycloakID); err != nil {
+		return fmt.Errorf("%s: update db: %w", op, err)
+	}
+	return nil
+}
+
+// DeleteUser выполняет мягкое удаление аккаунта.
+func (s *UserService) DeleteUser(ctx context.Context, keycloakID uuid.UUID) error {
+	const op = "service.UserService.DeleteUser"
+
+	if err := s.repo.SoftDelete(ctx, keycloakID); err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+	s.log.Info("user soft-deleted", "keycloak_id", keycloakID)
+	return nil
+}
+
+// CheckUsername проверяет доступность username.
+func (s *UserService) CheckUsername(ctx context.Context, username string) (bool, error) {
+	const op = "service.UserService.CheckUsername"
+
+	taken, err := s.repo.IsUsernameTaken(ctx, username)
+	if err != nil {
+		return false, fmt.Errorf("%s: %w", op, err)
+	}
+	return !taken, nil
+}
+
+// HandleReviewCreated обрабатывает событие из RabbitMQ.
+// Пересчитывает рейтинг: new_avg = (old_avg * old_count + rating) / (old_count + 1).
+func (s *UserService) HandleReviewCreated(ctx context.Context, event rabbitmq.ReviewCreatedEvent) error {
+	const op = "service.UserService.HandleReviewCreated"
+
+	userID, err := uuid.Parse(event.UserID)
+	if err != nil {
+		return fmt.Errorf("%s: invalid user_id %q: %w", op, event.UserID, err)
+	}
+
+	user, err := s.repo.GetByKeycloakID(ctx, userID)
+	if err != nil {
+		// Пробуем найти по internal ID (Rent Service может хранить internal ID)
+		return fmt.Errorf("%s: get user: %w", op, err)
+	}
+
+	var oldAvg float64
+	var oldCount int32
+	switch event.Role {
+	case "owner":
+		oldAvg = user.AvgRatingAsOwner
+		oldCount = user.ReviewCountAsOwner
+	case "renter":
+		oldAvg = user.AvgRatingAsRenter
+		oldCount = user.ReviewCountAsRenter
+	default:
+		return fmt.Errorf("%s: unknown role %q", op, event.Role)
+	}
+
+	newCount := oldCount + 1
+	newAvg := (oldAvg*float64(oldCount) + event.Rating) / float64(newCount)
+
+	if err = s.repo.UpdateRating(ctx, user.ID, event.Role, newAvg, newCount); err != nil {
+		return fmt.Errorf("%s: update rating: %w", op, err)
+	}
+	return nil
+}
+
+// RunCleanup запускает фоновую очистку незавершённых регистраций.
+// Блокирует горутину до отмены ctx.
+func (s *UserService) RunCleanup(ctx context.Context, incompleteDays int, interval time.Duration) {
+	ticker := time.NewTicker(interval)
+	defer ticker.Stop()
+
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			n, err := s.repo.DeleteIncompleteOlderThan(ctx, incompleteDays)
+			if err != nil {
+				s.log.Error("cleanup failed", "error", err)
+			} else if n > 0 {
+				s.log.Info("incomplete profiles cleaned up", "count", n)
+			}
+		}
+	}
+}

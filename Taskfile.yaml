@@ -6,6 +6,13 @@ tasks:
     cmds:
       - protoc -I proto proto/auth.proto --go_out=./gen/auth/ --go_opt=paths=source_relative --go-grpc_out=./gen/auth/ --go-grpc_opt=paths=source_relative
 
+  gen-user-proto:
+    desc: "Generate User Service gRPC code from proto/user.proto"
+    cmds:
+      - mkdir -p gen/user
+      - protoc -I proto proto/user.proto --go_out=./gen/user/ --go_opt=paths=source_relative --go-grpc_out=./gen/user/ --go-grpc_opt=paths=source_relative
+      - cd gen/user && go mod tidy
+
   swagger-bff:
     desc: "Regenerate Swagger docs for BFF service"
     dir: services/bff
@@ -17,9 +24,25 @@ tasks:
     cmds:
       - docker compose -f docker-compose.dev.yaml restart keycloak-config
 
+  mkcert:
+    desc: "Выпустить dev-сертификат для всех локальных доменов (требует установленного mkcert)"
+    cmds:
+      - mkcert
+          -cert-file infra/traefik/cert/localhost.pem
+          -key-file  infra/traefik/cert/localhost-key.pem
+          grabit.localhost
+          keycloak.localhost
+          minio.localhost
+          media.localhost
+          rabbitmq.localhost
+          traefik-dashboard.localhost
+          localhost
+          127.0.0.1
+          ::1
+
   dev:
     cmds:
-      - docker compose -f docker-compose.dev.yaml up -d
+      - docker compose -f docker-compose.dev.yaml up
 
   prod:
     cmds:

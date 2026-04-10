@@ -1,14 +1,26 @@
 FROM golang:1.26.2-alpine AS builder
 
-WORKDIR /app
+WORKDIR /workspace
 
-COPY go.mod go.sum ./
-RUN go mod download
+# Сначала копируем файлы модулей для кэширования слоёв
+COPY go.work go.work.sum ./
+COPY gen/user/go.mod gen/user/go.sum gen/user/
+COPY services/bff/go.mod services/bff/go.sum services/bff/
+# go.work ссылается на services/user — нужен go.mod чтобы workspace разрезолвился
+COPY services/user/go.mod services/user/go.sum services/user/
 
-COPY . .
+# Скачиваем зависимости (кэшируется если go.mod/go.sum не менялись)
+RUN cd services/bff && go mod download
 
+# Копируем исходный код
+COPY gen/user/ gen/user/
+COPY services/bff/ services/bff/
+
+# Собираем
+WORKDIR /workspace/services/bff
 RUN CGO_ENABLED=0 go build -o /bff ./cmd/app/main.go
 
+# ─── Runtime ──────────────────────────────────────────────────────────────────
 FROM alpine:3.23
 
 RUN apk add --no-cache wget
@@ -16,7 +28,7 @@ RUN apk add --no-cache wget
 WORKDIR /app
 
 COPY --from=builder /bff .
-COPY ./config/config.yaml ./config/config.yaml
+COPY services/bff/config/config.yaml ./config/config.yaml
 
 EXPOSE 8000
 

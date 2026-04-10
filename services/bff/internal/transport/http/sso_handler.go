@@ -14,7 +14,7 @@ import (
 )
 
 type SSOService interface {
-	Authorize(ctx context.Context, code, clientType string) (string, error)
+	Authorize(ctx context.Context, code, clientType string) (service.AuthorizeResult, error)
 	Logout(ctx context.Context, sessionID string) error
 	GetValidToken(ctx context.Context, sessionID, clientType string) (*oauth2.Token, error)
 	GenerateState(ctx context.Context) (string, error)
@@ -97,7 +97,7 @@ func (h *SSOHandler) Callback(w http.ResponseWriter, r *http.Request) {
 	}
 
 	code := r.URL.Query().Get("code")
-	sessionID, err := h.svc.Authorize(ctx, code, "web")
+	result, err := h.svc.Authorize(ctx, code, "web")
 	if err != nil {
 		log.Error("auth failed", "error", err)
 		http.Error(w, "Unauthorized", http.StatusUnauthorized)
@@ -106,14 +106,19 @@ func (h *SSOHandler) Callback(w http.ResponseWriter, r *http.Request) {
 
 	http.SetCookie(w, &http.Cookie{
 		Name:     "session_id",
-		Value:    sessionID,
+		Value:    result.SessionID,
 		Path:     "/",
 		HttpOnly: true,
 		Secure:   true,
 		SameSite: http.SameSiteStrictMode,
 		MaxAge:   int(10 * time.Hour.Seconds()),
 	})
-	http.Redirect(w, r, "/", http.StatusFound)
+
+	redirectURL := "/"
+	if !result.ProfileComplete {
+		redirectURL = "/?profile_complete=false"
+	}
+	http.Redirect(w, r, redirectURL, http.StatusFound)
 }
 
 // Exchange godoc
@@ -142,14 +147,17 @@ func (h *SSOHandler) Exchange(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
 	defer cancel()
 
-	sessionID, err := h.svc.Authorize(ctx, req.Code, "mobile")
+	result, err := h.svc.Authorize(ctx, req.Code, "mobile")
 	if err != nil {
 		log.Error("auth failed", "error", err, "client", "mobile")
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		return
 	}
 
-	data, err := json.Marshal(map[string]string{"session_id": sessionID})
+	data, err := json.Marshal(map[string]any{
+		"session_id":       result.SessionID,
+		"profile_complete": result.ProfileComplete,
+	})
 	if err != nil {
 		log.Error("failed to marshal response", "error", err)
 		http.Error(w, "internal error", http.StatusInternalServerError)

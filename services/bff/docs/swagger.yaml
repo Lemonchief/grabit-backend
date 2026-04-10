@@ -1,4 +1,147 @@
 basePath: /api/v1
+definitions:
+  http.APIResponse:
+    properties:
+      data: {}
+      error:
+        type: string
+    type: object
+  http.AvatarResp:
+    properties:
+      avatar_url:
+        example: https://minio.example.com/avatars/abc.jpg
+        type: string
+    type: object
+  http.CompleteProfileReq:
+    properties:
+      birth_date:
+        description: YYYY-MM-DD
+        example: "1992-06-15"
+        type: string
+      first_name:
+        example: Александр
+        type: string
+      gender:
+        description: male | female | other
+        example: male
+        type: string
+      last_name:
+        example: Беляев
+        type: string
+      phone:
+        example: "+79161234567"
+        type: string
+      username:
+        example: alex_92
+        type: string
+    type: object
+  http.PublicUserProfileResp:
+    properties:
+      avatar_url:
+        example: https://minio.example.com/avatars/abc.jpg
+        type: string
+      avg_rating_as_owner:
+        example: 4.8
+        type: number
+      avg_rating_as_renter:
+        example: 4.9
+        type: number
+      created_at:
+        example: "2024-01-15T10:30:00Z"
+        type: string
+      first_name:
+        example: Александр
+        type: string
+      id:
+        example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+      last_name:
+        example: Беляев
+        type: string
+      review_count_as_owner:
+        example: 12
+        type: integer
+      review_count_as_renter:
+        example: 5
+        type: integer
+      username:
+        example: alex_92
+        type: string
+    type: object
+  http.UpdateProfileReq:
+    properties:
+      birth_date:
+        description: YYYY-MM-DD
+        example: "1992-06-15"
+        type: string
+      first_name:
+        example: Александр
+        type: string
+      gender:
+        description: male | female | other
+        example: male
+        type: string
+      last_name:
+        example: Беляев
+        type: string
+      phone:
+        example: "+79161234567"
+        type: string
+    type: object
+  http.UserProfileResp:
+    properties:
+      avatar_url:
+        example: https://minio.example.com/avatars/abc.jpg
+        type: string
+      avg_rating_as_owner:
+        example: 4.8
+        type: number
+      avg_rating_as_renter:
+        example: 4.9
+        type: number
+      birth_date:
+        example: "1992-06-15"
+        type: string
+      created_at:
+        example: "2024-01-15T10:30:00Z"
+        type: string
+      email:
+        example: user@example.com
+        type: string
+      first_name:
+        example: Александр
+        type: string
+      gender:
+        example: male
+        type: string
+      id:
+        example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+      last_name:
+        example: Беляев
+        type: string
+      phone:
+        example: "+79161234567"
+        type: string
+      profile_complete:
+        example: false
+        type: boolean
+      review_count_as_owner:
+        example: 12
+        type: integer
+      review_count_as_renter:
+        example: 5
+        type: integer
+      username:
+        example: alex_92
+        type: string
+    type: object
+  http.UsernameCheckResp:
+    properties:
+      available:
+        example: true
+        type: boolean
+    type: object
 host: grabit.localhost
 info:
   contact: {}
@@ -82,6 +225,235 @@ paths:
       summary: SSO Logout
       tags:
       - SSO
+  /mobile/users/{username}:
+    get:
+      description: Возвращает публичный профиль пользователя по username. Авторизация
+        не требуется.
+      parameters:
+      - description: Username пользователя
+        example: '"alex_92"'
+        in: path
+        name: username
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/http.PublicUserProfileResp'
+              type: object
+        "404":
+          description: Пользователь не найден
+          schema:
+            $ref: '#/definitions/http.APIResponse'
+      summary: Публичный профиль
+      tags:
+      - Users
+  /mobile/users/me:
+    delete:
+      description: Мягкое удаление (soft delete). Сессия немедленно отзывается.
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.APIResponse'
+      security:
+      - BearerAuth: []
+      summary: Удалить аккаунт
+      tags:
+      - Users
+    get:
+      description: Возвращает полный профиль авторизованного пользователя включая
+        email, телефон и оба рейтинга.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/http.UserProfileResp'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.APIResponse'
+      security:
+      - BearerAuth: []
+      summary: Свой профиль
+      tags:
+      - Users
+  /mobile/users/me/avatar:
+    delete:
+      description: Сбрасывает аватар к дефолтному.
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.APIResponse'
+      security:
+      - BearerAuth: []
+      summary: Удалить аватар
+      tags:
+      - Users
+    post:
+      consumes:
+      - multipart/form-data
+      description: Принимает изображение (image/jpeg, image/png, image/webp), максимум
+        4 МБ. Старый аватар заменяется.
+      parameters:
+      - description: Файл изображения
+        in: formData
+        name: avatar
+        required: true
+        type: file
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/http.AvatarResp'
+              type: object
+        "400":
+          description: Файл отсутствует или слишком большой
+          schema:
+            $ref: '#/definitions/http.APIResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.APIResponse'
+      security:
+      - BearerAuth: []
+      summary: Загрузить аватар
+      tags:
+      - Users
+  /mobile/users/me/profile:
+    put:
+      consumes:
+      - application/json
+      description: Обновляет изменяемые поля профиля. Username и email менять нельзя.
+        Передавай только те поля, которые хочешь изменить.
+      parameters:
+      - description: Изменяемые поля
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/http.UpdateProfileReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/http.UserProfileResp'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.APIResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.APIResponse'
+      security:
+      - BearerAuth: []
+      summary: Обновление профиля
+      tags:
+      - Users
+  /mobile/users/me/profile/complete:
+    post:
+      consumes:
+      - application/json
+      description: Заполняет обязательные поля при первом входе (profile_complete
+        = false). Username уникален и не меняется после.
+      parameters:
+      - description: Данные профиля
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/http.CompleteProfileReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/http.UserProfileResp'
+              type: object
+        "400":
+          description: Невалидные данные
+          schema:
+            $ref: '#/definitions/http.APIResponse'
+        "401":
+          description: Не авторизован
+          schema:
+            $ref: '#/definitions/http.APIResponse'
+        "409":
+          description: Username уже занят
+          schema:
+            $ref: '#/definitions/http.APIResponse'
+      security:
+      - BearerAuth: []
+      summary: Завершение профиля
+      tags:
+      - Users
+  /mobile/users/username-check:
+    get:
+      description: Проверяет, свободен ли username. Авторизация не требуется.
+      parameters:
+      - description: Username для проверки
+        example: '"alex_92"'
+        in: query
+        name: q
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/http.UsernameCheckResp'
+              type: object
+        "400":
+          description: Параметр q обязателен
+          schema:
+            $ref: '#/definitions/http.APIResponse'
+      summary: Проверить username
+      tags:
+      - Users
   /web/sso/callback:
     get:
       description: Принимает код авторизации от Keycloak, создаёт сессию и устанавливает
@@ -151,6 +523,235 @@ paths:
       summary: SSO Logout
       tags:
       - SSO
+  /web/users/{username}:
+    get:
+      description: Возвращает публичный профиль пользователя по username. Авторизация
+        не требуется.
+      parameters:
+      - description: Username пользователя
+        example: '"alex_92"'
+        in: path
+        name: username
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/http.PublicUserProfileResp'
+              type: object
+        "404":
+          description: Пользователь не найден
+          schema:
+            $ref: '#/definitions/http.APIResponse'
+      summary: Публичный профиль
+      tags:
+      - Users
+  /web/users/me:
+    delete:
+      description: Мягкое удаление (soft delete). Сессия немедленно отзывается.
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.APIResponse'
+      security:
+      - BearerAuth: []
+      summary: Удалить аккаунт
+      tags:
+      - Users
+    get:
+      description: Возвращает полный профиль авторизованного пользователя включая
+        email, телефон и оба рейтинга.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/http.UserProfileResp'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.APIResponse'
+      security:
+      - BearerAuth: []
+      summary: Свой профиль
+      tags:
+      - Users
+  /web/users/me/avatar:
+    delete:
+      description: Сбрасывает аватар к дефолтному.
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.APIResponse'
+      security:
+      - BearerAuth: []
+      summary: Удалить аватар
+      tags:
+      - Users
+    post:
+      consumes:
+      - multipart/form-data
+      description: Принимает изображение (image/jpeg, image/png, image/webp), максимум
+        4 МБ. Старый аватар заменяется.
+      parameters:
+      - description: Файл изображения
+        in: formData
+        name: avatar
+        required: true
+        type: file
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/http.AvatarResp'
+              type: object
+        "400":
+          description: Файл отсутствует или слишком большой
+          schema:
+            $ref: '#/definitions/http.APIResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.APIResponse'
+      security:
+      - BearerAuth: []
+      summary: Загрузить аватар
+      tags:
+      - Users
+  /web/users/me/profile:
+    put:
+      consumes:
+      - application/json
+      description: Обновляет изменяемые поля профиля. Username и email менять нельзя.
+        Передавай только те поля, которые хочешь изменить.
+      parameters:
+      - description: Изменяемые поля
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/http.UpdateProfileReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/http.UserProfileResp'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.APIResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.APIResponse'
+      security:
+      - BearerAuth: []
+      summary: Обновление профиля
+      tags:
+      - Users
+  /web/users/me/profile/complete:
+    post:
+      consumes:
+      - application/json
+      description: Заполняет обязательные поля при первом входе (profile_complete
+        = false). Username уникален и не меняется после.
+      parameters:
+      - description: Данные профиля
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/http.CompleteProfileReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/http.UserProfileResp'
+              type: object
+        "400":
+          description: Невалидные данные
+          schema:
+            $ref: '#/definitions/http.APIResponse'
+        "401":
+          description: Не авторизован
+          schema:
+            $ref: '#/definitions/http.APIResponse'
+        "409":
+          description: Username уже занят
+          schema:
+            $ref: '#/definitions/http.APIResponse'
+      security:
+      - BearerAuth: []
+      summary: Завершение профиля
+      tags:
+      - Users
+  /web/users/username-check:
+    get:
+      description: Проверяет, свободен ли username. Авторизация не требуется.
+      parameters:
+      - description: Username для проверки
+        example: '"alex_92"'
+        in: query
+        name: q
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/http.UsernameCheckResp'
+              type: object
+        "400":
+          description: Параметр q обязателен
+          schema:
+            $ref: '#/definitions/http.APIResponse'
+      summary: Проверить username
+      tags:
+      - Users
 schemes:
 - https
 swagger: "2.0"

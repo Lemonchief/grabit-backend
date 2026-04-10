@@ -1,11 +1,17 @@
 package http
 
 import (
-	"github.com/GrabIt-org/grabit-backend/services/bff/internal/service"
+	"context"
 	"log/slog"
 	"net/http"
 	"strings"
+
+	"github.com/GrabIt-org/grabit-backend/services/bff/internal/service"
 )
+
+type sessionIDKeyType struct{}
+
+var sessionIDKey = sessionIDKeyType{}
 
 type SSOMiddleware struct {
 	log *slog.Logger
@@ -47,8 +53,11 @@ func (m *SSOMiddleware) VerifySession(next http.Handler) http.Handler {
 			return
 		}
 
+		// Кладём session_id в контекст — нужен DeleteUser для отзыва сессии.
+		// Нельзя читать из хедера/куки позже: хедер будет перезаписан access token-ом.
+		ctx := context.WithValue(r.Context(), sessionIDKey, sessionID)
 		r.Header.Set("Authorization", "Bearer "+token.AccessToken)
-		next.ServeHTTP(w, r)
+		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }
 
