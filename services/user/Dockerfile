@@ -1,13 +1,15 @@
-FROM golang:1.26.2-alpine AS builder
+FROM golang:1.25-alpine AS builder
 
 WORKDIR /workspace
 
 # Сначала копируем файлы модулей для кэширования слоёв
 COPY go.work go.work.sum ./
 COPY gen/user/go.mod gen/user/go.sum gen/user/
+COPY gen/rent/go.mod gen/rent/go.sum gen/rent/
 COPY services/user/go.mod services/user/go.sum services/user/
-# go.work ссылается на services/bff — нужен go.mod чтобы workspace разрезолвился
+# go.work ссылается на services/bff и services/rent — нужны go.mod чтобы workspace разрезолвился
 COPY services/bff/go.mod services/bff/go.sum services/bff/
+COPY services/rent/go.mod services/rent/go.sum services/rent/
 
 # Скачиваем зависимости (кэшируется если go.mod/go.sum не менялись)
 RUN cd services/user && go mod download

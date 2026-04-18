@@ -1,11 +1,14 @@
 module github.com/GrabIt-org/grabit-backend/services/bff
 
-go 1.26.2
+go 1.25.0
 
-// gen/user — локальный модуль монорепо, не опубликован в интернете.
+// Локальные модули монорепо.
 replace github.com/GrabIt-org/grabit-backend/gen/user => ../../gen/user
 
+replace github.com/GrabIt-org/grabit-backend/gen/rent => ../../gen/rent
+
 require (
+	github.com/GrabIt-org/grabit-backend/gen/rent v0.0.0
 	github.com/GrabIt-org/grabit-backend/gen/user v0.0.0
 	github.com/ilyakaznacheev/cleanenv v1.5.0
 	github.com/redis/go-redis/v9 v9.18.0

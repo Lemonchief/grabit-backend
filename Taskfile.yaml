@@ -13,6 +13,13 @@ tasks:
       - protoc -I proto proto/user.proto --go_out=./gen/user/ --go_opt=paths=source_relative --go-grpc_out=./gen/user/ --go-grpc_opt=paths=source_relative
       - cd gen/user && go mod tidy
 
+  gen-rent-proto:
+    desc: "Generate Rent Service gRPC code from proto/rent.proto"
+    cmds:
+      - mkdir -p gen/rent
+      - protoc -I proto proto/rent.proto --go_out=./gen/rent/ --go_opt=paths=source_relative --go-grpc_out=./gen/rent/ --go-grpc_opt=paths=source_relative
+      - cd gen/rent && go mod tidy
+
   swagger-bff:
     desc: "Regenerate Swagger docs for BFF service"
     dir: services/bff
@@ -41,13 +48,27 @@ tasks:
           ::1
 
   dev:
+    desc: "Запустить dev-окружение"
     cmds:
       - docker compose -f docker-compose.dev.yaml up
 
+  dev-rebuild:
+    desc: "Пересобрать и запустить dev-окружение (без кэша Docker)"
+    cmds:
+      - docker compose -f docker-compose.dev.yaml up --build --no-cache
+
+  dev-clean:
+    desc: "Снести dev-окружение вместе с томами и локальными образами, затем поднять заново"
+    cmds:
+      - docker compose -f docker-compose.dev.yaml down -v --rmi local
+      - docker compose -f docker-compose.dev.yaml up --build
+
   prod:
+    desc: "Запустить prod-окружение"
     cmds:
       - docker compose -f docker-compose.prod.yaml up -d
 
   down:
+    desc: "Остановить все контейнеры"
     cmds:
       - docker compose down

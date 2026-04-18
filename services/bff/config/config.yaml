@@ -36,3 +36,6 @@ keycloak:
 
 user_service:
   addr: "user:50051"
+
+rent_service:
+  addr: "rent:50052"

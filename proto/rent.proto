@@ -1,0 +1,325 @@
+syntax = "proto3";
+
+package rent.v1;
+
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/GrabIt-org/grabit-backend/gen/rent";
+
+// RentService управляет объявлениями, бронированиями и отзывами.
+//
+// Авторизация: Rent Service самостоятельно валидирует JWT через JWKS Keycloak.
+// BFF передаёт access_token в gRPC-метаданных: "authorization: Bearer <token>".
+// gRPC-интерцептор извлекает keycloak_id (sub) из claims.
+//
+// Публичные методы (без авторизации): GetCategories, GetListing, SearchListings,
+// GetAvailableSlots, GetListingReviews, GetUserReviews.
+service RentService {
+  // === Категории ===
+  rpc GetCategories(GetCategoriesRequest) returns (GetCategoriesResponse);
+
+  // === Объявления ===
+  rpc CreateListing(CreateListingRequest)   returns (ListingResponse);
+  rpc UpdateListing(UpdateListingRequest)   returns (ListingResponse);
+  rpc DeleteListing(DeleteListingRequest)   returns (google.protobuf.Empty);
+  rpc GetListing(GetListingRequest)         returns (ListingResponse);
+  rpc SearchListings(SearchListingsRequest) returns (SearchListingsResponse);
+  rpc GetMyListings(GetMyListingsRequest)   returns (SearchListingsResponse);
+  rpc PauseListing(PauseListingRequest)     returns (ListingResponse);
+  rpc ResumeListing(ResumeListingRequest)   returns (ListingResponse);
+
+  // === Медиа ===
+  rpc UploadListingMedia(UploadListingMediaRequest) returns (UploadListingMediaResponse);
+  rpc DeleteListingMedia(DeleteListingMediaRequest) returns (google.protobuf.Empty);
+
+  // === Доступность ===
+  rpc SetAvailability(SetAvailabilityRequest)     returns (google.protobuf.Empty);
+  rpc GetAvailableSlots(GetAvailableSlotsRequest) returns (GetAvailableSlotsResponse);
+
+  // === Бронирования ===
+  rpc CreateBooking(CreateBookingRequest)           returns (BookingResponse);
+  rpc GetBooking(GetBookingRequest)                 returns (BookingResponse);
+  rpc GetMyBookings(GetMyBookingsRequest)           returns (GetBookingsResponse);
+  rpc GetListingBookings(GetListingBookingsRequest) returns (GetBookingsResponse);
+  rpc ApproveBooking(ApproveBookingRequest)         returns (BookingResponse);
+  rpc RejectBooking(RejectBookingRequest)           returns (BookingResponse);
+  rpc CancelBooking(CancelBookingRequest)           returns (BookingResponse);
+  rpc ExtendBooking(ExtendBookingRequest)           returns (BookingResponse);
+
+  // === Отзывы ===
+  rpc CreateReview(CreateReviewRequest)             returns (ReviewResponse);
+  rpc GetListingReviews(GetListingReviewsRequest)   returns (GetReviewsResponse);
+  rpc GetUserReviews(GetUserReviewsRequest)         returns (GetReviewsResponse);
+}
+
+// ─── Категории ───────────────────────────────────────────────────────────────
+
+message GetCategoriesRequest {
+  optional int32 parent_id = 1; // если не задан — возвращает все категории
+}
+
+message GetCategoriesResponse {
+  repeated CategoryResponse categories = 1;
+}
+
+message CategoryResponse {
+  int32          id         = 1;
+  optional int32 parent_id  = 2;
+  string         name       = 3;
+  string         slug       = 4;
+  int32          sort_order = 5;
+}
+
+// ─── Вспомогательные типы ────────────────────────────────────────────────────
+
+message ListingAttribute {
+  string key   = 1;
+  string value = 2;
+}
+
+message ListingMedia {
+  string id         = 1;
+  string url        = 2;
+  string media_type = 3; // "photo" | "video"
+  int32  sort_order = 4;
+}
+
+// HourList — список часов (0-23) для одного дня недели.
+message HourList {
+  repeated int32 hours = 1;
+}
+
+// ─── Объявления ──────────────────────────────────────────────────────────────
+
+message CreateListingRequest {
+  string title          = 1;
+  string description    = 2;
+  int32  category_id    = 3;
+  double price_per_hour = 4;
+  int32  quantity       = 5;
+  optional int32  buffer_hours = 6;
+  optional double lat          = 7;
+  optional double lon          = 8;
+  optional string address      = 9;
+  repeated ListingAttribute attributes = 10;
+}
+
+message UpdateListingRequest {
+  string listing_id     = 1;
+  optional string title          = 2;
+  optional string description    = 3;
+  optional int32  category_id    = 4;
+  optional double price_per_hour = 5;
+  optional int32  quantity       = 6;
+  optional int32  buffer_hours   = 7;
+  optional double lat            = 8;
+  optional double lon            = 9;
+  optional string address        = 10;
+  // Если непустой — полностью заменяет атрибуты объявления
+  repeated ListingAttribute attributes = 11;
+}
+
+message DeleteListingRequest {
+  string listing_id = 1;
+}
+
+message GetListingRequest {
+  string listing_id = 1;
+}
+
+message SearchListingsRequest {
+  optional string query       = 1;  // полнотекстовый поиск
+  optional int32  category_id = 2;
+  optional double lat         = 3;
+  optional double lon         = 4;
+  optional double radius_km   = 5;
+  optional double min_price   = 6;
+  optional double max_price   = 7;
+  optional string start_time  = 8;  // RFC3339 — фильтр по доступности
+  optional string end_time    = 9;
+  optional int32  quantity    = 10;
+  int32 page      = 11;
+  int32 page_size = 12;
+}
+
+message SearchListingsResponse {
+  repeated ListingResponse items = 1;
+  int64 total     = 2;
+  int32 page      = 3;
+  int32 page_size = 4;
+}
+
+message GetMyListingsRequest {
+  optional string status = 1; // фильтр по статусу
+  int32 page      = 2;
+  int32 page_size = 3;
+}
+
+message PauseListingRequest  { string listing_id = 1; }
+message ResumeListingRequest { string listing_id = 1; }
+
+message ListingResponse {
+  string listing_id     = 1;
+  string owner_id       = 2;  // keycloak_id владельца
+  string title          = 3;
+  string description    = 4;
+  int32  category_id    = 5;
+  double price_per_hour = 6;
+  int32  quantity       = 7;
+  int32  buffer_hours   = 8;
+  optional double lat     = 9;
+  optional double lon     = 10;
+  optional string address = 11;
+  string status           = 12;
+  double avg_rating       = 13;
+  int32  review_count     = 14;
+  repeated ListingMedia     media      = 15;
+  repeated ListingAttribute attributes = 16;
+  google.protobuf.Timestamp created_at = 17;
+  google.protobuf.Timestamp updated_at = 18;
+}
+
+// ─── Медиа ───────────────────────────────────────────────────────────────────
+
+message UploadListingMediaRequest {
+  string         listing_id   = 1;
+  string         content_type = 2; // "image/jpeg"|"image/png"|"image/webp"|"video/mp4"
+  bytes          data         = 3;
+  optional int32 sort_order   = 4;
+}
+
+message UploadListingMediaResponse {
+  string media_id = 1;
+  string url      = 2;
+}
+
+message DeleteListingMediaRequest {
+  string media_id = 1;
+}
+
+// ─── Доступность ─────────────────────────────────────────────────────────────
+
+// AvailabilityPeriod описывает доступность объявления на временной период.
+// weekday_hours: ключ = день недели (1=пн, 7=вс), значение = список часов начала (0-23).
+message AvailabilityPeriod {
+  string                valid_from    = 1;  // YYYY-MM-DD
+  string                valid_until   = 2;  // YYYY-MM-DD
+  map<int32, HourList>  weekday_hours = 3;
+}
+
+message SetAvailabilityRequest {
+  string                     listing_id = 1;
+  repeated AvailabilityPeriod periods   = 2;
+}
+
+message GetAvailableSlotsRequest {
+  string listing_id = 1;
+  string date       = 2;  // YYYY-MM-DD
+}
+
+message GetAvailableSlotsResponse {
+  string         date            = 1;  // YYYY-MM-DD
+  repeated int32 available_hours = 2;  // часы начала доступных слотов (0-23)
+}
+
+// ─── Бронирования ─────────────────────────────────────────────────────────────
+
+message CreateBookingRequest {
+  string listing_id = 1;
+  int32  quantity   = 2;
+  string start_time = 3;  // RFC3339, выровнено по часам
+  string end_time   = 4;  // RFC3339, выровнено по часам
+}
+
+message GetBookingRequest { string booking_id = 1; }
+
+message GetMyBookingsRequest {
+  optional string status = 1;
+  int32 page      = 2;
+  int32 page_size = 3;
+}
+
+message GetListingBookingsRequest {
+  string         listing_id = 1;
+  optional string status    = 2;
+  int32 page                = 3;
+  int32 page_size           = 4;
+}
+
+message ApproveBookingRequest { string booking_id = 1; }
+
+message RejectBookingRequest {
+  string         booking_id = 1;
+  optional string reason    = 2;
+}
+
+message CancelBookingRequest {
+  string         booking_id = 1;
+  optional string reason    = 2;
+}
+
+message ExtendBookingRequest {
+  string booking_id   = 1;
+  string new_end_time = 2;  // RFC3339
+}
+
+message BookingResponse {
+  string booking_id  = 1;
+  string listing_id  = 2;
+  string renter_id   = 3;  // keycloak_id
+  int32  quantity    = 4;
+  string start_time  = 5;  // RFC3339
+  string end_time    = 6;  // RFC3339
+  string status      = 7;
+  double total_price = 8;
+  google.protobuf.Timestamp created_at = 9;
+  google.protobuf.Timestamp updated_at = 10;
+}
+
+message GetBookingsResponse {
+  repeated BookingResponse items = 1;
+  int64 total     = 2;
+  int32 page      = 3;
+  int32 page_size = 4;
+}
+
+// ─── Отзывы ───────────────────────────────────────────────────────────────────
+
+message CreateReviewRequest {
+  string         booking_id  = 1;
+  string         review_type = 2;  // "owner_to_renter" | "renter_to_listing"
+  int32          rating      = 3;  // 1-5
+  optional string comment    = 4;
+}
+
+message GetListingReviewsRequest {
+  string listing_id = 1;
+  int32  page       = 2;
+  int32  page_size  = 3;
+}
+
+message GetUserReviewsRequest {
+  string user_id   = 1;  // keycloak_id
+  int32  page      = 2;
+  int32  page_size = 3;
+}
+
+message ReviewResponse {
+  string         review_id   = 1;
+  string         booking_id  = 2;
+  string         listing_id  = 3;
+  string         author_id   = 4;  // keycloak_id
+  optional string target_id  = 5;  // keycloak_id (NULL для renter_to_listing)
+  string         review_type = 6;
+  int32          rating      = 7;
+  string         comment     = 8;
+  google.protobuf.Timestamp created_at = 9;
+}
+
+message GetReviewsResponse {
+  repeated ReviewResponse items = 1;
+  int64 total     = 2;
+  int32 page      = 3;
+  int32 page_size = 4;
+}

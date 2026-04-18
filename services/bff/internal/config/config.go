@@ -14,6 +14,7 @@ type Config struct {
 	Redis       RedisConfig       `yaml:"redis"`
 	Keycloak    KeycloakConfig    `yaml:"keycloak"`
 	UserService UserServiceConfig `yaml:"user_service"`
+	RentService RentServiceConfig `yaml:"rent_service"`
 }
 
 type HTTPConfig struct {
@@ -58,6 +59,10 @@ type MobileClientConfig struct {
 
 type UserServiceConfig struct {
 	Addr string `yaml:"addr" env:"USER_SERVICE_ADDR" env-default:"localhost:50051"`
+}
+
+type RentServiceConfig struct {
+	Addr string `yaml:"addr" env:"RENT_SERVICE_ADDR" env-default:"localhost:50052"`
 }
 
 func MustLoad() *Config {

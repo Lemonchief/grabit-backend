@@ -1,6 +1,6 @@
 module github.com/GrabIt-org/grabit-backend/services/user
 
-go 1.26.2
+go 1.24
 
 // gen/user — локальный модуль монорепо, не опубликован в интернете.
 // replace используется go mod tidy; go.work используется при сборке.

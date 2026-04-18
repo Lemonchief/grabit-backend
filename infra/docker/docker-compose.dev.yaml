@@ -212,9 +212,29 @@ services:
       - "traefik.http.routers.rabbitmq.service=rabbitmq"
       - "traefik.http.services.rabbitmq.loadbalancer.server.port=15672"
 
+  postgres-rent:
+    image: postgis/postgis:17-3.5-alpine
+    container_name: rent-db
+    restart: unless-stopped
+    volumes:
+      - rent-db-data:/var/lib/postgresql/data
+    environment:
+      POSTGRES_DB: rent_db
+      POSTGRES_USER: ${RENT_DB_USER}
+      POSTGRES_PASSWORD: ${RENT_DB_PASSWORD}
+    healthcheck:
+      test: ["CMD", "pg_isready", "-q", "-d", "rent_db", "-U", "${RENT_DB_USER}"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    networks:
+      - proxy
+
 volumes:
   keycloak-db-data:
   user-db-data:
+  rent-db-data:
   minio-data:
   rabbitmq-data:
 

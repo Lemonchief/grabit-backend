@@ -21,8 +21,7 @@ profile.cov
 # vendor/
 
 # Go workspace file
-go.work
-go.work.sum
+# go.work and go.work.sum are committed — Dockerfiles depend on them
 
 # env file
 .env
@@ -32,8 +31,8 @@ go.work.sum
 # .vscode/
 
 # certs
-certs/*
-!certs/.gitkeep
+infra/traefik/cert/*
+!infra/traefik/cert/.gitkeep
 
 # logs
 access.log

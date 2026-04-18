@@ -1,0 +1,35 @@
+FROM golang:1.25-alpine AS builder
+
+WORKDIR /workspace
+
+# Копируем файлы модулей для кэширования слоёв
+COPY go.work go.work.sum ./
+COPY gen/user/go.mod gen/user/go.sum gen/user/
+COPY gen/rent/go.mod gen/rent/go.sum gen/rent/
+COPY services/bff/go.mod services/bff/go.sum services/bff/
+COPY services/user/go.mod services/user/go.sum services/user/
+COPY services/rent/go.mod services/rent/go.sum services/rent/
+
+# Скачиваем зависимости (кэшируется если go.mod/go.sum не менялись)
+RUN cd services/rent && go mod download
+
+# Копируем исходный код
+COPY gen/user/ gen/user/
+COPY gen/rent/ gen/rent/
+COPY services/rent/ services/rent/
+
+# Собираем
+WORKDIR /workspace/services/rent
+RUN CGO_ENABLED=0 go build -o /rent ./cmd/app/main.go
+
+# ─── Runtime ──────────────────────────────────────────────────────────────────
+FROM alpine:3.23
+
+WORKDIR /app
+
+COPY --from=builder /rent .
+COPY services/rent/config/config.yaml ./config/config.yaml
+
+EXPOSE 50052
+
+CMD ["./rent", "--config=./config/config.yaml"]
