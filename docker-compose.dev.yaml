@@ -49,6 +49,10 @@ services:
 
       - "traefik.http.services.bff-service.loadbalancer.server.port=8000"
 
+      - "traefik.http.routers.bff-mobile.entrypoints=http-mobile"
+      - "traefik.http.routers.bff-mobile.rule=PathPrefix(`/api/v1`)"
+      - "traefik.http.routers.bff-mobile.service=bff-service"
+
   user:
     build:
       # Context — корень монорепо, т.к. Dockerfile копирует gen/user и services/user

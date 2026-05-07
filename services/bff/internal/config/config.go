@@ -39,10 +39,11 @@ type RedisConfig struct {
 }
 
 type KeycloakConfig struct {
-	BaseURL     string             `yaml:"base_url"`
-	InternalURL string             `yaml:"internal_url"`
-	Web         WebClientConfig    `yaml:"web"`
-	Mobile      MobileClientConfig `yaml:"mobile"`
+	BaseURL       string             `yaml:"base_url"`
+	MobileBaseURL string             `yaml:"mobile_base_url" env:"KEYCLOAK_MOBILE_BASE_URL"`
+	InternalURL   string             `yaml:"internal_url"`
+	Web           WebClientConfig    `yaml:"web"`
+	Mobile        MobileClientConfig `yaml:"mobile"`
 }
 
 type WebClientConfig struct {

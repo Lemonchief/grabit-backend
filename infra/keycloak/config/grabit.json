@@ -566,7 +566,7 @@
     "enabled" : true,
     "alwaysDisplayInConsole" : false,
     "clientAuthenticatorType" : "client-secret",
-    "redirectUris" : [ "grabit-app://auth/*" ],
+    "redirectUris" : [ "grabitmobile://sso/callback" ],
     "webOrigins" : [ ],
     "notBefore" : 0,
     "bearerOnly" : false,
@@ -580,7 +580,7 @@
     "protocol" : "openid-connect",
     "attributes" : {
       "client.introspection.response.allow.jwt.claim.enabled" : "false",
-      "post.logout.redirect.uris" : "grabit-app://auth/*",
+      "post.logout.redirect.uris" : "grabitmobile://sso/callback",
       "oauth2.device.authorization.grant.enabled" : "false",
       "backchannel.logout.revoke.offline.tokens" : "false",
       "use.refresh.tokens" : "true",
