@@ -32,7 +32,7 @@ keycloak:
   mobile:
     client_id: "grabit-mobile"
     client_secret: "${KEYCLOAK_MOBILE_SECRET}"
-    redirect_url: "grabitmobile://sso/callback"
+    redirect_url: "grabitmobile://loginFinish"
 
 
 user_service:
