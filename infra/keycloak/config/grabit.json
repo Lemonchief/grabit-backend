@@ -567,7 +567,7 @@
     "alwaysDisplayInConsole" : false,
     "clientAuthenticatorType" : "client-secret",
     "redirectUris" : [ "grabitmobile://loginFinish" ],
-    "webOrigins" : [ ],
+    "webOrigins" : [ "https://grabit.test" ],
     "notBefore" : 0,
     "bearerOnly" : false,
     "consentRequired" : false,

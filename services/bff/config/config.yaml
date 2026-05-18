@@ -23,7 +23,7 @@ redis:
 
 keycloak:
   base_url: "https://keycloak.localhost/realms/grabit"
-  mobile_base_url: "http://localhost:8888/realms/grabit"
+  mobile_base_url: "https://keycloak.test/realms/grabit"
   internal_url: "http://keycloak:8080/realms/grabit"
   web:
     client_id: "grabit-web"

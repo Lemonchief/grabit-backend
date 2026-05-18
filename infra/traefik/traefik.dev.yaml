@@ -11,10 +11,6 @@ entryPoints:
           scheme: https
   https:
     address: ":443"
-  http-mobile:
-    address: ":8080"
-  http-keycloak-mobile:
-    address: ":8888"
 serversTransport:
   insecureSkipVerify: true # Нужно для использования сервисов с самоподписанными сертификатами
 providers:

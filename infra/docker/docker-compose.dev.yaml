@@ -10,8 +10,6 @@ services:
     ports:
       - "80:80"
       - "443:443"
-      - "8080:8080"
-      - "8888:8888"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - ../traefik/traefik.dev.yaml:/etc/traefik/traefik.yaml:ro
@@ -66,20 +64,16 @@ services:
       - "traefik.docker.network=proxy"
 
       - "traefik.http.routers.keycloak.entrypoints=http"
-      - "traefik.http.routers.keycloak.rule=Host(`keycloak.localhost`)"
+      - "traefik.http.routers.keycloak.rule=Host(`keycloak.localhost`) || Host(`keycloak.test`)"
       - "traefik.http.routers.keycloak.middlewares=keycloak-https-redirect"
       - "traefik.http.middlewares.keycloak-https-redirect.redirectscheme.scheme=https"
 
       - "traefik.http.routers.keycloak-secure.entrypoints=https"
-      - "traefik.http.routers.keycloak-secure.rule=Host(`keycloak.localhost`)"
+      - "traefik.http.routers.keycloak-secure.rule=Host(`keycloak.localhost`) || Host(`keycloak.test`)"
       - "traefik.http.routers.keycloak-secure.tls=true"
 
       - "traefik.http.routers.keycloak-secure.service=keycloak"
       - "traefik.http.services.keycloak.loadbalancer.server.port=8080"
-
-      - "traefik.http.routers.keycloak-mobile.entrypoints=http-keycloak-mobile"
-      - "traefik.http.routers.keycloak-mobile.rule=PathPrefix(`/`)"
-      - "traefik.http.routers.keycloak-mobile.service=keycloak"
 
   # Применяет конфигурацию Keycloak через Admin API при каждом старте (идемпотентно).
   # Чтобы добавить IdP или изменить настройки — редактируй infra/keycloak/config/grabit.json,

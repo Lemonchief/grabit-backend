@@ -43,6 +43,8 @@ tasks:
           media.localhost
           rabbitmq.localhost
           traefik-dashboard.localhost
+          grabit.test
+          keycloak.test
           localhost
           127.0.0.1
           ::1
