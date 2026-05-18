@@ -13,9 +13,11 @@ type KeycloakClient struct {
 }
 
 func NewKeycloakClient(cfg config.KeycloakConfig) *KeycloakClient {
-	endpoint := oauth2.Endpoint{
-		AuthURL:  cfg.BaseURL + "/protocol/openid-connect/auth",
-		TokenURL: cfg.InternalURL + "/protocol/openid-connect/token",
+	tokenURL := cfg.InternalURL + "/protocol/openid-connect/token"
+
+	mobileAuthBase := cfg.BaseURL
+	if cfg.MobileBaseURL != "" {
+		mobileAuthBase = cfg.MobileBaseURL
 	}
 
 	return &KeycloakClient{
@@ -24,15 +26,21 @@ func NewKeycloakClient(cfg config.KeycloakConfig) *KeycloakClient {
 				ClientID:     cfg.Web.ClientID,
 				ClientSecret: cfg.Web.ClientSecret,
 				RedirectURL:  cfg.Web.RedirectURL,
-				Endpoint:     endpoint,
-				Scopes:       []string{"openid", "profile", "email"},
+				Endpoint: oauth2.Endpoint{
+					AuthURL:  cfg.BaseURL + "/protocol/openid-connect/auth",
+					TokenURL: tokenURL,
+				},
+				Scopes: []string{"openid", "profile", "email"},
 			},
 			"mobile": {
 				ClientID:     cfg.Mobile.ClientID,
 				ClientSecret: cfg.Mobile.ClientSecret,
 				RedirectURL:  cfg.Mobile.RedirectURL,
-				Endpoint:     endpoint,
-				Scopes:       []string{"openid", "profile", "email", "offline_access"},
+				Endpoint: oauth2.Endpoint{
+					AuthURL:  mobileAuthBase + "/protocol/openid-connect/auth",
+					TokenURL: tokenURL,
+				},
+				Scopes: []string{"openid", "profile", "email", "offline_access"},
 			},
 		},
 	}

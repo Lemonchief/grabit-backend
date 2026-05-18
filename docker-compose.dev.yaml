@@ -16,6 +16,7 @@ services:
       - KEYCLOAK_WEB_SECRET=${KEYCLOAK_WEB_SECRET}
       - KEYCLOAK_MOBILE_SECRET=${KEYCLOAK_MOBILE_SECRET}
       - USER_SERVICE_ADDR=user:50051
+      - RENT_SERVICE_ADDR=rent:50052
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://localhost:8000/health"]
       interval: 10s
@@ -29,6 +30,8 @@ services:
         condition: service_healthy
       user:
         condition: service_healthy
+      rent:
+        condition: service_healthy
     networks:
       - proxy
     labels:
@@ -36,11 +39,11 @@ services:
       - "traefik.docker.network=proxy"
 
       - "traefik.http.routers.bff.entrypoints=http"
-      - "traefik.http.routers.bff.rule=Host(`grabit.localhost`) && PathPrefix(`/api/v1`)"
+      - "traefik.http.routers.bff.rule=Host(`grabit.localhost`) || Host(`grabit.test`) && PathPrefix(`/api/v1`)"
       - "traefik.http.routers.bff.middlewares=traefik-https-redirect@docker"
 
       - "traefik.http.routers.bff-secure.entrypoints=https"
-      - "traefik.http.routers.bff-secure.rule=Host(`grabit.localhost`) && PathPrefix(`/api/v1`)"
+      - "traefik.http.routers.bff-secure.rule=Host(`grabit.localhost`) || Host(`grabit.test`) && PathPrefix(`/api/v1`)"
       - "traefik.http.routers.bff-secure.tls=true"
       - "traefik.http.routers.bff-secure.service=bff-service"
 
@@ -68,6 +71,37 @@ services:
       start_period: 15s
     depends_on:
       postgres-user:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    networks:
+      - proxy
+
+  rent:
+    build:
+      context: .
+      dockerfile: services/rent/Dockerfile
+    container_name: rent
+    restart: unless-stopped
+    environment:
+      - CONFIG_PATH=/app/config/config.yaml
+      - RENT_DB_DSN=postgresql://${RENT_DB_USER}:${RENT_DB_PASSWORD}@postgres-rent:5432/rent_db
+      - MINIO_ACCESS_KEY=${MINIO_ACCESS_KEY}
+      - MINIO_SECRET_KEY=${MINIO_SECRET_KEY}
+      - RABBITMQ_URL=amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672/
+      - KEYCLOAK_JWKS_URL=http://keycloak:8080/realms/grabit/protocol/openid-connect/certs
+    healthcheck:
+      test: ["CMD", "nc", "-z", "localhost", "50052"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 15s
+    depends_on:
+      postgres-rent:
         condition: service_healthy
       minio:
         condition: service_healthy

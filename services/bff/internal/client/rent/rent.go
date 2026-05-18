@@ -1,0 +1,241 @@
+package rent
+
+import (
+	"context"
+	"fmt"
+
+	pb "github.com/GrabIt-org/grabit-backend/gen/rent"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/metadata"
+	"google.golang.org/protobuf/types/known/emptypb"
+)
+
+// Client — gRPC-клиент Rent Service для использования в BFF.
+// При каждом защищённом вызове пробрасывает access_token в gRPC-метаданных.
+type Client struct {
+	conn   *grpc.ClientConn
+	client pb.RentServiceClient
+}
+
+func New(addr string) (*Client, error) {
+	conn, err := grpc.NewClient(addr, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		return nil, fmt.Errorf("grpc.NewClient %s: %w", addr, err)
+	}
+	return &Client{conn: conn, client: pb.NewRentServiceClient(conn)}, nil
+}
+
+func (c *Client) Close() error {
+	return c.conn.Close()
+}
+
+// ─── Public (no auth) ────────────────────────────────────────────────────────
+
+func (c *Client) GetCategories(ctx context.Context, req *pb.GetCategoriesRequest) (*pb.GetCategoriesResponse, error) {
+	resp, err := c.client.GetCategories(ctx, req)
+	if err != nil {
+		return nil, fmt.Errorf("RentService.GetCategories: %w", err)
+	}
+	return resp, nil
+}
+
+func (c *Client) GetListing(ctx context.Context, listingID string) (*pb.ListingResponse, error) {
+	resp, err := c.client.GetListing(ctx, &pb.GetListingRequest{ListingId: listingID})
+	if err != nil {
+		return nil, fmt.Errorf("RentService.GetListing: %w", err)
+	}
+	return resp, nil
+}
+
+func (c *Client) SearchListings(ctx context.Context, req *pb.SearchListingsRequest) (*pb.SearchListingsResponse, error) {
+	resp, err := c.client.SearchListings(ctx, req)
+	if err != nil {
+		return nil, fmt.Errorf("RentService.SearchListings: %w", err)
+	}
+	return resp, nil
+}
+
+func (c *Client) GetAvailableSlots(ctx context.Context, listingID, date string) (*pb.GetAvailableSlotsResponse, error) {
+	resp, err := c.client.GetAvailableSlots(ctx, &pb.GetAvailableSlotsRequest{ListingId: listingID, Date: date})
+	if err != nil {
+		return nil, fmt.Errorf("RentService.GetAvailableSlots: %w", err)
+	}
+	return resp, nil
+}
+
+func (c *Client) GetListingReviews(ctx context.Context, req *pb.GetListingReviewsRequest) (*pb.GetReviewsResponse, error) {
+	resp, err := c.client.GetListingReviews(ctx, req)
+	if err != nil {
+		return nil, fmt.Errorf("RentService.GetListingReviews: %w", err)
+	}
+	return resp, nil
+}
+
+func (c *Client) GetUserReviews(ctx context.Context, req *pb.GetUserReviewsRequest) (*pb.GetReviewsResponse, error) {
+	resp, err := c.client.GetUserReviews(ctx, req)
+	if err != nil {
+		return nil, fmt.Errorf("RentService.GetUserReviews: %w", err)
+	}
+	return resp, nil
+}
+
+// ─── Protected (requires access_token) ───────────────────────────────────────
+
+func (c *Client) CreateListing(ctx context.Context, token string, req *pb.CreateListingRequest) (*pb.ListingResponse, error) {
+	resp, err := c.client.CreateListing(withToken(ctx, token), req)
+	if err != nil {
+		return nil, fmt.Errorf("RentService.CreateListing: %w", err)
+	}
+	return resp, nil
+}
+
+func (c *Client) UpdateListing(ctx context.Context, token string, req *pb.UpdateListingRequest) (*pb.ListingResponse, error) {
+	resp, err := c.client.UpdateListing(withToken(ctx, token), req)
+	if err != nil {
+		return nil, fmt.Errorf("RentService.UpdateListing: %w", err)
+	}
+	return resp, nil
+}
+
+func (c *Client) DeleteListing(ctx context.Context, token, listingID string) error {
+	_, err := c.client.DeleteListing(withToken(ctx, token), &pb.DeleteListingRequest{ListingId: listingID})
+	if err != nil {
+		return fmt.Errorf("RentService.DeleteListing: %w", err)
+	}
+	return nil
+}
+
+func (c *Client) GetMyListings(ctx context.Context, token string, req *pb.GetMyListingsRequest) (*pb.SearchListingsResponse, error) {
+	resp, err := c.client.GetMyListings(withToken(ctx, token), req)
+	if err != nil {
+		return nil, fmt.Errorf("RentService.GetMyListings: %w", err)
+	}
+	return resp, nil
+}
+
+func (c *Client) PauseListing(ctx context.Context, token, listingID string) (*pb.ListingResponse, error) {
+	resp, err := c.client.PauseListing(withToken(ctx, token), &pb.PauseListingRequest{ListingId: listingID})
+	if err != nil {
+		return nil, fmt.Errorf("RentService.PauseListing: %w", err)
+	}
+	return resp, nil
+}
+
+func (c *Client) ResumeListing(ctx context.Context, token, listingID string) (*pb.ListingResponse, error) {
+	resp, err := c.client.ResumeListing(withToken(ctx, token), &pb.ResumeListingRequest{ListingId: listingID})
+	if err != nil {
+		return nil, fmt.Errorf("RentService.ResumeListing: %w", err)
+	}
+	return resp, nil
+}
+
+func (c *Client) UploadListingMedia(ctx context.Context, token string, req *pb.UploadListingMediaRequest) (*pb.UploadListingMediaResponse, error) {
+	resp, err := c.client.UploadListingMedia(withToken(ctx, token), req)
+	if err != nil {
+		return nil, fmt.Errorf("RentService.UploadListingMedia: %w", err)
+	}
+	return resp, nil
+}
+
+func (c *Client) DeleteListingMedia(ctx context.Context, token, mediaID string) error {
+	_, err := c.client.DeleteListingMedia(withToken(ctx, token), &pb.DeleteListingMediaRequest{MediaId: mediaID})
+	if err != nil {
+		return fmt.Errorf("RentService.DeleteListingMedia: %w", err)
+	}
+	return nil
+}
+
+func (c *Client) SetAvailability(ctx context.Context, token string, req *pb.SetAvailabilityRequest) error {
+	_, err := c.client.SetAvailability(withToken(ctx, token), req)
+	if err != nil {
+		return fmt.Errorf("RentService.SetAvailability: %w", err)
+	}
+	return nil
+}
+
+func (c *Client) CreateBooking(ctx context.Context, token string, req *pb.CreateBookingRequest) (*pb.BookingResponse, error) {
+	resp, err := c.client.CreateBooking(withToken(ctx, token), req)
+	if err != nil {
+		return nil, fmt.Errorf("RentService.CreateBooking: %w", err)
+	}
+	return resp, nil
+}
+
+func (c *Client) GetBooking(ctx context.Context, token, bookingID string) (*pb.BookingResponse, error) {
+	resp, err := c.client.GetBooking(withToken(ctx, token), &pb.GetBookingRequest{BookingId: bookingID})
+	if err != nil {
+		return nil, fmt.Errorf("RentService.GetBooking: %w", err)
+	}
+	return resp, nil
+}
+
+func (c *Client) GetMyBookings(ctx context.Context, token string, req *pb.GetMyBookingsRequest) (*pb.GetBookingsResponse, error) {
+	resp, err := c.client.GetMyBookings(withToken(ctx, token), req)
+	if err != nil {
+		return nil, fmt.Errorf("RentService.GetMyBookings: %w", err)
+	}
+	return resp, nil
+}
+
+func (c *Client) GetListingBookings(ctx context.Context, token string, req *pb.GetListingBookingsRequest) (*pb.GetBookingsResponse, error) {
+	resp, err := c.client.GetListingBookings(withToken(ctx, token), req)
+	if err != nil {
+		return nil, fmt.Errorf("RentService.GetListingBookings: %w", err)
+	}
+	return resp, nil
+}
+
+func (c *Client) ApproveBooking(ctx context.Context, token, bookingID string) (*pb.BookingResponse, error) {
+	resp, err := c.client.ApproveBooking(withToken(ctx, token), &pb.ApproveBookingRequest{BookingId: bookingID})
+	if err != nil {
+		return nil, fmt.Errorf("RentService.ApproveBooking: %w", err)
+	}
+	return resp, nil
+}
+
+func (c *Client) RejectBooking(ctx context.Context, token string, req *pb.RejectBookingRequest) (*pb.BookingResponse, error) {
+	resp, err := c.client.RejectBooking(withToken(ctx, token), req)
+	if err != nil {
+		return nil, fmt.Errorf("RentService.RejectBooking: %w", err)
+	}
+	return resp, nil
+}
+
+func (c *Client) CancelBooking(ctx context.Context, token string, req *pb.CancelBookingRequest) (*pb.BookingResponse, error) {
+	resp, err := c.client.CancelBooking(withToken(ctx, token), req)
+	if err != nil {
+		return nil, fmt.Errorf("RentService.CancelBooking: %w", err)
+	}
+	return resp, nil
+}
+
+func (c *Client) ExtendBooking(ctx context.Context, token string, req *pb.ExtendBookingRequest) (*pb.BookingResponse, error) {
+	resp, err := c.client.ExtendBooking(withToken(ctx, token), req)
+	if err != nil {
+		return nil, fmt.Errorf("RentService.ExtendBooking: %w", err)
+	}
+	return resp, nil
+}
+
+func (c *Client) CreateReview(ctx context.Context, token string, req *pb.CreateReviewRequest) (*pb.ReviewResponse, error) {
+	resp, err := c.client.CreateReview(withToken(ctx, token), req)
+	if err != nil {
+		return nil, fmt.Errorf("RentService.CreateReview: %w", err)
+	}
+	return resp, nil
+}
+
+// Ping проверяет связь с сервисом (вызывает публичный GetCategories).
+func (c *Client) Ping(ctx context.Context) error {
+	_, err := c.client.GetCategories(ctx, &pb.GetCategoriesRequest{})
+	return err
+}
+
+// withToken добавляет Bearer токен в gRPC-метаданные.
+func withToken(ctx context.Context, token string) context.Context {
+	return metadata.AppendToOutgoingContext(ctx, "authorization", "Bearer "+token)
+}
+
+// Ensure Client satisfies emptypb usage (suppress unused import)
+var _ = (*emptypb.Empty)(nil)

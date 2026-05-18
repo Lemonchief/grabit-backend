@@ -1,0 +1,875 @@
+package http
+
+import (
+	"context"
+	"encoding/json"
+	"io"
+	"log/slog"
+	"net/http"
+	"strconv"
+	"strings"
+
+	pb "github.com/GrabIt-org/grabit-backend/gen/rent"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+)
+
+// ─── RentClient interface ─────────────────────────────────────────────────────
+
+type RentClient interface {
+	// Public
+	GetCategories(ctx context.Context, req *pb.GetCategoriesRequest) (*pb.GetCategoriesResponse, error)
+	GetListing(ctx context.Context, listingID string) (*pb.ListingResponse, error)
+	SearchListings(ctx context.Context, req *pb.SearchListingsRequest) (*pb.SearchListingsResponse, error)
+	GetAvailableSlots(ctx context.Context, listingID, date string) (*pb.GetAvailableSlotsResponse, error)
+	GetListingReviews(ctx context.Context, req *pb.GetListingReviewsRequest) (*pb.GetReviewsResponse, error)
+	GetUserReviews(ctx context.Context, req *pb.GetUserReviewsRequest) (*pb.GetReviewsResponse, error)
+	// Protected
+	CreateListing(ctx context.Context, token string, req *pb.CreateListingRequest) (*pb.ListingResponse, error)
+	UpdateListing(ctx context.Context, token string, req *pb.UpdateListingRequest) (*pb.ListingResponse, error)
+	DeleteListing(ctx context.Context, token, listingID string) error
+	GetMyListings(ctx context.Context, token string, req *pb.GetMyListingsRequest) (*pb.SearchListingsResponse, error)
+	PauseListing(ctx context.Context, token, listingID string) (*pb.ListingResponse, error)
+	ResumeListing(ctx context.Context, token, listingID string) (*pb.ListingResponse, error)
+	UploadListingMedia(ctx context.Context, token string, req *pb.UploadListingMediaRequest) (*pb.UploadListingMediaResponse, error)
+	DeleteListingMedia(ctx context.Context, token, mediaID string) error
+	SetAvailability(ctx context.Context, token string, req *pb.SetAvailabilityRequest) error
+	CreateBooking(ctx context.Context, token string, req *pb.CreateBookingRequest) (*pb.BookingResponse, error)
+	GetBooking(ctx context.Context, token, bookingID string) (*pb.BookingResponse, error)
+	GetMyBookings(ctx context.Context, token string, req *pb.GetMyBookingsRequest) (*pb.GetBookingsResponse, error)
+	GetListingBookings(ctx context.Context, token string, req *pb.GetListingBookingsRequest) (*pb.GetBookingsResponse, error)
+	ApproveBooking(ctx context.Context, token, bookingID string) (*pb.BookingResponse, error)
+	RejectBooking(ctx context.Context, token string, req *pb.RejectBookingRequest) (*pb.BookingResponse, error)
+	CancelBooking(ctx context.Context, token string, req *pb.CancelBookingRequest) (*pb.BookingResponse, error)
+	ExtendBooking(ctx context.Context, token string, req *pb.ExtendBookingRequest) (*pb.BookingResponse, error)
+	CreateReview(ctx context.Context, token string, req *pb.CreateReviewRequest) (*pb.ReviewResponse, error)
+}
+
+// RentHandler реализует все HTTP-обработчики для /rent/ маршрутов.
+type RentHandler struct {
+	log  *slog.Logger
+	rent RentClient
+}
+
+func NewRentHandler(log *slog.Logger, rent RentClient) *RentHandler {
+	return &RentHandler{log: log, rent: rent}
+}
+
+// ─── Request/Response DTOs ────────────────────────────────────────────────────
+
+type CreateListingReq struct {
+	Title        string             `json:"title" example:"Велосипед Trek"`
+	Description  string             `json:"description" example:"Горный велосипед, размер L"`
+	CategoryID   int32              `json:"category_id" example:"10"`
+	PricePerHour float64            `json:"price_per_hour" example:"150.00"`
+	Quantity     int32              `json:"quantity" example:"1"`
+	BufferHours  *int32             `json:"buffer_hours,omitempty" example:"1"`
+	Lat          *float64           `json:"lat,omitempty" example:"55.7558"`
+	Lon          *float64           `json:"lon,omitempty" example:"37.6173"`
+	Address      *string            `json:"address,omitempty" example:"Москва, ул. Арбат, 1"`
+	Attributes   []AttributeItemReq `json:"attributes,omitempty"`
+}
+
+type AttributeItemReq struct {
+	Key   string `json:"key" example:"frame_size"`
+	Value string `json:"value" example:"L"`
+}
+
+type UpdateListingReq struct {
+	Title        *string            `json:"title,omitempty"`
+	Description  *string            `json:"description,omitempty"`
+	CategoryID   *int32             `json:"category_id,omitempty"`
+	PricePerHour *float64           `json:"price_per_hour,omitempty"`
+	Quantity     *int32             `json:"quantity,omitempty"`
+	BufferHours  *int32             `json:"buffer_hours,omitempty"`
+	Lat          *float64           `json:"lat,omitempty"`
+	Lon          *float64           `json:"lon,omitempty"`
+	Address      *string            `json:"address,omitempty"`
+	Attributes   []AttributeItemReq `json:"attributes,omitempty"`
+}
+
+type SetAvailabilityReq struct {
+	Periods []AvailabilityPeriodReq `json:"periods"`
+}
+
+type AvailabilityPeriodReq struct {
+	ValidFrom    string             `json:"valid_from" example:"2026-04-10"`
+	ValidUntil   string             `json:"valid_until" example:"2026-12-31"`
+	WeekdayHours map[string][]int32 `json:"weekday_hours" example:"{\"1\":[9,10,11],\"6\":[10,11]}"`
+}
+
+type CreateBookingReq struct {
+	ListingID string `json:"listing_id" example:"uuid"`
+	Quantity  int32  `json:"quantity" example:"1"`
+	StartTime string `json:"start_time" example:"2026-04-14T10:00:00Z"`
+	EndTime   string `json:"end_time" example:"2026-04-14T12:00:00Z"`
+}
+
+type ExtendBookingReq struct {
+	NewEndTime string `json:"new_end_time" example:"2026-04-14T15:00:00Z"`
+}
+
+type CreateReviewReq struct {
+	ReviewType string  `json:"review_type" example:"renter_to_listing"`
+	Rating     int32   `json:"rating" example:"5"`
+	Comment    *string `json:"comment,omitempty" example:"Отличный велосипед!"`
+}
+
+type RejectBookingReq struct {
+	Reason *string `json:"reason,omitempty"`
+}
+
+type CancelBookingReq struct {
+	Reason *string `json:"reason,omitempty"`
+}
+
+// ─── Categories ───────────────────────────────────────────────────────────────
+
+// GetCategories godoc
+// @Summary      Список категорий
+// @Tags         Rent/Categories
+// @Produce      json
+// @Param        parent_id  query  int  false  "ID родительской категории"
+// @Success      200  {object}  APIResponse{data=object}
+// @Router       /web/rent/categories [get]
+// @Router       /mobile/rent/categories [get]
+func (h *RentHandler) GetCategories(w http.ResponseWriter, r *http.Request) {
+	req := &pb.GetCategoriesRequest{}
+	if q := r.URL.Query().Get("parent_id"); q != "" {
+		v, err := strconv.Atoi(q)
+		if err == nil {
+			v32 := int32(v)
+			req.ParentId = &v32
+		}
+	}
+	resp, err := h.rent.GetCategories(r.Context(), req)
+	if err != nil {
+		writeRentGRPCError(w, err)
+		return
+	}
+	writeSuccess(w, http.StatusOK, resp)
+}
+
+// ─── Listings ─────────────────────────────────────────────────────────────────
+
+// CreateListing godoc
+// @Summary      Создать объявление
+// @Tags         Rent/Listings
+// @Security     BearerAuth
+// @Accept       json
+// @Produce      json
+// @Param        body  body  CreateListingReq  true  "Данные объявления"
+// @Success      201  {object}  APIResponse{data=object}
+// @Failure      400  {object}  APIResponse
+// @Failure      401  {object}  APIResponse
+// @Router       /web/rent/listings [post]
+// @Router       /mobile/rent/listings [post]
+func (h *RentHandler) CreateListing(w http.ResponseWriter, r *http.Request) {
+	token := tokenFromRequest(r)
+	var req CreateListingReq
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid request body")
+		return
+	}
+
+	pbReq := &pb.CreateListingRequest{
+		Title:        req.Title,
+		Description:  req.Description,
+		CategoryId:   req.CategoryID,
+		PricePerHour: req.PricePerHour,
+		Quantity:     req.Quantity,
+		BufferHours:  req.BufferHours,
+		Lat:          req.Lat,
+		Lon:          req.Lon,
+		Address:      req.Address,
+	}
+	for _, a := range req.Attributes {
+		pbReq.Attributes = append(pbReq.Attributes, &pb.ListingAttribute{Key: a.Key, Value: a.Value})
+	}
+
+	resp, err := h.rent.CreateListing(r.Context(), token, pbReq)
+	if err != nil {
+		writeRentGRPCError(w, err)
+		return
+	}
+	writeSuccess(w, http.StatusCreated, resp)
+}
+
+// GetListing godoc
+// @Summary      Получить объявление
+// @Tags         Rent/Listings
+// @Produce      json
+// @Param        id  path  string  true  "ID объявления"
+// @Success      200  {object}  APIResponse{data=object}
+// @Failure      404  {object}  APIResponse
+// @Router       /web/rent/listings/{id} [get]
+// @Router       /mobile/rent/listings/{id} [get]
+func (h *RentHandler) GetListing(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	resp, err := h.rent.GetListing(r.Context(), id)
+	if err != nil {
+		writeRentGRPCError(w, err)
+		return
+	}
+	writeSuccess(w, http.StatusOK, resp)
+}
+
+// UpdateListing godoc
+// @Summary      Обновить объявление
+// @Tags         Rent/Listings
+// @Security     BearerAuth
+// @Accept       json
+// @Produce      json
+// @Param        id    path  string           true  "ID объявления"
+// @Param        body  body  UpdateListingReq true  "Поля для обновления"
+// @Success      200  {object}  APIResponse{data=object}
+// @Router       /web/rent/listings/{id} [put]
+// @Router       /mobile/rent/listings/{id} [put]
+func (h *RentHandler) UpdateListing(w http.ResponseWriter, r *http.Request) {
+	token := tokenFromRequest(r)
+	id := r.PathValue("id")
+	var req UpdateListingReq
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid request body")
+		return
+	}
+
+	pbReq := &pb.UpdateListingRequest{
+		ListingId:    id,
+		Title:        req.Title,
+		Description:  req.Description,
+		CategoryId:   req.CategoryID,
+		PricePerHour: req.PricePerHour,
+		Quantity:     req.Quantity,
+		BufferHours:  req.BufferHours,
+		Lat:          req.Lat,
+		Lon:          req.Lon,
+		Address:      req.Address,
+	}
+	for _, a := range req.Attributes {
+		pbReq.Attributes = append(pbReq.Attributes, &pb.ListingAttribute{Key: a.Key, Value: a.Value})
+	}
+
+	resp, err := h.rent.UpdateListing(r.Context(), token, pbReq)
+	if err != nil {
+		writeRentGRPCError(w, err)
+		return
+	}
+	writeSuccess(w, http.StatusOK, resp)
+}
+
+// DeleteListing godoc
+// @Summary      Удалить объявление
+// @Tags         Rent/Listings
+// @Security     BearerAuth
+// @Param        id  path  string  true  "ID объявления"
+// @Success      204
+// @Router       /web/rent/listings/{id} [delete]
+// @Router       /mobile/rent/listings/{id} [delete]
+func (h *RentHandler) DeleteListing(w http.ResponseWriter, r *http.Request) {
+	token := tokenFromRequest(r)
+	id := r.PathValue("id")
+	if err := h.rent.DeleteListing(r.Context(), token, id); err != nil {
+		writeRentGRPCError(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// SearchListings godoc
+// @Summary      Поиск объявлений
+// @Tags         Rent/Listings
+// @Produce      json
+// @Param        query        query  string  false  "Полнотекстовый поиск"
+// @Param        category_id  query  int     false  "ID категории"
+// @Param        lat          query  number  false  "Широта"
+// @Param        lon          query  number  false  "Долгота"
+// @Param        radius_km    query  number  false  "Радиус поиска (км)"
+// @Param        min_price    query  number  false  "Мин. цена/час"
+// @Param        max_price    query  number  false  "Макс. цена/час"
+// @Param        page         query  int     false  "Страница (по умолчанию 1)"
+// @Param        page_size    query  int     false  "Размер страницы (по умолчанию 20)"
+// @Success      200  {object}  APIResponse{data=object}
+// @Router       /web/rent/listings [get]
+// @Router       /mobile/rent/listings [get]
+func (h *RentHandler) SearchListings(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	req := &pb.SearchListingsRequest{
+		Page:     parseIntQ(q.Get("page"), 1),
+		PageSize: parseIntQ(q.Get("page_size"), 20),
+	}
+	if v := q.Get("query"); v != "" {
+		req.Query = &v
+	}
+	if v := q.Get("category_id"); v != "" {
+		if n, err := strconv.Atoi(v); err == nil {
+			n32 := int32(n)
+			req.CategoryId = &n32
+		}
+	}
+	if v := parseFloat(q.Get("lat")); v != nil {
+		req.Lat = v
+	}
+	if v := parseFloat(q.Get("lon")); v != nil {
+		req.Lon = v
+	}
+	if v := parseFloat(q.Get("radius_km")); v != nil {
+		req.RadiusKm = v
+	}
+	if v := parseFloat(q.Get("min_price")); v != nil {
+		req.MinPrice = v
+	}
+	if v := parseFloat(q.Get("max_price")); v != nil {
+		req.MaxPrice = v
+	}
+
+	resp, err := h.rent.SearchListings(r.Context(), req)
+	if err != nil {
+		writeRentGRPCError(w, err)
+		return
+	}
+	writeSuccess(w, http.StatusOK, resp)
+}
+
+// GetMyListings godoc
+// @Summary      Мои объявления
+// @Tags         Rent/Listings
+// @Security     BearerAuth
+// @Produce      json
+// @Param        status     query  string  false  "Фильтр по статусу"
+// @Param        page       query  int     false  "Страница"
+// @Param        page_size  query  int     false  "Размер страницы"
+// @Success      200  {object}  APIResponse{data=object}
+// @Router       /web/rent/listings/my [get]
+// @Router       /mobile/rent/listings/my [get]
+func (h *RentHandler) GetMyListings(w http.ResponseWriter, r *http.Request) {
+	token := tokenFromRequest(r)
+	q := r.URL.Query()
+	req := &pb.GetMyListingsRequest{
+		Page:     parseIntQ(q.Get("page"), 1),
+		PageSize: parseIntQ(q.Get("page_size"), 20),
+	}
+	if v := q.Get("status"); v != "" {
+		req.Status = &v
+	}
+	resp, err := h.rent.GetMyListings(r.Context(), token, req)
+	if err != nil {
+		writeRentGRPCError(w, err)
+		return
+	}
+	writeSuccess(w, http.StatusOK, resp)
+}
+
+// PauseListing godoc
+// @Summary      Приостановить объявление
+// @Tags         Rent/Listings
+// @Security     BearerAuth
+// @Param        id  path  string  true  "ID объявления"
+// @Success      200  {object}  APIResponse{data=object}
+// @Router       /web/rent/listings/{id}/pause [post]
+// @Router       /mobile/rent/listings/{id}/pause [post]
+func (h *RentHandler) PauseListing(w http.ResponseWriter, r *http.Request) {
+	token := tokenFromRequest(r)
+	resp, err := h.rent.PauseListing(r.Context(), token, r.PathValue("id"))
+	if err != nil {
+		writeRentGRPCError(w, err)
+		return
+	}
+	writeSuccess(w, http.StatusOK, resp)
+}
+
+// ResumeListing godoc
+// @Summary      Возобновить объявление
+// @Tags         Rent/Listings
+// @Security     BearerAuth
+// @Param        id  path  string  true  "ID объявления"
+// @Success      200  {object}  APIResponse{data=object}
+// @Router       /web/rent/listings/{id}/resume [post]
+// @Router       /mobile/rent/listings/{id}/resume [post]
+func (h *RentHandler) ResumeListing(w http.ResponseWriter, r *http.Request) {
+	token := tokenFromRequest(r)
+	resp, err := h.rent.ResumeListing(r.Context(), token, r.PathValue("id"))
+	if err != nil {
+		writeRentGRPCError(w, err)
+		return
+	}
+	writeSuccess(w, http.StatusOK, resp)
+}
+
+// ─── Media ────────────────────────────────────────────────────────────────────
+
+// UploadListingMedia godoc
+// @Summary      Загрузить медиафайл
+// @Tags         Rent/Media
+// @Security     BearerAuth
+// @Accept       multipart/form-data
+// @Produce      json
+// @Param        id    path      string  true   "ID объявления"
+// @Param        file  formData  file    true   "Файл (фото или видео)"
+// @Success      201  {object}  APIResponse{data=object}
+// @Router       /web/rent/listings/{id}/media [post]
+// @Router       /mobile/rent/listings/{id}/media [post]
+func (h *RentHandler) UploadListingMedia(w http.ResponseWriter, r *http.Request) {
+	token := tokenFromRequest(r)
+	listingID := r.PathValue("id")
+
+	if err := r.ParseMultipartForm(10 << 20); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid multipart form")
+		return
+	}
+	file, header, err := r.FormFile("file")
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "missing file")
+		return
+	}
+	defer file.Close()
+
+	data, err := io.ReadAll(file)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "failed to read file")
+		return
+	}
+
+	contentType := header.Header.Get("Content-Type")
+	if contentType == "" {
+		contentType = "image/jpeg"
+	}
+
+	pbReq := &pb.UploadListingMediaRequest{
+		ListingId:   listingID,
+		ContentType: contentType,
+		Data:        data,
+	}
+
+	resp, err := h.rent.UploadListingMedia(r.Context(), token, pbReq)
+	if err != nil {
+		writeRentGRPCError(w, err)
+		return
+	}
+	writeSuccess(w, http.StatusCreated, resp)
+}
+
+// DeleteListingMedia godoc
+// @Summary      Удалить медиафайл
+// @Tags         Rent/Media
+// @Security     BearerAuth
+// @Param        id       path  string  true  "ID объявления"
+// @Param        mediaID  path  string  true  "ID медиафайла"
+// @Success      204
+// @Router       /web/rent/listings/{id}/media/{mediaID} [delete]
+// @Router       /mobile/rent/listings/{id}/media/{mediaID} [delete]
+func (h *RentHandler) DeleteListingMedia(w http.ResponseWriter, r *http.Request) {
+	token := tokenFromRequest(r)
+	mediaID := r.PathValue("mediaID")
+	if err := h.rent.DeleteListingMedia(r.Context(), token, mediaID); err != nil {
+		writeRentGRPCError(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// ─── Availability ─────────────────────────────────────────────────────────────
+
+// SetAvailability godoc
+// @Summary      Установить расписание доступности
+// @Tags         Rent/Availability
+// @Security     BearerAuth
+// @Accept       json
+// @Param        id    path  string              true  "ID объявления"
+// @Param        body  body  SetAvailabilityReq  true  "Периоды доступности"
+// @Success      204
+// @Router       /web/rent/listings/{id}/availability [put]
+// @Router       /mobile/rent/listings/{id}/availability [put]
+func (h *RentHandler) SetAvailability(w http.ResponseWriter, r *http.Request) {
+	token := tokenFromRequest(r)
+	id := r.PathValue("id")
+	var req SetAvailabilityReq
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid request body")
+		return
+	}
+
+	pbReq := &pb.SetAvailabilityRequest{ListingId: id}
+	for _, p := range req.Periods {
+		period := &pb.AvailabilityPeriod{
+			ValidFrom:    p.ValidFrom,
+			ValidUntil:   p.ValidUntil,
+			WeekdayHours: make(map[int32]*pb.HourList),
+		}
+		for wdStr, hours := range p.WeekdayHours {
+			wd, err := strconv.Atoi(wdStr)
+			if err != nil {
+				continue
+			}
+			period.WeekdayHours[int32(wd)] = &pb.HourList{Hours: hours}
+		}
+		pbReq.Periods = append(pbReq.Periods, period)
+	}
+
+	if err := h.rent.SetAvailability(r.Context(), token, pbReq); err != nil {
+		writeRentGRPCError(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// GetAvailableSlots godoc
+// @Summary      Доступные часы на день
+// @Tags         Rent/Availability
+// @Produce      json
+// @Param        id    path   string  true  "ID объявления"
+// @Param        date  query  string  true  "Дата (YYYY-MM-DD)"
+// @Success      200  {object}  APIResponse{data=object}
+// @Router       /web/rent/listings/{id}/slots [get]
+// @Router       /mobile/rent/listings/{id}/slots [get]
+func (h *RentHandler) GetAvailableSlots(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	date := r.URL.Query().Get("date")
+	if date == "" {
+		writeError(w, http.StatusBadRequest, "date query parameter required")
+		return
+	}
+	resp, err := h.rent.GetAvailableSlots(r.Context(), id, date)
+	if err != nil {
+		writeRentGRPCError(w, err)
+		return
+	}
+	writeSuccess(w, http.StatusOK, resp)
+}
+
+// ─── Bookings ─────────────────────────────────────────────────────────────────
+
+// CreateBooking godoc
+// @Summary      Создать бронирование
+// @Tags         Rent/Bookings
+// @Security     BearerAuth
+// @Accept       json
+// @Produce      json
+// @Param        body  body  CreateBookingReq  true  "Данные бронирования"
+// @Success      201  {object}  APIResponse{data=object}
+// @Failure      409  {object}  APIResponse  "Слот занят"
+// @Router       /web/rent/bookings [post]
+// @Router       /mobile/rent/bookings [post]
+func (h *RentHandler) CreateBooking(w http.ResponseWriter, r *http.Request) {
+	token := tokenFromRequest(r)
+	var req CreateBookingReq
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid request body")
+		return
+	}
+	resp, err := h.rent.CreateBooking(r.Context(), token, &pb.CreateBookingRequest{
+		ListingId: req.ListingID,
+		Quantity:  req.Quantity,
+		StartTime: req.StartTime,
+		EndTime:   req.EndTime,
+	})
+	if err != nil {
+		writeRentGRPCError(w, err)
+		return
+	}
+	writeSuccess(w, http.StatusCreated, resp)
+}
+
+// GetBooking godoc
+// @Summary      Получить бронирование
+// @Tags         Rent/Bookings
+// @Security     BearerAuth
+// @Param        id  path  string  true  "ID бронирования"
+// @Success      200  {object}  APIResponse{data=object}
+// @Router       /web/rent/bookings/{id} [get]
+// @Router       /mobile/rent/bookings/{id} [get]
+func (h *RentHandler) GetBooking(w http.ResponseWriter, r *http.Request) {
+	token := tokenFromRequest(r)
+	resp, err := h.rent.GetBooking(r.Context(), token, r.PathValue("id"))
+	if err != nil {
+		writeRentGRPCError(w, err)
+		return
+	}
+	writeSuccess(w, http.StatusOK, resp)
+}
+
+// GetMyBookings godoc
+// @Summary      Мои бронирования
+// @Tags         Rent/Bookings
+// @Security     BearerAuth
+// @Param        status     query  string  false  "Фильтр по статусу"
+// @Param        page       query  int     false  "Страница"
+// @Param        page_size  query  int     false  "Размер страницы"
+// @Success      200  {object}  APIResponse{data=object}
+// @Router       /web/rent/bookings/my [get]
+// @Router       /mobile/rent/bookings/my [get]
+func (h *RentHandler) GetMyBookings(w http.ResponseWriter, r *http.Request) {
+	token := tokenFromRequest(r)
+	q := r.URL.Query()
+	req := &pb.GetMyBookingsRequest{
+		Page:     parseIntQ(q.Get("page"), 1),
+		PageSize: parseIntQ(q.Get("page_size"), 20),
+	}
+	if v := q.Get("status"); v != "" {
+		req.Status = &v
+	}
+	resp, err := h.rent.GetMyBookings(r.Context(), token, req)
+	if err != nil {
+		writeRentGRPCError(w, err)
+		return
+	}
+	writeSuccess(w, http.StatusOK, resp)
+}
+
+// GetListingBookings godoc
+// @Summary      Бронирования по объявлению
+// @Tags         Rent/Bookings
+// @Security     BearerAuth
+// @Param        id         path   string  true   "ID объявления"
+// @Param        status     query  string  false  "Фильтр по статусу"
+// @Param        page       query  int     false  "Страница"
+// @Param        page_size  query  int     false  "Размер страницы"
+// @Success      200  {object}  APIResponse{data=object}
+// @Router       /web/rent/listings/{id}/bookings [get]
+// @Router       /mobile/rent/listings/{id}/bookings [get]
+func (h *RentHandler) GetListingBookings(w http.ResponseWriter, r *http.Request) {
+	token := tokenFromRequest(r)
+	q := r.URL.Query()
+	req := &pb.GetListingBookingsRequest{
+		ListingId: r.PathValue("id"),
+		Page:      parseIntQ(q.Get("page"), 1),
+		PageSize:  parseIntQ(q.Get("page_size"), 20),
+	}
+	if v := q.Get("status"); v != "" {
+		req.Status = &v
+	}
+	resp, err := h.rent.GetListingBookings(r.Context(), token, req)
+	if err != nil {
+		writeRentGRPCError(w, err)
+		return
+	}
+	writeSuccess(w, http.StatusOK, resp)
+}
+
+// ApproveBooking godoc
+// @Summary      Одобрить бронирование
+// @Tags         Rent/Bookings
+// @Security     BearerAuth
+// @Param        id  path  string  true  "ID бронирования"
+// @Success      200  {object}  APIResponse{data=object}
+// @Router       /web/rent/bookings/{id}/approve [post]
+// @Router       /mobile/rent/bookings/{id}/approve [post]
+func (h *RentHandler) ApproveBooking(w http.ResponseWriter, r *http.Request) {
+	token := tokenFromRequest(r)
+	resp, err := h.rent.ApproveBooking(r.Context(), token, r.PathValue("id"))
+	if err != nil {
+		writeRentGRPCError(w, err)
+		return
+	}
+	writeSuccess(w, http.StatusOK, resp)
+}
+
+// RejectBooking godoc
+// @Summary      Отклонить бронирование
+// @Tags         Rent/Bookings
+// @Security     BearerAuth
+// @Param        id  path  string  true  "ID бронирования"
+// @Success      200  {object}  APIResponse{data=object}
+// @Router       /web/rent/bookings/{id}/reject [post]
+// @Router       /mobile/rent/bookings/{id}/reject [post]
+func (h *RentHandler) RejectBooking(w http.ResponseWriter, r *http.Request) {
+	token := tokenFromRequest(r)
+	var req RejectBookingReq
+	_ = json.NewDecoder(r.Body).Decode(&req)
+	resp, err := h.rent.RejectBooking(r.Context(), token, &pb.RejectBookingRequest{
+		BookingId: r.PathValue("id"),
+		Reason:    req.Reason,
+	})
+	if err != nil {
+		writeRentGRPCError(w, err)
+		return
+	}
+	writeSuccess(w, http.StatusOK, resp)
+}
+
+// CancelBooking godoc
+// @Summary      Отменить бронирование
+// @Tags         Rent/Bookings
+// @Security     BearerAuth
+// @Param        id  path  string  true  "ID бронирования"
+// @Success      200  {object}  APIResponse{data=object}
+// @Router       /web/rent/bookings/{id}/cancel [post]
+// @Router       /mobile/rent/bookings/{id}/cancel [post]
+func (h *RentHandler) CancelBooking(w http.ResponseWriter, r *http.Request) {
+	token := tokenFromRequest(r)
+	var req CancelBookingReq
+	_ = json.NewDecoder(r.Body).Decode(&req)
+	resp, err := h.rent.CancelBooking(r.Context(), token, &pb.CancelBookingRequest{
+		BookingId: r.PathValue("id"),
+		Reason:    req.Reason,
+	})
+	if err != nil {
+		writeRentGRPCError(w, err)
+		return
+	}
+	writeSuccess(w, http.StatusOK, resp)
+}
+
+// ExtendBooking godoc
+// @Summary      Продлить бронирование
+// @Tags         Rent/Bookings
+// @Security     BearerAuth
+// @Accept       json
+// @Param        id    path  string          true  "ID бронирования"
+// @Param        body  body  ExtendBookingReq true "Новое время окончания"
+// @Success      200  {object}  APIResponse{data=object}
+// @Router       /web/rent/bookings/{id}/extend [post]
+// @Router       /mobile/rent/bookings/{id}/extend [post]
+func (h *RentHandler) ExtendBooking(w http.ResponseWriter, r *http.Request) {
+	token := tokenFromRequest(r)
+	var req ExtendBookingReq
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid request body")
+		return
+	}
+	resp, err := h.rent.ExtendBooking(r.Context(), token, &pb.ExtendBookingRequest{
+		BookingId:  r.PathValue("id"),
+		NewEndTime: req.NewEndTime,
+	})
+	if err != nil {
+		writeRentGRPCError(w, err)
+		return
+	}
+	writeSuccess(w, http.StatusOK, resp)
+}
+
+// ─── Reviews ──────────────────────────────────────────────────────────────────
+
+// CreateReview godoc
+// @Summary      Оставить отзыв
+// @Tags         Rent/Reviews
+// @Security     BearerAuth
+// @Accept       json
+// @Produce      json
+// @Param        id    path  string          true  "ID бронирования"
+// @Param        body  body  CreateReviewReq true  "Данные отзыва"
+// @Success      201  {object}  APIResponse{data=object}
+// @Router       /web/rent/bookings/{id}/reviews [post]
+// @Router       /mobile/rent/bookings/{id}/reviews [post]
+func (h *RentHandler) CreateReview(w http.ResponseWriter, r *http.Request) {
+	token := tokenFromRequest(r)
+	var req CreateReviewReq
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid request body")
+		return
+	}
+	pbReq := &pb.CreateReviewRequest{
+		BookingId:  r.PathValue("id"),
+		ReviewType: req.ReviewType,
+		Rating:     req.Rating,
+		Comment:    req.Comment,
+	}
+	resp, err := h.rent.CreateReview(r.Context(), token, pbReq)
+	if err != nil {
+		writeRentGRPCError(w, err)
+		return
+	}
+	writeSuccess(w, http.StatusCreated, resp)
+}
+
+// GetListingReviews godoc
+// @Summary      Отзывы об объявлении
+// @Tags         Rent/Reviews
+// @Produce      json
+// @Param        id         path   string  true   "ID объявления"
+// @Param        page       query  int     false  "Страница"
+// @Param        page_size  query  int     false  "Размер страницы"
+// @Success      200  {object}  APIResponse{data=object}
+// @Router       /web/rent/listings/{id}/reviews [get]
+// @Router       /mobile/rent/listings/{id}/reviews [get]
+func (h *RentHandler) GetListingReviews(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	resp, err := h.rent.GetListingReviews(r.Context(), &pb.GetListingReviewsRequest{
+		ListingId: r.PathValue("id"),
+		Page:      parseIntQ(q.Get("page"), 1),
+		PageSize:  parseIntQ(q.Get("page_size"), 20),
+	})
+	if err != nil {
+		writeRentGRPCError(w, err)
+		return
+	}
+	writeSuccess(w, http.StatusOK, resp)
+}
+
+// GetUserReviews godoc
+// @Summary      Отзывы о пользователе
+// @Tags         Rent/Reviews
+// @Produce      json
+// @Param        userID     path   string  true   "Keycloak ID пользователя"
+// @Param        page       query  int     false  "Страница"
+// @Param        page_size  query  int     false  "Размер страницы"
+// @Success      200  {object}  APIResponse{data=object}
+// @Router       /web/rent/users/{userID}/reviews [get]
+// @Router       /mobile/rent/users/{userID}/reviews [get]
+func (h *RentHandler) GetUserReviews(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	resp, err := h.rent.GetUserReviews(r.Context(), &pb.GetUserReviewsRequest{
+		UserId:   r.PathValue("userID"),
+		Page:     parseIntQ(q.Get("page"), 1),
+		PageSize: parseIntQ(q.Get("page_size"), 20),
+	})
+	if err != nil {
+		writeRentGRPCError(w, err)
+		return
+	}
+	writeSuccess(w, http.StatusOK, resp)
+}
+
+// ─── helpers ─────────────────────────────────────────────────────────────────
+
+func writeRentGRPCError(w http.ResponseWriter, err error) {
+	st, ok := status.FromError(err)
+	if !ok {
+		writeError(w, http.StatusInternalServerError, "internal error")
+		return
+	}
+	switch st.Code() {
+	case codes.NotFound:
+		writeError(w, http.StatusNotFound, "not found")
+	case codes.AlreadyExists:
+		writeError(w, http.StatusConflict, "already exists")
+	case codes.PermissionDenied:
+		writeError(w, http.StatusForbidden, "forbidden")
+	case codes.Unauthenticated:
+		writeError(w, http.StatusUnauthorized, "unauthorized")
+	case codes.InvalidArgument:
+		writeError(w, http.StatusBadRequest, st.Message())
+	case codes.FailedPrecondition:
+		writeError(w, http.StatusConflict, st.Message())
+	case codes.ResourceExhausted:
+		writeError(w, http.StatusConflict, "time slot not available")
+	default:
+		writeError(w, http.StatusInternalServerError, "internal error")
+	}
+}
+
+func tokenFromRequest(r *http.Request) string {
+	return strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
+}
+
+func parseIntQ(s string, def int32) int32 {
+	if s == "" {
+		return def
+	}
+	v, err := strconv.Atoi(s)
+	if err != nil {
+		return def
+	}
+	return int32(v)
+}
+
+func parseFloat(s string) *float64 {
+	if s == "" {
+		return nil
+	}
+	v, err := strconv.ParseFloat(s, 64)
+	if err != nil {
+		return nil
+	}
+	return &v
+}

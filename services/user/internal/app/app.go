@@ -122,7 +122,7 @@ func runMigrations(dsn string, log *slog.Logger) error {
 	}
 
 	// golang-migrate pgx/v5 driver ожидает "pgx5://" вместо "postgresql://"
-	migrDSN := "pgx5://" + strings.TrimPrefix(dsn, "postgresql://")
+	migrDSN := "pgx5://" + strings.TrimPrefix(strings.TrimPrefix(dsn, "postgresql://"), "postgres://")
 
 	m, err := migrate.NewWithSourceInstance("iofs", src, migrDSN)
 	if err != nil {

@@ -1,0 +1,809 @@
+package postgres
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"strconv"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+// ─── Sentinel errors ──────────────────────────────────────────────────────────
+
+var (
+	ErrNotFound        = errors.New("not found")
+	ErrConflict        = errors.New("booking conflict")
+	ErrForbidden       = errors.New("forbidden")
+	ErrInvalidState    = errors.New("invalid state transition")
+	ErrAlreadyReviewed = errors.New("review already exists")
+)
+
+// ─── Models ───────────────────────────────────────────────────────────────────
+
+type Category struct {
+	ID        int32
+	ParentID  *int32
+	Name      string
+	Slug      string
+	SortOrder int32
+}
+
+type Listing struct {
+	ID           uuid.UUID
+	OwnerID      uuid.UUID
+	Title        string
+	Description  string
+	CategoryID   int32
+	PricePerHour float64
+	Quantity     int32
+	BufferHours  int32
+	Lat          *float64
+	Lon          *float64
+	Address      *string
+	Status       string
+	AvgRating    float64
+	ReviewCount  int32
+	CreatedAt    time.Time
+	UpdatedAt    time.Time
+	// Loaded separately
+	Media      []ListingMedia
+	Attributes []ListingAttribute
+}
+
+type ListingMedia struct {
+	ID        uuid.UUID
+	ListingID uuid.UUID
+	URL       string
+	MediaType string
+	SortOrder int32
+}
+
+type ListingAttribute struct {
+	ID        uuid.UUID
+	ListingID uuid.UUID
+	Key       string
+	Value     string
+}
+
+// WeekdayHours — карта "день недели" → список часов (1=пн, 7=вс).
+type WeekdayHours map[string][]int32
+
+type AvailabilityPeriod struct {
+	ID           uuid.UUID
+	ListingID    uuid.UUID
+	ValidFrom    time.Time
+	ValidUntil   time.Time
+	WeekdayHours WeekdayHours
+}
+
+type Booking struct {
+	ID         uuid.UUID
+	ListingID  uuid.UUID
+	RenterID   uuid.UUID
+	Quantity   int32
+	StartTime  time.Time
+	EndTime    time.Time
+	Status     string
+	TotalPrice float64
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+}
+
+type Review struct {
+	ID         uuid.UUID
+	BookingID  uuid.UUID
+	ListingID  uuid.UUID
+	AuthorID   uuid.UUID
+	TargetID   *uuid.UUID
+	ReviewType string
+	Rating     int32
+	Comment    string
+	CreatedAt  time.Time
+}
+
+// ─── Repository ───────────────────────────────────────────────────────────────
+
+type Repository struct {
+	db *pgxpool.Pool
+}
+
+func New(db *pgxpool.Pool) *Repository {
+	return &Repository{db: db}
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// Categories
+// ═══════════════════════════════════════════════════════════════════════════════
+
+func (r *Repository) GetCategories(ctx context.Context, parentID *int32) ([]Category, error) {
+	var (
+		rows pgx.Rows
+		err  error
+	)
+	if parentID == nil {
+		rows, err = r.db.Query(ctx,
+			`SELECT id, parent_id, name, slug, sort_order FROM categories ORDER BY sort_order, id`)
+	} else {
+		rows, err = r.db.Query(ctx,
+			`SELECT id, parent_id, name, slug, sort_order FROM categories WHERE parent_id = $1 ORDER BY sort_order, id`,
+			*parentID)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("GetCategories: %w", err)
+	}
+	defer rows.Close()
+
+	var cats []Category
+	for rows.Next() {
+		var c Category
+		if err = rows.Scan(&c.ID, &c.ParentID, &c.Name, &c.Slug, &c.SortOrder); err != nil {
+			return nil, fmt.Errorf("GetCategories scan: %w", err)
+		}
+		cats = append(cats, c)
+	}
+	return cats, rows.Err()
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// Listings
+// ═══════════════════════════════════════════════════════════════════════════════
+
+type CreateListingParams struct {
+	OwnerID      uuid.UUID
+	Title        string
+	Description  string
+	CategoryID   int32
+	PricePerHour float64
+	Quantity     int32
+	BufferHours  int32
+	Lat          *float64
+	Lon          *float64
+	Address      *string
+}
+
+func (r *Repository) CreateListing(ctx context.Context, p CreateListingParams) (*Listing, error) {
+	query := `
+		INSERT INTO listings (owner_id, title, description, category_id, price_per_hour,
+		                      quantity, buffer_hours, location, address)
+		VALUES ($1, $2, $3, $4, $5, $6, $7,
+		        CASE WHEN $8::double precision IS NOT NULL AND $9::double precision IS NOT NULL
+		             THEN ST_SetSRID(ST_MakePoint($9, $8), 4326)::geography
+		             ELSE NULL END,
+		        $10)
+		RETURNING id, owner_id, title, description, category_id, price_per_hour,
+		          quantity, buffer_hours,
+		          ST_Y(location::geometry), ST_X(location::geometry),
+		          address, status, avg_rating, review_count, created_at, updated_at`
+
+	return r.scanListing(ctx, r.db.QueryRow(ctx, query,
+		p.OwnerID, p.Title, p.Description, p.CategoryID, p.PricePerHour,
+		p.Quantity, p.BufferHours, p.Lat, p.Lon, p.Address))
+}
+
+type UpdateListingParams struct {
+	Title        *string
+	Description  *string
+	CategoryID   *int32
+	PricePerHour *float64
+	Quantity     *int32
+	BufferHours  *int32
+	Lat          *float64
+	Lon          *float64
+	Address      *string
+}
+
+func (r *Repository) UpdateListing(ctx context.Context, listingID uuid.UUID, p UpdateListingParams) (*Listing, error) {
+	query := `
+		UPDATE listings SET
+		    title         = COALESCE($2, title),
+		    description   = COALESCE($3, description),
+		    category_id   = COALESCE($4, category_id),
+		    price_per_hour= COALESCE($5, price_per_hour),
+		    quantity      = COALESCE($6, quantity),
+		    buffer_hours  = COALESCE($7, buffer_hours),
+		    location      = CASE WHEN $8::double precision IS NOT NULL AND $9::double precision IS NOT NULL
+		                         THEN ST_SetSRID(ST_MakePoint($9, $8), 4326)::geography
+		                         ELSE location END,
+		    address       = COALESCE($10, address),
+		    updated_at    = NOW()
+		WHERE id = $1 AND status != 'deleted'
+		RETURNING id, owner_id, title, description, category_id, price_per_hour,
+		          quantity, buffer_hours,
+		          ST_Y(location::geometry), ST_X(location::geometry),
+		          address, status, avg_rating, review_count, created_at, updated_at`
+
+	return r.scanListing(ctx, r.db.QueryRow(ctx, query,
+		listingID, p.Title, p.Description, p.CategoryID, p.PricePerHour,
+		p.Quantity, p.BufferHours, p.Lat, p.Lon, p.Address))
+}
+
+func (r *Repository) GetListing(ctx context.Context, listingID uuid.UUID) (*Listing, error) {
+	query := `
+		SELECT id, owner_id, title, description, category_id, price_per_hour,
+		       quantity, buffer_hours,
+		       ST_Y(location::geometry), ST_X(location::geometry),
+		       address, status, avg_rating, review_count, created_at, updated_at
+		FROM listings WHERE id = $1 AND status != 'deleted'`
+
+	listing, err := r.scanListing(ctx, r.db.QueryRow(ctx, query, listingID))
+	if err != nil {
+		return nil, err
+	}
+
+	if err = r.loadListingRelations(ctx, listing); err != nil {
+		return nil, err
+	}
+	return listing, nil
+}
+
+func (r *Repository) SetListingStatus(ctx context.Context, listingID uuid.UUID, status string) (*Listing, error) {
+	query := `
+		UPDATE listings SET status = $2, updated_at = NOW()
+		WHERE id = $1 AND status != 'deleted'
+		RETURNING id, owner_id, title, description, category_id, price_per_hour,
+		          quantity, buffer_hours,
+		          ST_Y(location::geometry), ST_X(location::geometry),
+		          address, status, avg_rating, review_count, created_at, updated_at`
+
+	return r.scanListing(ctx, r.db.QueryRow(ctx, query, listingID, status))
+}
+
+type SearchListingsParams struct {
+	Query      *string
+	CategoryID *int32
+	Lat        *float64
+	Lon        *float64
+	RadiusKm   *float64
+	MinPrice   *float64
+	MaxPrice   *float64
+	OwnerID    *uuid.UUID
+	Status     *string
+	Page       int32
+	PageSize   int32
+}
+
+func (r *Repository) SearchListings(ctx context.Context, p SearchListingsParams) ([]Listing, int64, error) {
+	if p.PageSize <= 0 {
+		p.PageSize = 20
+	}
+	if p.Page <= 0 {
+		p.Page = 1
+	}
+	offset := (p.Page - 1) * p.PageSize
+
+	query := `
+		SELECT id, owner_id, title, description, category_id, price_per_hour,
+		       quantity, buffer_hours,
+		       ST_Y(location::geometry), ST_X(location::geometry),
+		       address, status, avg_rating, review_count, created_at, updated_at,
+		       COUNT(*) OVER() AS total
+		FROM listings
+		WHERE ($1::text IS NULL OR status = $1)
+		  AND ($2::int IS NULL OR category_id = $2)
+		  AND ($3::double precision IS NULL OR price_per_hour >= $3)
+		  AND ($4::double precision IS NULL OR price_per_hour <= $4)
+		  AND ($5::uuid IS NULL OR owner_id = $5)
+		  AND ($6::text IS NULL OR search_vector @@ plainto_tsquery('russian', $6))
+		  AND ($7::double precision IS NULL OR $8::double precision IS NULL OR location IS NULL OR
+		       ST_DWithin(location, ST_SetSRID(ST_MakePoint($8, $7), 4326)::geography, $9 * 1000))
+		  AND status != 'deleted'
+		ORDER BY
+		    CASE WHEN $6::text IS NOT NULL THEN ts_rank(search_vector, plainto_tsquery('russian', $6)) END DESC NULLS LAST,
+		    CASE WHEN $7::double precision IS NOT NULL AND $8::double precision IS NOT NULL AND location IS NOT NULL
+		         THEN ST_Distance(location, ST_SetSRID(ST_MakePoint($8, $7), 4326)::geography) END ASC NULLS LAST,
+		    created_at DESC
+		LIMIT $10 OFFSET $11`
+
+	// Default status for search: active only; for GetMyListings: filter by owner
+	status := "active"
+	if p.Status != nil {
+		status = *p.Status
+	}
+	var statusParam interface{}
+	if p.OwnerID != nil {
+		// For owner's own listings, don't filter by status unless specified
+		if p.Status != nil {
+			statusParam = *p.Status
+		}
+	} else {
+		statusParam = status
+	}
+
+	rows, err := r.db.Query(ctx, query,
+		statusParam, p.CategoryID, p.MinPrice, p.MaxPrice, p.OwnerID,
+		p.Query, p.Lat, p.Lon, p.RadiusKm,
+		p.PageSize, offset)
+	if err != nil {
+		return nil, 0, fmt.Errorf("SearchListings: %w", err)
+	}
+	defer rows.Close()
+
+	var listings []Listing
+	var total int64
+	for rows.Next() {
+		var l Listing
+		if err = rows.Scan(
+			&l.ID, &l.OwnerID, &l.Title, &l.Description, &l.CategoryID, &l.PricePerHour,
+			&l.Quantity, &l.BufferHours, &l.Lat, &l.Lon,
+			&l.Address, &l.Status, &l.AvgRating, &l.ReviewCount,
+			&l.CreatedAt, &l.UpdatedAt, &total,
+		); err != nil {
+			return nil, 0, fmt.Errorf("SearchListings scan: %w", err)
+		}
+		listings = append(listings, l)
+	}
+	return listings, total, rows.Err()
+}
+
+// ReplaceAttributes заменяет все атрибуты объявления.
+func (r *Repository) ReplaceAttributes(ctx context.Context, listingID uuid.UUID, attrs []ListingAttribute) error {
+	tx, err := r.db.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("ReplaceAttributes begin tx: %w", err)
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
+
+	if _, err = tx.Exec(ctx, `DELETE FROM listing_attributes WHERE listing_id = $1`, listingID); err != nil {
+		return fmt.Errorf("ReplaceAttributes delete: %w", err)
+	}
+	for _, a := range attrs {
+		if _, err = tx.Exec(ctx,
+			`INSERT INTO listing_attributes (listing_id, key, value) VALUES ($1, $2, $3)`,
+			listingID, a.Key, a.Value); err != nil {
+			return fmt.Errorf("ReplaceAttributes insert: %w", err)
+		}
+	}
+	return tx.Commit(ctx)
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// Media
+// ═══════════════════════════════════════════════════════════════════════════════
+
+func (r *Repository) CreateMedia(ctx context.Context, listingID uuid.UUID, url, mediaType string, sortOrder int32) (*ListingMedia, error) {
+	var m ListingMedia
+	err := r.db.QueryRow(ctx,
+		`INSERT INTO listing_media (listing_id, url, media_type, sort_order) VALUES ($1,$2,$3,$4)
+		 RETURNING id, listing_id, url, media_type, sort_order`,
+		listingID, url, mediaType, sortOrder,
+	).Scan(&m.ID, &m.ListingID, &m.URL, &m.MediaType, &m.SortOrder)
+	if err != nil {
+		return nil, fmt.Errorf("CreateMedia: %w", err)
+	}
+	return &m, nil
+}
+
+func (r *Repository) GetMedia(ctx context.Context, mediaID uuid.UUID) (*ListingMedia, error) {
+	var m ListingMedia
+	err := r.db.QueryRow(ctx,
+		`SELECT id, listing_id, url, media_type, sort_order FROM listing_media WHERE id = $1`,
+		mediaID,
+	).Scan(&m.ID, &m.ListingID, &m.URL, &m.MediaType, &m.SortOrder)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, ErrNotFound
+	}
+	if err != nil {
+		return nil, fmt.Errorf("GetMedia: %w", err)
+	}
+	return &m, nil
+}
+
+func (r *Repository) DeleteMedia(ctx context.Context, mediaID uuid.UUID) error {
+	tag, err := r.db.Exec(ctx, `DELETE FROM listing_media WHERE id = $1`, mediaID)
+	if err != nil {
+		return fmt.Errorf("DeleteMedia: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// Availability
+// ═══════════════════════════════════════════════════════════════════════════════
+
+func (r *Repository) ReplaceAvailability(ctx context.Context, listingID uuid.UUID, periods []AvailabilityPeriod) error {
+	tx, err := r.db.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("ReplaceAvailability begin tx: %w", err)
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
+
+	if _, err = tx.Exec(ctx, `DELETE FROM listing_availability WHERE listing_id = $1`, listingID); err != nil {
+		return fmt.Errorf("ReplaceAvailability delete: %w", err)
+	}
+	for _, p := range periods {
+		whJSON, err := json.Marshal(p.WeekdayHours)
+		if err != nil {
+			return fmt.Errorf("ReplaceAvailability marshal: %w", err)
+		}
+		if _, err = tx.Exec(ctx,
+			`INSERT INTO listing_availability (listing_id, valid_from, valid_until, weekday_hours)
+			 VALUES ($1, $2, $3, $4)`,
+			listingID, p.ValidFrom.Format("2006-01-02"), p.ValidUntil.Format("2006-01-02"), string(whJSON),
+		); err != nil {
+			return fmt.Errorf("ReplaceAvailability insert: %w", err)
+		}
+	}
+	return tx.Commit(ctx)
+}
+
+// GetAvailableHours возвращает список доступных часов (0-23) для указанного дня.
+// Учитывает расписание объявления и существующие бронирования с buffer_hours.
+func (r *Repository) GetAvailableHours(ctx context.Context, listingID uuid.UUID, date time.Time) ([]int32, error) {
+	// Weekday по ISO 8601: 1=пн, 7=вс
+	wd := int(date.Weekday())
+	if wd == 0 {
+		wd = 7
+	}
+	weekdayStr := strconv.Itoa(wd)
+
+	dateStr := date.Format("2006-01-02")
+
+	query := `
+		WITH listing_info AS (
+		    SELECT quantity, buffer_hours FROM listings WHERE id = $1 AND status = 'active'
+		),
+		schedule_hours AS (
+		    SELECT jsonb_array_elements(weekday_hours->$2)::int AS hour
+		    FROM listing_availability
+		    WHERE listing_id = $1
+		      AND valid_from  <= $3::date
+		      AND valid_until >= $3::date
+		),
+		hour_bookings AS (
+		    SELECT sh.hour,
+		           COALESCE(SUM(b.quantity), 0) AS booked_qty
+		    FROM schedule_hours sh
+		    LEFT JOIN bookings b ON b.listing_id = $1
+		        AND b.status IN ('pending', 'approved', 'active')
+		        AND tstzrange(
+		                lower(b.booking_range),
+		                upper(b.booking_range) + ((SELECT buffer_hours FROM listing_info) || ' hours')::interval,
+		                '[)'
+		            ) && tstzrange(
+		                ($3::date + (sh.hour || ' hours')::interval)::timestamptz,
+		                ($3::date + ((sh.hour + 1) || ' hours')::interval)::timestamptz,
+		                '[)'
+		            )
+		    GROUP BY sh.hour
+		)
+		SELECT hour FROM hour_bookings
+		WHERE booked_qty < (SELECT quantity FROM listing_info)
+		ORDER BY hour`
+
+	rows, err := r.db.Query(ctx, query, listingID, weekdayStr, dateStr)
+	if err != nil {
+		return nil, fmt.Errorf("GetAvailableHours: %w", err)
+	}
+	defer rows.Close()
+
+	var hours []int32
+	for rows.Next() {
+		var h int32
+		if err = rows.Scan(&h); err != nil {
+			return nil, fmt.Errorf("GetAvailableHours scan: %w", err)
+		}
+		hours = append(hours, h)
+	}
+	return hours, rows.Err()
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// Bookings
+// ═══════════════════════════════════════════════════════════════════════════════
+
+// CheckAvailability возвращает ошибку ErrConflict если запрошенный диапазон занят.
+func (r *Repository) CheckAvailability(ctx context.Context, listingID uuid.UUID, quantity int32, start, end time.Time, excludeBookingID *uuid.UUID) error {
+	query := `
+		SELECT COALESCE(SUM(b.quantity), 0) AS booked_qty
+		FROM bookings b
+		JOIN listings l ON l.id = b.listing_id
+		WHERE b.listing_id = $1
+		  AND b.status IN ('pending', 'approved', 'active')
+		  AND ($5::uuid IS NULL OR b.id != $5)
+		  AND tstzrange(
+		          lower(b.booking_range),
+		          upper(b.booking_range) + (l.buffer_hours || ' hours')::interval,
+		          '[)'
+		      ) && tstzrange($2::timestamptz, $3::timestamptz, '[)')
+		HAVING COALESCE(SUM(b.quantity), 0) + $4 > l.quantity`
+
+	var sum int64
+	err := r.db.QueryRow(ctx, query, listingID, start, end, quantity, excludeBookingID).Scan(&sum)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil // no conflicting rows → available
+	}
+	if err != nil {
+		return fmt.Errorf("CheckAvailability: %w", err)
+	}
+	return ErrConflict
+}
+
+type CreateBookingParams struct {
+	ListingID  uuid.UUID
+	RenterID   uuid.UUID
+	Quantity   int32
+	StartTime  time.Time
+	EndTime    time.Time
+	TotalPrice float64
+}
+
+func (r *Repository) CreateBooking(ctx context.Context, p CreateBookingParams) (*Booking, error) {
+	query := `
+		INSERT INTO bookings (listing_id, renter_id, quantity, booking_range, total_price)
+		VALUES ($1, $2, $3, tstzrange($4, $5, '[)'), $6)
+		RETURNING id, listing_id, renter_id, quantity,
+		          lower(booking_range), upper(booking_range),
+		          status, total_price, created_at, updated_at`
+
+	return r.scanBooking(ctx, r.db.QueryRow(ctx, query,
+		p.ListingID, p.RenterID, p.Quantity, p.StartTime, p.EndTime, p.TotalPrice))
+}
+
+func (r *Repository) GetBooking(ctx context.Context, bookingID uuid.UUID) (*Booking, error) {
+	return r.scanBooking(ctx, r.db.QueryRow(ctx, `
+		SELECT id, listing_id, renter_id, quantity,
+		       lower(booking_range), upper(booking_range),
+		       status, total_price, created_at, updated_at
+		FROM bookings WHERE id = $1`, bookingID))
+}
+
+type ListBookingsParams struct {
+	ListingID *uuid.UUID
+	RenterID  *uuid.UUID
+	Status    *string
+	Page      int32
+	PageSize  int32
+}
+
+func (r *Repository) ListBookings(ctx context.Context, p ListBookingsParams) ([]Booking, int64, error) {
+	if p.PageSize <= 0 {
+		p.PageSize = 20
+	}
+	if p.Page <= 0 {
+		p.Page = 1
+	}
+	offset := (p.Page - 1) * p.PageSize
+
+	rows, err := r.db.Query(ctx, `
+		SELECT id, listing_id, renter_id, quantity,
+		       lower(booking_range), upper(booking_range),
+		       status, total_price, created_at, updated_at,
+		       COUNT(*) OVER() AS total
+		FROM bookings
+		WHERE ($1::uuid IS NULL OR listing_id = $1)
+		  AND ($2::uuid IS NULL OR renter_id  = $2)
+		  AND ($3::text IS NULL OR status     = $3)
+		ORDER BY created_at DESC
+		LIMIT $4 OFFSET $5`,
+		p.ListingID, p.RenterID, p.Status, p.PageSize, offset)
+	if err != nil {
+		return nil, 0, fmt.Errorf("ListBookings: %w", err)
+	}
+	defer rows.Close()
+
+	var bookings []Booking
+	var total int64
+	for rows.Next() {
+		var b Booking
+		if err = rows.Scan(
+			&b.ID, &b.ListingID, &b.RenterID, &b.Quantity,
+			&b.StartTime, &b.EndTime,
+			&b.Status, &b.TotalPrice, &b.CreatedAt, &b.UpdatedAt, &total,
+		); err != nil {
+			return nil, 0, fmt.Errorf("ListBookings scan: %w", err)
+		}
+		bookings = append(bookings, b)
+	}
+	return bookings, total, rows.Err()
+}
+
+func (r *Repository) UpdateBookingStatus(ctx context.Context, bookingID uuid.UUID, status string) (*Booking, error) {
+	return r.scanBooking(ctx, r.db.QueryRow(ctx, `
+		UPDATE bookings SET status = $2, updated_at = NOW() WHERE id = $1
+		RETURNING id, listing_id, renter_id, quantity,
+		          lower(booking_range), upper(booking_range),
+		          status, total_price, created_at, updated_at`,
+		bookingID, status))
+}
+
+func (r *Repository) ExtendBooking(ctx context.Context, bookingID uuid.UUID, newEnd time.Time) (*Booking, error) {
+	return r.scanBooking(ctx, r.db.QueryRow(ctx, `
+		UPDATE bookings
+		SET booking_range = tstzrange(lower(booking_range), $2, '[)'),
+		    updated_at    = NOW()
+		WHERE id = $1
+		RETURNING id, listing_id, renter_id, quantity,
+		          lower(booking_range), upper(booking_range),
+		          status, total_price, created_at, updated_at`,
+		bookingID, newEnd))
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// Reviews
+// ═══════════════════════════════════════════════════════════════════════════════
+
+type CreateReviewParams struct {
+	BookingID  uuid.UUID
+	ListingID  uuid.UUID
+	AuthorID   uuid.UUID
+	TargetID   *uuid.UUID
+	ReviewType string
+	Rating     int32
+	Comment    string
+}
+
+func (r *Repository) CreateReview(ctx context.Context, p CreateReviewParams) (*Review, error) {
+	var rev Review
+	err := r.db.QueryRow(ctx, `
+		INSERT INTO reviews (booking_id, listing_id, author_id, target_id, review_type, rating, comment)
+		VALUES ($1, $2, $3, $4, $5, $6, $7)
+		RETURNING id, booking_id, listing_id, author_id, target_id, review_type, rating, comment, created_at`,
+		p.BookingID, p.ListingID, p.AuthorID, p.TargetID, p.ReviewType, p.Rating, p.Comment,
+	).Scan(&rev.ID, &rev.BookingID, &rev.ListingID, &rev.AuthorID, &rev.TargetID,
+		&rev.ReviewType, &rev.Rating, &rev.Comment, &rev.CreatedAt)
+	if err != nil {
+		if isUniqueViolation(err) {
+			return nil, ErrAlreadyReviewed
+		}
+		return nil, fmt.Errorf("CreateReview: %w", err)
+	}
+	return &rev, nil
+}
+
+type ListReviewsParams struct {
+	ListingID *uuid.UUID
+	TargetID  *uuid.UUID
+	Page      int32
+	PageSize  int32
+}
+
+func (r *Repository) ListReviews(ctx context.Context, p ListReviewsParams) ([]Review, int64, error) {
+	if p.PageSize <= 0 {
+		p.PageSize = 20
+	}
+	if p.Page <= 0 {
+		p.Page = 1
+	}
+	offset := (p.Page - 1) * p.PageSize
+
+	rows, err := r.db.Query(ctx, `
+		SELECT id, booking_id, listing_id, author_id, target_id,
+		       review_type, rating, comment, created_at,
+		       COUNT(*) OVER() AS total
+		FROM reviews
+		WHERE ($1::uuid IS NULL OR listing_id = $1)
+		  AND ($2::uuid IS NULL OR target_id  = $2)
+		ORDER BY created_at DESC
+		LIMIT $3 OFFSET $4`,
+		p.ListingID, p.TargetID, p.PageSize, offset)
+	if err != nil {
+		return nil, 0, fmt.Errorf("ListReviews: %w", err)
+	}
+	defer rows.Close()
+
+	var reviews []Review
+	var total int64
+	for rows.Next() {
+		var rv Review
+		if err = rows.Scan(
+			&rv.ID, &rv.BookingID, &rv.ListingID, &rv.AuthorID, &rv.TargetID,
+			&rv.ReviewType, &rv.Rating, &rv.Comment, &rv.CreatedAt, &total,
+		); err != nil {
+			return nil, 0, fmt.Errorf("ListReviews scan: %w", err)
+		}
+		reviews = append(reviews, rv)
+	}
+	return reviews, total, rows.Err()
+}
+
+// UpdateListingRating пересчитывает рейтинг объявления при новом отзыве.
+func (r *Repository) UpdateListingRating(ctx context.Context, listingID uuid.UUID, newAvg float64, newCount int32) error {
+	_, err := r.db.Exec(ctx,
+		`UPDATE listings SET avg_rating = $2, review_count = $3, updated_at = NOW() WHERE id = $1`,
+		listingID, newAvg, newCount)
+	if err != nil {
+		return fmt.Errorf("UpdateListingRating: %w", err)
+	}
+	return nil
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// Helpers
+// ═══════════════════════════════════════════════════════════════════════════════
+
+func (r *Repository) scanListing(ctx context.Context, row pgx.Row) (*Listing, error) {
+	var l Listing
+	err := row.Scan(
+		&l.ID, &l.OwnerID, &l.Title, &l.Description, &l.CategoryID, &l.PricePerHour,
+		&l.Quantity, &l.BufferHours, &l.Lat, &l.Lon,
+		&l.Address, &l.Status, &l.AvgRating, &l.ReviewCount,
+		&l.CreatedAt, &l.UpdatedAt,
+	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, ErrNotFound
+	}
+	if err != nil {
+		return nil, fmt.Errorf("scanListing: %w", err)
+	}
+	return &l, nil
+}
+
+func (r *Repository) scanBooking(ctx context.Context, row pgx.Row) (*Booking, error) {
+	var b Booking
+	err := row.Scan(
+		&b.ID, &b.ListingID, &b.RenterID, &b.Quantity,
+		&b.StartTime, &b.EndTime,
+		&b.Status, &b.TotalPrice, &b.CreatedAt, &b.UpdatedAt,
+	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, ErrNotFound
+	}
+	if err != nil {
+		return nil, fmt.Errorf("scanBooking: %w", err)
+	}
+	return &b, nil
+}
+
+func (r *Repository) loadListingRelations(ctx context.Context, l *Listing) error {
+	// Media
+	mediaRows, err := r.db.Query(ctx,
+		`SELECT id, listing_id, url, media_type, sort_order FROM listing_media
+		 WHERE listing_id = $1 ORDER BY sort_order`, l.ID)
+	if err != nil {
+		return fmt.Errorf("loadListingRelations media: %w", err)
+	}
+	defer mediaRows.Close()
+	for mediaRows.Next() {
+		var m ListingMedia
+		if err = mediaRows.Scan(&m.ID, &m.ListingID, &m.URL, &m.MediaType, &m.SortOrder); err != nil {
+			return fmt.Errorf("loadListingRelations media scan: %w", err)
+		}
+		l.Media = append(l.Media, m)
+	}
+	if err = mediaRows.Err(); err != nil {
+		return err
+	}
+
+	// Attributes
+	attrRows, err := r.db.Query(ctx,
+		`SELECT id, listing_id, key, value FROM listing_attributes WHERE listing_id = $1`, l.ID)
+	if err != nil {
+		return fmt.Errorf("loadListingRelations attrs: %w", err)
+	}
+	defer attrRows.Close()
+	for attrRows.Next() {
+		var a ListingAttribute
+		if err = attrRows.Scan(&a.ID, &a.ListingID, &a.Key, &a.Value); err != nil {
+			return fmt.Errorf("loadListingRelations attrs scan: %w", err)
+		}
+		l.Attributes = append(l.Attributes, a)
+	}
+	return attrRows.Err()
+}
+
+func isUniqueViolation(err error) bool {
+	return err != nil && (fmt.Sprintf("%s", err) == "ERROR: duplicate key value violates unique constraint" ||
+		containsStr(err.Error(), "unique constraint") ||
+		containsStr(err.Error(), "23505"))
+}
+
+func containsStr(s, sub string) bool {
+	return len(s) >= len(sub) && (s == sub || len(s) > 0 && containsSubStr(s, sub))
+}
+
+func containsSubStr(s, sub string) bool {
+	for i := 0; i <= len(s)-len(sub); i++ {
+		if s[i:i+len(sub)] == sub {
+			return true
+		}
+	}
+	return false
+}

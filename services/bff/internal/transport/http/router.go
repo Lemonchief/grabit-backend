@@ -10,7 +10,7 @@ import (
 	"github.com/swaggo/swag"
 )
 
-func NewRouter(log *slog.Logger, ssoH *SSOHandler, ssoM *SSOMiddleware, userH *UserHandler) http.Handler {
+func NewRouter(log *slog.Logger, allowedOrigins []string, ssoH *SSOHandler, ssoM *SSOMiddleware, userH *UserHandler, rentH *RentHandler) http.Handler {
 	mux := http.NewServeMux()
 
 	// Healthcheck
@@ -57,9 +57,44 @@ func NewRouter(log *slog.Logger, ssoH *SSOHandler, ssoM *SSOMiddleware, userH *U
 		mux.Handle("DELETE "+p+"/users/me/avatar", ssoM.VerifySession(http.HandlerFunc(userH.RemoveAvatar)))
 	}
 
+	// --- RENT: public (no auth) ---
+	for _, prefix := range []string{"web", "mobile"} {
+		p := "/api/v1/" + prefix
+		mux.HandleFunc("GET "+p+"/rent/categories", rentH.GetCategories)
+		mux.HandleFunc("GET "+p+"/rent/listings", rentH.SearchListings)
+		mux.HandleFunc("GET "+p+"/rent/listings/{id}", rentH.GetListing)
+		mux.HandleFunc("GET "+p+"/rent/listings/{id}/slots", rentH.GetAvailableSlots)
+		mux.HandleFunc("GET "+p+"/rent/listings/{id}/reviews", rentH.GetListingReviews)
+		mux.HandleFunc("GET "+p+"/rent/users/{userID}/reviews", rentH.GetUserReviews)
+	}
+
+	// --- RENT: protected (VerifySession middleware) ---
+	for _, prefix := range []string{"web", "mobile"} {
+		p := "/api/v1/" + prefix
+		mux.Handle("POST "+p+"/rent/listings", ssoM.VerifySession(http.HandlerFunc(rentH.CreateListing)))
+		mux.Handle("GET "+p+"/rent/listings/my", ssoM.VerifySession(http.HandlerFunc(rentH.GetMyListings)))
+		mux.Handle("PUT "+p+"/rent/listings/{id}", ssoM.VerifySession(http.HandlerFunc(rentH.UpdateListing)))
+		mux.Handle("DELETE "+p+"/rent/listings/{id}", ssoM.VerifySession(http.HandlerFunc(rentH.DeleteListing)))
+		mux.Handle("POST "+p+"/rent/listings/{id}/pause", ssoM.VerifySession(http.HandlerFunc(rentH.PauseListing)))
+		mux.Handle("POST "+p+"/rent/listings/{id}/resume", ssoM.VerifySession(http.HandlerFunc(rentH.ResumeListing)))
+		mux.Handle("POST "+p+"/rent/listings/{id}/media", ssoM.VerifySession(http.HandlerFunc(rentH.UploadListingMedia)))
+		mux.Handle("DELETE "+p+"/rent/listings/{id}/media/{mediaID}", ssoM.VerifySession(http.HandlerFunc(rentH.DeleteListingMedia)))
+		mux.Handle("PUT "+p+"/rent/listings/{id}/availability", ssoM.VerifySession(http.HandlerFunc(rentH.SetAvailability)))
+		mux.Handle("GET "+p+"/rent/listings/{id}/bookings", ssoM.VerifySession(http.HandlerFunc(rentH.GetListingBookings)))
+		mux.Handle("POST "+p+"/rent/bookings", ssoM.VerifySession(http.HandlerFunc(rentH.CreateBooking)))
+		mux.Handle("GET "+p+"/rent/bookings/my", ssoM.VerifySession(http.HandlerFunc(rentH.GetMyBookings)))
+		mux.Handle("GET "+p+"/rent/bookings/{id}", ssoM.VerifySession(http.HandlerFunc(rentH.GetBooking)))
+		mux.Handle("POST "+p+"/rent/bookings/{id}/approve", ssoM.VerifySession(http.HandlerFunc(rentH.ApproveBooking)))
+		mux.Handle("POST "+p+"/rent/bookings/{id}/reject", ssoM.VerifySession(http.HandlerFunc(rentH.RejectBooking)))
+		mux.Handle("POST "+p+"/rent/bookings/{id}/cancel", ssoM.VerifySession(http.HandlerFunc(rentH.CancelBooking)))
+		mux.Handle("POST "+p+"/rent/bookings/{id}/extend", ssoM.VerifySession(http.HandlerFunc(rentH.ExtendBooking)))
+		mux.Handle("POST "+p+"/rent/bookings/{id}/reviews", ssoM.VerifySession(http.HandlerFunc(rentH.CreateReview)))
+	}
+
 	var handler http.Handler = mux
 	handler = RequestLog(log)(handler)
 	handler = RequestID(handler)
+	handler = CORS(allowedOrigins)(handler)
 	return handler
 }
 

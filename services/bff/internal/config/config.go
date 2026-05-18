@@ -14,14 +14,16 @@ type Config struct {
 	Redis       RedisConfig       `yaml:"redis"`
 	Keycloak    KeycloakConfig    `yaml:"keycloak"`
 	UserService UserServiceConfig `yaml:"user_service"`
+	RentService RentServiceConfig `yaml:"rent_service"`
 }
 
 type HTTPConfig struct {
-	Host         string        `yaml:"host"`
-	Port         string        `yaml:"port"`
-	ReadTimeout  time.Duration `yaml:"read_timeout"`
-	WriteTimeout time.Duration `yaml:"write_timeout"`
-	IdleTimeout  time.Duration `yaml:"idle_timeout"`
+	Host           string        `yaml:"host"`
+	Port           string        `yaml:"port"`
+	ReadTimeout    time.Duration `yaml:"read_timeout"`
+	WriteTimeout   time.Duration `yaml:"write_timeout"`
+	IdleTimeout    time.Duration `yaml:"idle_timeout"`
+	AllowedOrigins []string      `yaml:"allowed_origins"`
 }
 
 type RedisConfig struct {
@@ -38,10 +40,11 @@ type RedisConfig struct {
 }
 
 type KeycloakConfig struct {
-	BaseURL     string             `yaml:"base_url"`
-	InternalURL string             `yaml:"internal_url"`
-	Web         WebClientConfig    `yaml:"web"`
-	Mobile      MobileClientConfig `yaml:"mobile"`
+	BaseURL       string             `yaml:"base_url"`
+	MobileBaseURL string             `yaml:"mobile_base_url" env:"KEYCLOAK_MOBILE_BASE_URL"`
+	InternalURL   string             `yaml:"internal_url"`
+	Web           WebClientConfig    `yaml:"web"`
+	Mobile        MobileClientConfig `yaml:"mobile"`
 }
 
 type WebClientConfig struct {
@@ -58,6 +61,10 @@ type MobileClientConfig struct {
 
 type UserServiceConfig struct {
 	Addr string `yaml:"addr" env:"USER_SERVICE_ADDR" env-default:"localhost:50051"`
+}
+
+type RentServiceConfig struct {
+	Addr string `yaml:"addr" env:"RENT_SERVICE_ADDR" env-default:"localhost:50052"`
 }
 
 func MustLoad() *Config {

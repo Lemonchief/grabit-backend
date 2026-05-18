@@ -6,6 +6,15 @@ definitions:
       error:
         type: string
     type: object
+  http.AttributeItemReq:
+    properties:
+      key:
+        example: frame_size
+        type: string
+      value:
+        example: L
+        type: string
+    type: object
   http.AvatarResp:
     properties:
       avatar_url:
@@ -33,6 +42,73 @@ definitions:
         type: string
       username:
         example: alex_92
+        type: string
+    type: object
+  http.CreateBookingReq:
+    properties:
+      end_time:
+        example: "2026-04-14T12:00:00Z"
+        type: string
+      listing_id:
+        example: uuid
+        type: string
+      quantity:
+        example: 1
+        type: integer
+      start_time:
+        example: "2026-04-14T10:00:00Z"
+        type: string
+    type: object
+  http.CreateListingReq:
+    properties:
+      address:
+        example: Москва, ул. Арбат, 1
+        type: string
+      attributes:
+        items:
+          $ref: '#/definitions/http.AttributeItemReq'
+        type: array
+      buffer_hours:
+        example: 1
+        type: integer
+      category_id:
+        example: 10
+        type: integer
+      description:
+        example: Горный велосипед, размер L
+        type: string
+      lat:
+        example: 55.7558
+        type: number
+      lon:
+        example: 37.6173
+        type: number
+      price_per_hour:
+        example: 150
+        type: number
+      quantity:
+        example: 1
+        type: integer
+      title:
+        example: Велосипед Trek
+        type: string
+    type: object
+  http.CreateReviewReq:
+    properties:
+      comment:
+        example: Отличный велосипед!
+        type: string
+      rating:
+        example: 5
+        type: integer
+      review_type:
+        example: renter_to_listing
+        type: string
+    type: object
+  http.ExtendBookingReq:
+    properties:
+      new_end_time:
+        example: "2026-04-14T15:00:00Z"
         type: string
     type: object
   http.PublicUserProfileResp:
@@ -66,6 +142,33 @@ definitions:
         type: integer
       username:
         example: alex_92
+        type: string
+    type: object
+  http.SetAvailabilityReq:
+    type: object
+  http.UpdateListingReq:
+    properties:
+      address:
+        type: string
+      attributes:
+        items:
+          $ref: '#/definitions/http.AttributeItemReq'
+        type: array
+      buffer_hours:
+        type: integer
+      category_id:
+        type: integer
+      description:
+        type: string
+      lat:
+        type: number
+      lon:
+        type: number
+      price_per_hour:
+        type: number
+      quantity:
+        type: integer
+      title:
         type: string
     type: object
   http.UpdateProfileReq:
@@ -150,6 +253,689 @@ info:
   title: GrabIt BFF API
   version: "1.0"
 paths:
+  /mobile/rent/bookings:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Данные бронирования
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/http.CreateBookingReq'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  type: object
+              type: object
+        "409":
+          description: Слот занят
+          schema:
+            $ref: '#/definitions/http.APIResponse'
+      security:
+      - BearerAuth: []
+      summary: Создать бронирование
+      tags:
+      - Rent/Bookings
+  /mobile/rent/bookings/{id}:
+    get:
+      parameters:
+      - description: ID бронирования
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  type: object
+              type: object
+      security:
+      - BearerAuth: []
+      summary: Получить бронирование
+      tags:
+      - Rent/Bookings
+  /mobile/rent/bookings/{id}/approve:
+    post:
+      parameters:
+      - description: ID бронирования
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  type: object
+              type: object
+      security:
+      - BearerAuth: []
+      summary: Одобрить бронирование
+      tags:
+      - Rent/Bookings
+  /mobile/rent/bookings/{id}/cancel:
+    post:
+      parameters:
+      - description: ID бронирования
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  type: object
+              type: object
+      security:
+      - BearerAuth: []
+      summary: Отменить бронирование
+      tags:
+      - Rent/Bookings
+  /mobile/rent/bookings/{id}/extend:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: ID бронирования
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Новое время окончания
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/http.ExtendBookingReq'
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  type: object
+              type: object
+      security:
+      - BearerAuth: []
+      summary: Продлить бронирование
+      tags:
+      - Rent/Bookings
+  /mobile/rent/bookings/{id}/reject:
+    post:
+      parameters:
+      - description: ID бронирования
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  type: object
+              type: object
+      security:
+      - BearerAuth: []
+      summary: Отклонить бронирование
+      tags:
+      - Rent/Bookings
+  /mobile/rent/bookings/{id}/reviews:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: ID бронирования
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Данные отзыва
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/http.CreateReviewReq'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  type: object
+              type: object
+      security:
+      - BearerAuth: []
+      summary: Оставить отзыв
+      tags:
+      - Rent/Reviews
+  /mobile/rent/bookings/my:
+    get:
+      parameters:
+      - description: Фильтр по статусу
+        in: query
+        name: status
+        type: string
+      - description: Страница
+        in: query
+        name: page
+        type: integer
+      - description: Размер страницы
+        in: query
+        name: page_size
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  type: object
+              type: object
+      security:
+      - BearerAuth: []
+      summary: Мои бронирования
+      tags:
+      - Rent/Bookings
+  /mobile/rent/categories:
+    get:
+      parameters:
+      - description: ID родительской категории
+        in: query
+        name: parent_id
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  type: object
+              type: object
+      summary: Список категорий
+      tags:
+      - Rent/Categories
+  /mobile/rent/listings:
+    get:
+      parameters:
+      - description: Полнотекстовый поиск
+        in: query
+        name: query
+        type: string
+      - description: ID категории
+        in: query
+        name: category_id
+        type: integer
+      - description: Широта
+        in: query
+        name: lat
+        type: number
+      - description: Долгота
+        in: query
+        name: lon
+        type: number
+      - description: Радиус поиска (км)
+        in: query
+        name: radius_km
+        type: number
+      - description: Мин. цена/час
+        in: query
+        name: min_price
+        type: number
+      - description: Макс. цена/час
+        in: query
+        name: max_price
+        type: number
+      - description: Страница (по умолчанию 1)
+        in: query
+        name: page
+        type: integer
+      - description: Размер страницы (по умолчанию 20)
+        in: query
+        name: page_size
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  type: object
+              type: object
+      summary: Поиск объявлений
+      tags:
+      - Rent/Listings
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Данные объявления
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/http.CreateListingReq'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  type: object
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.APIResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.APIResponse'
+      security:
+      - BearerAuth: []
+      summary: Создать объявление
+      tags:
+      - Rent/Listings
+  /mobile/rent/listings/{id}:
+    delete:
+      parameters:
+      - description: ID объявления
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+      security:
+      - BearerAuth: []
+      summary: Удалить объявление
+      tags:
+      - Rent/Listings
+    get:
+      parameters:
+      - description: ID объявления
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  type: object
+              type: object
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.APIResponse'
+      summary: Получить объявление
+      tags:
+      - Rent/Listings
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: ID объявления
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Поля для обновления
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/http.UpdateListingReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  type: object
+              type: object
+      security:
+      - BearerAuth: []
+      summary: Обновить объявление
+      tags:
+      - Rent/Listings
+  /mobile/rent/listings/{id}/availability:
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: ID объявления
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Периоды доступности
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/http.SetAvailabilityReq'
+      responses:
+        "204":
+          description: No Content
+      security:
+      - BearerAuth: []
+      summary: Установить расписание доступности
+      tags:
+      - Rent/Availability
+  /mobile/rent/listings/{id}/bookings:
+    get:
+      parameters:
+      - description: ID объявления
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Фильтр по статусу
+        in: query
+        name: status
+        type: string
+      - description: Страница
+        in: query
+        name: page
+        type: integer
+      - description: Размер страницы
+        in: query
+        name: page_size
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  type: object
+              type: object
+      security:
+      - BearerAuth: []
+      summary: Бронирования по объявлению
+      tags:
+      - Rent/Bookings
+  /mobile/rent/listings/{id}/media:
+    post:
+      consumes:
+      - multipart/form-data
+      parameters:
+      - description: ID объявления
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Файл (фото или видео)
+        in: formData
+        name: file
+        required: true
+        type: file
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  type: object
+              type: object
+      security:
+      - BearerAuth: []
+      summary: Загрузить медиафайл
+      tags:
+      - Rent/Media
+  /mobile/rent/listings/{id}/media/{mediaID}:
+    delete:
+      parameters:
+      - description: ID объявления
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: ID медиафайла
+        in: path
+        name: mediaID
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+      security:
+      - BearerAuth: []
+      summary: Удалить медиафайл
+      tags:
+      - Rent/Media
+  /mobile/rent/listings/{id}/pause:
+    post:
+      parameters:
+      - description: ID объявления
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  type: object
+              type: object
+      security:
+      - BearerAuth: []
+      summary: Приостановить объявление
+      tags:
+      - Rent/Listings
+  /mobile/rent/listings/{id}/resume:
+    post:
+      parameters:
+      - description: ID объявления
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  type: object
+              type: object
+      security:
+      - BearerAuth: []
+      summary: Возобновить объявление
+      tags:
+      - Rent/Listings
+  /mobile/rent/listings/{id}/reviews:
+    get:
+      parameters:
+      - description: ID объявления
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Страница
+        in: query
+        name: page
+        type: integer
+      - description: Размер страницы
+        in: query
+        name: page_size
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  type: object
+              type: object
+      summary: Отзывы об объявлении
+      tags:
+      - Rent/Reviews
+  /mobile/rent/listings/{id}/slots:
+    get:
+      parameters:
+      - description: ID объявления
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Дата (YYYY-MM-DD)
+        in: query
+        name: date
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  type: object
+              type: object
+      summary: Доступные часы на день
+      tags:
+      - Rent/Availability
+  /mobile/rent/listings/my:
+    get:
+      parameters:
+      - description: Фильтр по статусу
+        in: query
+        name: status
+        type: string
+      - description: Страница
+        in: query
+        name: page
+        type: integer
+      - description: Размер страницы
+        in: query
+        name: page_size
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  type: object
+              type: object
+      security:
+      - BearerAuth: []
+      summary: Мои объявления
+      tags:
+      - Rent/Listings
+  /mobile/rent/users/{userID}/reviews:
+    get:
+      parameters:
+      - description: Keycloak ID пользователя
+        in: path
+        name: userID
+        required: true
+        type: string
+      - description: Страница
+        in: query
+        name: page
+        type: integer
+      - description: Размер страницы
+        in: query
+        name: page_size
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  type: object
+              type: object
+      summary: Отзывы о пользователе
+      tags:
+      - Rent/Reviews
   /mobile/sso/exchange:
     post:
       consumes:
@@ -454,6 +1240,689 @@ paths:
       summary: Проверить username
       tags:
       - Users
+  /web/rent/bookings:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Данные бронирования
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/http.CreateBookingReq'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  type: object
+              type: object
+        "409":
+          description: Слот занят
+          schema:
+            $ref: '#/definitions/http.APIResponse'
+      security:
+      - BearerAuth: []
+      summary: Создать бронирование
+      tags:
+      - Rent/Bookings
+  /web/rent/bookings/{id}:
+    get:
+      parameters:
+      - description: ID бронирования
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  type: object
+              type: object
+      security:
+      - BearerAuth: []
+      summary: Получить бронирование
+      tags:
+      - Rent/Bookings
+  /web/rent/bookings/{id}/approve:
+    post:
+      parameters:
+      - description: ID бронирования
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  type: object
+              type: object
+      security:
+      - BearerAuth: []
+      summary: Одобрить бронирование
+      tags:
+      - Rent/Bookings
+  /web/rent/bookings/{id}/cancel:
+    post:
+      parameters:
+      - description: ID бронирования
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  type: object
+              type: object
+      security:
+      - BearerAuth: []
+      summary: Отменить бронирование
+      tags:
+      - Rent/Bookings
+  /web/rent/bookings/{id}/extend:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: ID бронирования
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Новое время окончания
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/http.ExtendBookingReq'
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  type: object
+              type: object
+      security:
+      - BearerAuth: []
+      summary: Продлить бронирование
+      tags:
+      - Rent/Bookings
+  /web/rent/bookings/{id}/reject:
+    post:
+      parameters:
+      - description: ID бронирования
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  type: object
+              type: object
+      security:
+      - BearerAuth: []
+      summary: Отклонить бронирование
+      tags:
+      - Rent/Bookings
+  /web/rent/bookings/{id}/reviews:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: ID бронирования
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Данные отзыва
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/http.CreateReviewReq'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  type: object
+              type: object
+      security:
+      - BearerAuth: []
+      summary: Оставить отзыв
+      tags:
+      - Rent/Reviews
+  /web/rent/bookings/my:
+    get:
+      parameters:
+      - description: Фильтр по статусу
+        in: query
+        name: status
+        type: string
+      - description: Страница
+        in: query
+        name: page
+        type: integer
+      - description: Размер страницы
+        in: query
+        name: page_size
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  type: object
+              type: object
+      security:
+      - BearerAuth: []
+      summary: Мои бронирования
+      tags:
+      - Rent/Bookings
+  /web/rent/categories:
+    get:
+      parameters:
+      - description: ID родительской категории
+        in: query
+        name: parent_id
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  type: object
+              type: object
+      summary: Список категорий
+      tags:
+      - Rent/Categories
+  /web/rent/listings:
+    get:
+      parameters:
+      - description: Полнотекстовый поиск
+        in: query
+        name: query
+        type: string
+      - description: ID категории
+        in: query
+        name: category_id
+        type: integer
+      - description: Широта
+        in: query
+        name: lat
+        type: number
+      - description: Долгота
+        in: query
+        name: lon
+        type: number
+      - description: Радиус поиска (км)
+        in: query
+        name: radius_km
+        type: number
+      - description: Мин. цена/час
+        in: query
+        name: min_price
+        type: number
+      - description: Макс. цена/час
+        in: query
+        name: max_price
+        type: number
+      - description: Страница (по умолчанию 1)
+        in: query
+        name: page
+        type: integer
+      - description: Размер страницы (по умолчанию 20)
+        in: query
+        name: page_size
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  type: object
+              type: object
+      summary: Поиск объявлений
+      tags:
+      - Rent/Listings
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Данные объявления
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/http.CreateListingReq'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  type: object
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.APIResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.APIResponse'
+      security:
+      - BearerAuth: []
+      summary: Создать объявление
+      tags:
+      - Rent/Listings
+  /web/rent/listings/{id}:
+    delete:
+      parameters:
+      - description: ID объявления
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+      security:
+      - BearerAuth: []
+      summary: Удалить объявление
+      tags:
+      - Rent/Listings
+    get:
+      parameters:
+      - description: ID объявления
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  type: object
+              type: object
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.APIResponse'
+      summary: Получить объявление
+      tags:
+      - Rent/Listings
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: ID объявления
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Поля для обновления
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/http.UpdateListingReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  type: object
+              type: object
+      security:
+      - BearerAuth: []
+      summary: Обновить объявление
+      tags:
+      - Rent/Listings
+  /web/rent/listings/{id}/availability:
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: ID объявления
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Периоды доступности
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/http.SetAvailabilityReq'
+      responses:
+        "204":
+          description: No Content
+      security:
+      - BearerAuth: []
+      summary: Установить расписание доступности
+      tags:
+      - Rent/Availability
+  /web/rent/listings/{id}/bookings:
+    get:
+      parameters:
+      - description: ID объявления
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Фильтр по статусу
+        in: query
+        name: status
+        type: string
+      - description: Страница
+        in: query
+        name: page
+        type: integer
+      - description: Размер страницы
+        in: query
+        name: page_size
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  type: object
+              type: object
+      security:
+      - BearerAuth: []
+      summary: Бронирования по объявлению
+      tags:
+      - Rent/Bookings
+  /web/rent/listings/{id}/media:
+    post:
+      consumes:
+      - multipart/form-data
+      parameters:
+      - description: ID объявления
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Файл (фото или видео)
+        in: formData
+        name: file
+        required: true
+        type: file
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  type: object
+              type: object
+      security:
+      - BearerAuth: []
+      summary: Загрузить медиафайл
+      tags:
+      - Rent/Media
+  /web/rent/listings/{id}/media/{mediaID}:
+    delete:
+      parameters:
+      - description: ID объявления
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: ID медиафайла
+        in: path
+        name: mediaID
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+      security:
+      - BearerAuth: []
+      summary: Удалить медиафайл
+      tags:
+      - Rent/Media
+  /web/rent/listings/{id}/pause:
+    post:
+      parameters:
+      - description: ID объявления
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  type: object
+              type: object
+      security:
+      - BearerAuth: []
+      summary: Приостановить объявление
+      tags:
+      - Rent/Listings
+  /web/rent/listings/{id}/resume:
+    post:
+      parameters:
+      - description: ID объявления
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  type: object
+              type: object
+      security:
+      - BearerAuth: []
+      summary: Возобновить объявление
+      tags:
+      - Rent/Listings
+  /web/rent/listings/{id}/reviews:
+    get:
+      parameters:
+      - description: ID объявления
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Страница
+        in: query
+        name: page
+        type: integer
+      - description: Размер страницы
+        in: query
+        name: page_size
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  type: object
+              type: object
+      summary: Отзывы об объявлении
+      tags:
+      - Rent/Reviews
+  /web/rent/listings/{id}/slots:
+    get:
+      parameters:
+      - description: ID объявления
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Дата (YYYY-MM-DD)
+        in: query
+        name: date
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  type: object
+              type: object
+      summary: Доступные часы на день
+      tags:
+      - Rent/Availability
+  /web/rent/listings/my:
+    get:
+      parameters:
+      - description: Фильтр по статусу
+        in: query
+        name: status
+        type: string
+      - description: Страница
+        in: query
+        name: page
+        type: integer
+      - description: Размер страницы
+        in: query
+        name: page_size
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  type: object
+              type: object
+      security:
+      - BearerAuth: []
+      summary: Мои объявления
+      tags:
+      - Rent/Listings
+  /web/rent/users/{userID}/reviews:
+    get:
+      parameters:
+      - description: Keycloak ID пользователя
+        in: path
+        name: userID
+        required: true
+        type: string
+      - description: Страница
+        in: query
+        name: page
+        type: integer
+      - description: Размер страницы
+        in: query
+        name: page_size
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  type: object
+              type: object
+      summary: Отзывы о пользователе
+      tags:
+      - Rent/Reviews
   /web/sso/callback:
     get:
       description: Принимает код авторизации от Keycloak, создаёт сессию и устанавливает
