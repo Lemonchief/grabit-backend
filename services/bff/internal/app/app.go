@@ -56,7 +56,7 @@ func New(ctx context.Context, log *slog.Logger, cfg *config.Config) *App {
 	userHandler := transport.NewUserHandler(log, userClient, ssoService)
 	rentHandler := transport.NewRentHandler(log, rentClient)
 
-	appRouter := transport.NewRouter(log, ssoHandler, ssoMiddleware, userHandler, rentHandler)
+	appRouter := transport.NewRouter(log, cfg.HTTP.AllowedOrigins, ssoHandler, ssoMiddleware, userHandler, rentHandler)
 	hTTPServer := httpserver.NewServer(log, cfg.HTTP, appRouter)
 
 	return &App{

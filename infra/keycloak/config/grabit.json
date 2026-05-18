@@ -593,7 +593,7 @@
       "require.pushed.authorization.requests" : "false",
       "tls.client.certificate.bound.access.tokens" : "false",
       "display.on.consent.screen" : "false",
-      "pkce.code.challenge.method" : "S256",
+      "pkce.code.challenge.method" : "",
       "token.response.type.bearer.lower-case" : "false"
     },
     "authenticationFlowBindingOverrides" : { },

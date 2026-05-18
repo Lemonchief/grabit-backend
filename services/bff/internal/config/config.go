@@ -18,11 +18,12 @@ type Config struct {
 }
 
 type HTTPConfig struct {
-	Host         string        `yaml:"host"`
-	Port         string        `yaml:"port"`
-	ReadTimeout  time.Duration `yaml:"read_timeout"`
-	WriteTimeout time.Duration `yaml:"write_timeout"`
-	IdleTimeout  time.Duration `yaml:"idle_timeout"`
+	Host           string        `yaml:"host"`
+	Port           string        `yaml:"port"`
+	ReadTimeout    time.Duration `yaml:"read_timeout"`
+	WriteTimeout   time.Duration `yaml:"write_timeout"`
+	IdleTimeout    time.Duration `yaml:"idle_timeout"`
+	AllowedOrigins []string      `yaml:"allowed_origins"`
 }
 
 type RedisConfig struct {

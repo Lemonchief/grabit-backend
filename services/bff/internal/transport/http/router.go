@@ -10,7 +10,7 @@ import (
 	"github.com/swaggo/swag"
 )
 
-func NewRouter(log *slog.Logger, ssoH *SSOHandler, ssoM *SSOMiddleware, userH *UserHandler, rentH *RentHandler) http.Handler {
+func NewRouter(log *slog.Logger, allowedOrigins []string, ssoH *SSOHandler, ssoM *SSOMiddleware, userH *UserHandler, rentH *RentHandler) http.Handler {
 	mux := http.NewServeMux()
 
 	// Healthcheck
@@ -94,6 +94,7 @@ func NewRouter(log *slog.Logger, ssoH *SSOHandler, ssoM *SSOMiddleware, userH *U
 	var handler http.Handler = mux
 	handler = RequestLog(log)(handler)
 	handler = RequestID(handler)
+	handler = CORS(allowedOrigins)(handler)
 	return handler
 }
 
