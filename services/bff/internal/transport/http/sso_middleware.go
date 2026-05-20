@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/GrabIt-org/grabit-backend/services/bff/internal/service"
+	"google.golang.org/grpc/metadata"
 )
 
 type sessionIDKeyType struct{}
@@ -46,7 +47,7 @@ func (m *SSOMiddleware) VerifySession(next http.Handler) http.Handler {
 			return
 		}
 
-		token, err := m.svc.GetValidToken(r.Context(), sessionID, clientType)
+		sessionData, err := m.svc.GetValidSession(r.Context(), sessionID, clientType)
 		if err != nil {
 			m.log.Warn("session verification failed: token error", "error", err)
 			http.Error(w, "Unauthorized", http.StatusUnauthorized)
@@ -56,7 +57,11 @@ func (m *SSOMiddleware) VerifySession(next http.Handler) http.Handler {
 		// Кладём session_id в контекст — нужен DeleteUser для отзыва сессии.
 		// Нельзя читать из хедера/куки позже: хедер будет перезаписан access token-ом.
 		ctx := context.WithValue(r.Context(), sessionIDKey, sessionID)
-		r.Header.Set("Authorization", "Bearer "+token.AccessToken)
+		// x-internal-user-id автоматически прикрепляется ко всем gRPC-вызовам с этим контекстом.
+		if sessionData.UserID != "" {
+			ctx = metadata.AppendToOutgoingContext(ctx, "x-internal-user-id", sessionData.UserID)
+		}
+		r.Header.Set("Authorization", "Bearer "+sessionData.Token.AccessToken)
 		next.ServeHTTP(w, r.WithContext(ctx))
 	})
 }

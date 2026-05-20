@@ -695,6 +695,7 @@ type SearchListingsRequest struct {
 	Quantity      *int32                 `protobuf:"varint,10,opt,name=quantity,proto3,oneof" json:"quantity,omitempty"`
 	Page          int32                  `protobuf:"varint,11,opt,name=page,proto3" json:"page,omitempty"`
 	PageSize      int32                  `protobuf:"varint,12,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	OwnerId       *string                `protobuf:"bytes,13,opt,name=owner_id,json=ownerId,proto3,oneof" json:"owner_id,omitempty"` // internal user UUID — фильтр по владельцу
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -811,6 +812,13 @@ func (x *SearchListingsRequest) GetPageSize() int32 {
 		return x.PageSize
 	}
 	return 0
+}
+
+func (x *SearchListingsRequest) GetOwnerId() string {
+	if x != nil && x.OwnerId != nil {
+		return *x.OwnerId
+	}
+	return ""
 }
 
 type SearchListingsResponse struct {
@@ -1032,7 +1040,7 @@ func (x *ResumeListingRequest) GetListingId() string {
 type ListingResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	ListingId     string                 `protobuf:"bytes,1,opt,name=listing_id,json=listingId,proto3" json:"listing_id,omitempty"`
-	OwnerId       string                 `protobuf:"bytes,2,opt,name=owner_id,json=ownerId,proto3" json:"owner_id,omitempty"` // keycloak_id владельца
+	OwnerId       string                 `protobuf:"bytes,2,opt,name=owner_id,json=ownerId,proto3" json:"owner_id,omitempty"` // internal user UUID владельца
 	Title         string                 `protobuf:"bytes,3,opt,name=title,proto3" json:"title,omitempty"`
 	Description   string                 `protobuf:"bytes,4,opt,name=description,proto3" json:"description,omitempty"`
 	CategoryId    int32                  `protobuf:"varint,5,opt,name=category_id,json=categoryId,proto3" json:"category_id,omitempty"`
@@ -2035,7 +2043,7 @@ type BookingResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	BookingId     string                 `protobuf:"bytes,1,opt,name=booking_id,json=bookingId,proto3" json:"booking_id,omitempty"`
 	ListingId     string                 `protobuf:"bytes,2,opt,name=listing_id,json=listingId,proto3" json:"listing_id,omitempty"`
-	RenterId      string                 `protobuf:"bytes,3,opt,name=renter_id,json=renterId,proto3" json:"renter_id,omitempty"` // keycloak_id
+	RenterId      string                 `protobuf:"bytes,3,opt,name=renter_id,json=renterId,proto3" json:"renter_id,omitempty"` // internal user UUID
 	Quantity      int32                  `protobuf:"varint,4,opt,name=quantity,proto3" json:"quantity,omitempty"`
 	StartTime     string                 `protobuf:"bytes,5,opt,name=start_time,json=startTime,proto3" json:"start_time,omitempty"` // RFC3339
 	EndTime       string                 `protobuf:"bytes,6,opt,name=end_time,json=endTime,proto3" json:"end_time,omitempty"`       // RFC3339
@@ -2345,7 +2353,7 @@ func (x *GetListingReviewsRequest) GetPageSize() int32 {
 
 type GetUserReviewsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"` // keycloak_id
+	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"` // internal user UUID
 	Page          int32                  `protobuf:"varint,2,opt,name=page,proto3" json:"page,omitempty"`
 	PageSize      int32                  `protobuf:"varint,3,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -2408,8 +2416,8 @@ type ReviewResponse struct {
 	ReviewId      string                 `protobuf:"bytes,1,opt,name=review_id,json=reviewId,proto3" json:"review_id,omitempty"`
 	BookingId     string                 `protobuf:"bytes,2,opt,name=booking_id,json=bookingId,proto3" json:"booking_id,omitempty"`
 	ListingId     string                 `protobuf:"bytes,3,opt,name=listing_id,json=listingId,proto3" json:"listing_id,omitempty"`
-	AuthorId      string                 `protobuf:"bytes,4,opt,name=author_id,json=authorId,proto3" json:"author_id,omitempty"`       // keycloak_id
-	TargetId      *string                `protobuf:"bytes,5,opt,name=target_id,json=targetId,proto3,oneof" json:"target_id,omitempty"` // keycloak_id (NULL для renter_to_listing)
+	AuthorId      string                 `protobuf:"bytes,4,opt,name=author_id,json=authorId,proto3" json:"author_id,omitempty"`       // internal user UUID
+	TargetId      *string                `protobuf:"bytes,5,opt,name=target_id,json=targetId,proto3,oneof" json:"target_id,omitempty"` // internal user UUID (NULL для renter_to_listing)
 	ReviewType    string                 `protobuf:"bytes,6,opt,name=review_type,json=reviewType,proto3" json:"review_type,omitempty"`
 	Rating        int32                  `protobuf:"varint,7,opt,name=rating,proto3" json:"rating,omitempty"`
 	Comment       string                 `protobuf:"bytes,8,opt,name=comment,proto3" json:"comment,omitempty"`
@@ -2666,7 +2674,7 @@ const file_rent_proto_rawDesc = "" +
 	"listing_id\x18\x01 \x01(\tR\tlistingId\"2\n" +
 	"\x11GetListingRequest\x12\x1d\n" +
 	"\n" +
-	"listing_id\x18\x01 \x01(\tR\tlistingId\"\xff\x03\n" +
+	"listing_id\x18\x01 \x01(\tR\tlistingId\"\xac\x04\n" +
 	"\x15SearchListingsRequest\x12\x19\n" +
 	"\x05query\x18\x01 \x01(\tH\x00R\x05query\x88\x01\x01\x12$\n" +
 	"\vcategory_id\x18\x02 \x01(\x05H\x01R\n" +
@@ -2682,7 +2690,9 @@ const file_rent_proto_rawDesc = "" +
 	"\bquantity\x18\n" +
 	" \x01(\x05H\tR\bquantity\x88\x01\x01\x12\x12\n" +
 	"\x04page\x18\v \x01(\x05R\x04page\x12\x1b\n" +
-	"\tpage_size\x18\f \x01(\x05R\bpageSizeB\b\n" +
+	"\tpage_size\x18\f \x01(\x05R\bpageSize\x12\x1e\n" +
+	"\bowner_id\x18\r \x01(\tH\n" +
+	"R\aownerId\x88\x01\x01B\b\n" +
 	"\x06_queryB\x0e\n" +
 	"\f_category_idB\x06\n" +
 	"\x04_latB\x06\n" +
@@ -2695,7 +2705,8 @@ const file_rent_proto_rawDesc = "" +
 	"_max_priceB\r\n" +
 	"\v_start_timeB\v\n" +
 	"\t_end_timeB\v\n" +
-	"\t_quantity\"\x8f\x01\n" +
+	"\t_quantityB\v\n" +
+	"\t_owner_id\"\x8f\x01\n" +
 	"\x16SearchListingsResponse\x12.\n" +
 	"\x05items\x18\x01 \x03(\v2\x18.rent.v1.ListingResponseR\x05items\x12\x14\n" +
 	"\x05total\x18\x02 \x01(\x03R\x05total\x12\x12\n" +

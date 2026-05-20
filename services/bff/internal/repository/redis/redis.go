@@ -8,8 +8,8 @@ import (
 	"time"
 
 	"github.com/GrabIt-org/grabit-backend/services/bff/internal/config"
+	"github.com/GrabIt-org/grabit-backend/services/bff/internal/service"
 	"github.com/redis/go-redis/v9"
-	"golang.org/x/oauth2"
 )
 
 const stateKeyPrefix = "oauth_state:"
@@ -49,22 +49,22 @@ func NewRedisClient(ctx context.Context, log *slog.Logger, cfg config.RedisConfi
 }
 
 // Save сохраняет токены в Redis
-func (r *SessionRepository) Save(ctx context.Context, sessionID string, token *oauth2.Token, ttl time.Duration) error {
+func (r *SessionRepository) Save(ctx context.Context, sessionID string, data *service.SessionData, ttl time.Duration) error {
 	const op = "repository.redis.SessionRepository.Save"
 
-	data, err := json.Marshal(token)
+	raw, err := json.Marshal(data)
 	if err != nil {
-		return fmt.Errorf("%s: marshal token: %w", op, err)
+		return fmt.Errorf("%s: marshal session data: %w", op, err)
 	}
 
-	if err = r.client.Set(ctx, sessionID, data, ttl).Err(); err != nil {
+	if err = r.client.Set(ctx, sessionID, raw, ttl).Err(); err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}
 	return nil
 }
 
 // Get достаёт токены по ID сессии
-func (r *SessionRepository) Get(ctx context.Context, sessionID string) (*oauth2.Token, error) {
+func (r *SessionRepository) Get(ctx context.Context, sessionID string) (*service.SessionData, error) {
 	const op = "repository.redis.SessionRepository.Get"
 
 	val, err := r.client.Get(ctx, sessionID).Result()
@@ -72,12 +72,12 @@ func (r *SessionRepository) Get(ctx context.Context, sessionID string) (*oauth2.
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
-	var token oauth2.Token
-	if err = json.Unmarshal([]byte(val), &token); err != nil {
-		return nil, fmt.Errorf("%s: unmarshal token: %w", op, err)
+	var data service.SessionData
+	if err = json.Unmarshal([]byte(val), &data); err != nil {
+		return nil, fmt.Errorf("%s: unmarshal session data: %w", op, err)
 	}
 
-	return &token, nil
+	return &data, nil
 }
 
 // Delete удаляет сессию из Redis

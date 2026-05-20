@@ -10,13 +10,12 @@ import (
 
 	client "github.com/GrabIt-org/grabit-backend/services/bff/internal/client/keycloak"
 	"github.com/GrabIt-org/grabit-backend/services/bff/internal/service"
-	"golang.org/x/oauth2"
 )
 
 type SSOService interface {
 	Authorize(ctx context.Context, code, clientType string) (service.AuthorizeResult, error)
 	Logout(ctx context.Context, sessionID string) error
-	GetValidToken(ctx context.Context, sessionID, clientType string) (*oauth2.Token, error)
+	GetValidSession(ctx context.Context, sessionID, clientType string) (*service.SessionData, error)
 	GenerateState(ctx context.Context) (string, error)
 	VerifyAndDeleteState(ctx context.Context, state string) error
 }

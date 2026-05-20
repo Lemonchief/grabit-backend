@@ -18,7 +18,7 @@ const (
 
 // ReviewCreatedEvent — событие публикуемое в RabbitMQ после создания отзыва.
 type ReviewCreatedEvent struct {
-	UserID    string  `json:"user_id"` // keycloak_id цели отзыва
+	UserID    string  `json:"user_id"` // internal user UUID цели отзыва
 	Role      string  `json:"role"`    // "owner" | "renter"
 	Rating    float64 `json:"rating"`
 	ListingID string  `json:"listing_id"` // для renter_to_listing

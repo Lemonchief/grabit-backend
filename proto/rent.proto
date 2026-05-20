@@ -9,9 +9,10 @@ option go_package = "github.com/GrabIt-org/grabit-backend/gen/rent";
 
 // RentService управляет объявлениями, бронированиями и отзывами.
 //
-// Авторизация: Rent Service самостоятельно валидирует JWT через JWKS Keycloak.
-// BFF передаёт access_token в gRPC-метаданных: "authorization: Bearer <token>".
-// gRPC-интерцептор извлекает keycloak_id (sub) из claims.
+// Авторизация: Rent Service валидирует JWT через JWKS Keycloak.
+// BFF передаёт access_token: "authorization: Bearer <token>".
+// BFF также передаёт internal user UUID: "x-internal-user-id: <uuid>".
+// gRPC-интерцептор проверяет JWT и читает x-internal-user-id для owner_id.
 //
 // Публичные методы (без авторизации): GetCategories, GetListing, SearchListings,
 // GetAvailableSlots, GetListingReviews, GetUserReviews.
@@ -141,6 +142,7 @@ message SearchListingsRequest {
   optional int32  quantity    = 10;
   int32 page      = 11;
   int32 page_size = 12;
+  optional string owner_id    = 13; // internal user UUID — фильтр по владельцу
 }
 
 message SearchListingsResponse {
@@ -161,7 +163,7 @@ message ResumeListingRequest { string listing_id = 1; }
 
 message ListingResponse {
   string listing_id     = 1;
-  string owner_id       = 2;  // keycloak_id владельца
+  string owner_id       = 2;  // internal user UUID владельца
   string title          = 3;
   string description    = 4;
   int32  category_id    = 5;
@@ -267,7 +269,7 @@ message ExtendBookingRequest {
 message BookingResponse {
   string booking_id  = 1;
   string listing_id  = 2;
-  string renter_id   = 3;  // keycloak_id
+  string renter_id   = 3;  // internal user UUID
   int32  quantity    = 4;
   string start_time  = 5;  // RFC3339
   string end_time    = 6;  // RFC3339
@@ -300,7 +302,7 @@ message GetListingReviewsRequest {
 }
 
 message GetUserReviewsRequest {
-  string user_id   = 1;  // keycloak_id
+  string user_id   = 1;  // internal user UUID
   int32  page      = 2;
   int32  page_size = 3;
 }
@@ -309,8 +311,8 @@ message ReviewResponse {
   string         review_id   = 1;
   string         booking_id  = 2;
   string         listing_id  = 3;
-  string         author_id   = 4;  // keycloak_id
-  optional string target_id  = 5;  // keycloak_id (NULL для renter_to_listing)
+  string         author_id   = 4;  // internal user UUID
+  optional string target_id  = 5;  // internal user UUID (NULL для renter_to_listing)
   string         review_type = 6;
   int32          rating      = 7;
   string         comment     = 8;

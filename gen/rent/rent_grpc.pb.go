@@ -52,9 +52,10 @@ const (
 //
 // RentService управляет объявлениями, бронированиями и отзывами.
 //
-// Авторизация: Rent Service самостоятельно валидирует JWT через JWKS Keycloak.
-// BFF передаёт access_token в gRPC-метаданных: "authorization: Bearer <token>".
-// gRPC-интерцептор извлекает keycloak_id (sub) из claims.
+// Авторизация: Rent Service валидирует JWT через JWKS Keycloak.
+// BFF передаёт access_token: "authorization: Bearer <token>".
+// BFF также передаёт internal user UUID: "x-internal-user-id: <uuid>".
+// gRPC-интерцептор проверяет JWT и читает x-internal-user-id для owner_id.
 //
 // Публичные методы (без авторизации): GetCategories, GetListing, SearchListings,
 // GetAvailableSlots, GetListingReviews, GetUserReviews.
@@ -345,9 +346,10 @@ func (c *rentServiceClient) GetUserReviews(ctx context.Context, in *GetUserRevie
 //
 // RentService управляет объявлениями, бронированиями и отзывами.
 //
-// Авторизация: Rent Service самостоятельно валидирует JWT через JWKS Keycloak.
-// BFF передаёт access_token в gRPC-метаданных: "authorization: Bearer <token>".
-// gRPC-интерцептор извлекает keycloak_id (sub) из claims.
+// Авторизация: Rent Service валидирует JWT через JWKS Keycloak.
+// BFF передаёт access_token: "authorization: Bearer <token>".
+// BFF также передаёт internal user UUID: "x-internal-user-id: <uuid>".
+// gRPC-интерцептор проверяет JWT и читает x-internal-user-id для owner_id.
 //
 // Публичные методы (без авторизации): GetCategories, GetListing, SearchListings,
 // GetAvailableSlots, GetListingReviews, GetUserReviews.
