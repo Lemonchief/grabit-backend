@@ -517,15 +517,11 @@ func (h *Handler) GetUserReviews(ctx context.Context, req *pb.GetUserReviewsRequ
 // ═══════════════════════════════════════════════════════════════════════════════
 
 func (h *Handler) requireAuth(ctx context.Context) (uuid.UUID, error) {
-	id, ok := keycloakIDFromCtx(ctx)
+	id, ok := callerIDFromCtx(ctx)
 	if !ok {
 		return uuid.Nil, status.Error(codes.Unauthenticated, "unauthorized")
 	}
-	parsed, err := uuid.Parse(id)
-	if err != nil {
-		return uuid.Nil, status.Error(codes.Unauthenticated, "invalid keycloak_id")
-	}
-	return parsed, nil
+	return id, nil
 }
 
 func (h *Handler) mapErr(op string, err error) error {

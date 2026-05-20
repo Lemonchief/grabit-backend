@@ -12,9 +12,15 @@ import (
 	"golang.org/x/oauth2"
 )
 
+// SessionData хранит токен и внутренний user_id вместе в одной записи Redis.
+type SessionData struct {
+	Token  *oauth2.Token `json:"token"`
+	UserID string        `json:"user_id"` // internal UUID из User Service (users.id)
+}
+
 type SessionRepository interface {
-	Save(ctx context.Context, sessionID string, token *oauth2.Token, ttl time.Duration) error
-	Get(ctx context.Context, sessionID string) (*oauth2.Token, error)
+	Save(ctx context.Context, sessionID string, data *SessionData, ttl time.Duration) error
+	Get(ctx context.Context, sessionID string) (*SessionData, error)
 	Delete(ctx context.Context, sessionID string) error
 	SaveState(ctx context.Context, state string, ttl time.Duration) error
 	DeleteState(ctx context.Context, state string) error
@@ -59,18 +65,13 @@ func (s *SSOService) Authorize(ctx context.Context, code, clientType string) (Au
 		return AuthorizeResult{}, fmt.Errorf("%s: %w", op, err)
 	}
 
-	ttl := s.calculateTTL(token, clientType)
-
-	if err = s.repo.Save(ctx, sessionID, token, ttl); err != nil {
-		s.log.Error("failed to save session to redis", "op", op, "error", err, "session_id", sessionID)
-		return AuthorizeResult{}, fmt.Errorf("%s: repository save failed: %w", op, err)
-	}
-
-	// Вызываем User Service — upsert пользователя, получаем profile_complete.
+	// Вызываем User Service — upsert пользователя, получаем userID и profile_complete.
 	// JWT валидируется в User Service через JWKS Keycloak.
+	// userID нужен для передачи x-internal-user-id в Rent Service.
+	var userID string
 	profileComplete := true
 	if s.userSvc != nil {
-		_, profileComplete, err = s.userSvc.CreateUser(ctx, token.AccessToken)
+		userID, profileComplete, err = s.userSvc.CreateUser(ctx, token.AccessToken)
 		if err != nil {
 			// Не прерываем авторизацию — пользователь залогинен, но profile_complete неизвестен.
 			// Логируем ошибку, возвращаем false (клиент покажет форму дозаполнения).
@@ -79,36 +80,43 @@ func (s *SSOService) Authorize(ctx context.Context, code, clientType string) (Au
 		}
 	}
 
+	ttl := s.calculateTTL(token, clientType)
+
+	if err = s.repo.Save(ctx, sessionID, &SessionData{Token: token, UserID: userID}, ttl); err != nil {
+		s.log.Error("failed to save session to redis", "op", op, "error", err, "session_id", sessionID)
+		return AuthorizeResult{}, fmt.Errorf("%s: repository save failed: %w", op, err)
+	}
+
 	s.log.Info("user authorized", "session_id", sessionID, "client", clientType, "profile_complete", profileComplete)
 	return AuthorizeResult{SessionID: sessionID, ProfileComplete: profileComplete}, nil
 }
 
-func (s *SSOService) GetValidToken(ctx context.Context, sessionID, clientType string) (*oauth2.Token, error) {
-	const op = "service.SSOService.GetValidToken"
+func (s *SSOService) GetValidSession(ctx context.Context, sessionID, clientType string) (*SessionData, error) {
+	const op = "service.SSOService.GetValidSession"
 
-	token, err := s.repo.Get(ctx, sessionID)
+	data, err := s.repo.Get(ctx, sessionID)
 	if err != nil {
 		s.log.Info("session not found in redis", "op", op, "session_id", sessionID, "error", err)
 		return nil, fmt.Errorf("%s: session not found: %w", op, err)
 	}
 
-	if !token.Valid() {
+	if !data.Token.Valid() {
 		s.log.Info("token expired, attempting refresh", "session_id", sessionID, "client", clientType)
-		newToken, err := s.refreshSession(ctx, sessionID, clientType, token)
+		newData, err := s.refreshSession(ctx, sessionID, clientType, data)
 		if err != nil {
 			s.log.Error("failed to refresh session", "op", op, "session_id", sessionID, "error", err)
 			return nil, fmt.Errorf("%s: refresh failed: %w", op, err)
 		}
-		return newToken, nil
+		return newData, nil
 	}
 
-	return token, nil
+	return data, nil
 }
 
-func (s *SSOService) refreshSession(ctx context.Context, sessionID, clientType string, oldToken *oauth2.Token) (*oauth2.Token, error) {
+func (s *SSOService) refreshSession(ctx context.Context, sessionID, clientType string, old *SessionData) (*SessionData, error) {
 	const op = "service.SSOService.refreshSession"
 
-	newToken, err := s.keycloak.RefreshToken(ctx, oldToken.RefreshToken, clientType)
+	newToken, err := s.keycloak.RefreshToken(ctx, old.Token.RefreshToken, clientType)
 	if err != nil {
 		s.log.Warn("refresh token expired or invalid", "session_id", sessionID, "error", err)
 		if delErr := s.repo.Delete(ctx, sessionID); delErr != nil {
@@ -117,13 +125,14 @@ func (s *SSOService) refreshSession(ctx context.Context, sessionID, clientType s
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
+	newData := &SessionData{Token: newToken, UserID: old.UserID}
 	ttl := s.calculateTTL(newToken, clientType)
-	if err = s.repo.Save(ctx, sessionID, newToken, ttl); err != nil {
+	if err = s.repo.Save(ctx, sessionID, newData, ttl); err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
 
 	s.log.Info("session refreshed", "session_id", sessionID)
-	return newToken, nil
+	return newData, nil
 }
 
 func (s *SSOService) Logout(ctx context.Context, sessionID string) error {

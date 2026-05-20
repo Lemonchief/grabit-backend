@@ -6,6 +6,7 @@ import (
 
 	"github.com/MicahParks/keyfunc/v3"
 	"github.com/golang-jwt/jwt/v5"
+	"github.com/google/uuid"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
@@ -14,7 +15,7 @@ import (
 
 type contextKey string
 
-const ContextKeyKeycloakID contextKey = "keycloak_id"
+const ContextKeyCallerID contextKey = "caller_id"
 
 // publicMethods — методы, не требующие авторизации.
 var publicMethods = map[string]bool{
@@ -58,17 +59,25 @@ func AuthInterceptor(jwks keyfunc.Keyfunc) grpc.UnaryServerInterceptor {
 			return nil, status.Error(codes.Unauthenticated, "invalid token claims")
 		}
 
-		keycloakID, ok := claims["sub"].(string)
-		if !ok || keycloakID == "" {
+		if _, ok := claims["sub"].(string); !ok {
 			return nil, status.Error(codes.Unauthenticated, "missing sub claim")
 		}
 
-		ctx = context.WithValue(ctx, ContextKeyKeycloakID, keycloakID)
+		vals := md.Get("x-internal-user-id")
+		if len(vals) == 0 || vals[0] == "" {
+			return nil, status.Error(codes.Unauthenticated, "missing internal user id")
+		}
+		callerID, err := uuid.Parse(vals[0])
+		if err != nil {
+			return nil, status.Error(codes.Unauthenticated, "invalid internal user id")
+		}
+
+		ctx = context.WithValue(ctx, ContextKeyCallerID, callerID)
 		return handler(ctx, req)
 	}
 }
 
-func keycloakIDFromCtx(ctx context.Context) (string, bool) {
-	v, ok := ctx.Value(ContextKeyKeycloakID).(string)
-	return v, ok && v != ""
+func callerIDFromCtx(ctx context.Context) (uuid.UUID, bool) {
+	v, ok := ctx.Value(ContextKeyCallerID).(uuid.UUID)
+	return v, ok && v != uuid.Nil
 }
