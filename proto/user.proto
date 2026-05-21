@@ -44,6 +44,9 @@ service UserService {
   // Публичный: проверка доступности username. Авторизация не нужна.
   rpc CheckUsername(CheckUsernameRequest) returns (CheckUsernameResponse);
 
+  // Смена языка интерфейса. Не перезаписывается при повторном входе.
+  rpc UpdateLanguage(UpdateLanguageRequest) returns (UserResponse);
+
   // Рейтинг обновляется через RabbitMQ consumer (review.created от Rent Service).
   // gRPC-метод для этого не нужен.
 }
@@ -80,6 +83,10 @@ message CheckUsernameRequest {
   string username = 1;
 }
 
+message UpdateLanguageRequest {
+  string language = 1; // "en" | "ru"
+}
+
 // ─── Responses ───────────────────────────────────────────────────────────────
 
 message CreateUserResponse {
@@ -107,6 +114,7 @@ message UserResponse {
   optional string phone      = 8;
   optional string avatar_url = 9;
   bool   profile_complete       = 10;
+  string language               = 16; // "en" | "ru"
   double avg_rating_as_owner    = 11;
   int32  review_count_as_owner  = 12;
   double avg_rating_as_renter   = 13;

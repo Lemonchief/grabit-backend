@@ -53,6 +53,7 @@ func NewRouter(log *slog.Logger, allowedOrigins []string, ssoH *SSOHandler, ssoM
 		mux.Handle("PUT "+p+"/users/me/profile", ssoM.VerifySession(http.HandlerFunc(userH.UpdateProfile)))
 		mux.Handle("GET "+p+"/users/me", ssoM.VerifySession(http.HandlerFunc(userH.GetMe)))
 		mux.Handle("DELETE "+p+"/users/me", ssoM.VerifySession(http.HandlerFunc(userH.DeleteUser)))
+		mux.Handle("PUT "+p+"/users/me/language", ssoM.VerifySession(http.HandlerFunc(userH.UpdateLanguage)))
 		mux.Handle("POST "+p+"/users/me/avatar", ssoM.VerifySession(http.HandlerFunc(userH.UploadAvatar)))
 		mux.Handle("DELETE "+p+"/users/me/avatar", ssoM.VerifySession(http.HandlerFunc(userH.RemoveAvatar)))
 	}

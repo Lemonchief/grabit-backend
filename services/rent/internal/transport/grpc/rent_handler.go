@@ -177,6 +177,13 @@ func (h *Handler) SearchListings(ctx context.Context, req *pb.SearchListingsRequ
 		Page:       req.Page,
 		PageSize:   req.PageSize,
 	}
+	if req.OwnerId != nil {
+		id, err := uuid.Parse(*req.OwnerId)
+		if err != nil {
+			return nil, status.Error(codes.InvalidArgument, "invalid owner_id")
+		}
+		p.OwnerID = &id
+	}
 
 	listings, total, err := h.svc.SearchListings(ctx, p)
 	if err != nil {

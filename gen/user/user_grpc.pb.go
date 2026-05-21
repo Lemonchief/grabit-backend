@@ -29,6 +29,7 @@ const (
 	UserService_DeleteUser_FullMethodName      = "/user.v1.UserService/DeleteUser"
 	UserService_GetUserProfile_FullMethodName  = "/user.v1.UserService/GetUserProfile"
 	UserService_CheckUsername_FullMethodName   = "/user.v1.UserService/CheckUsername"
+	UserService_UpdateLanguage_FullMethodName  = "/user.v1.UserService/UpdateLanguage"
 )
 
 // UserServiceClient is the client API for UserService service.
@@ -63,6 +64,8 @@ type UserServiceClient interface {
 	GetUserProfile(ctx context.Context, in *GetUserProfileRequest, opts ...grpc.CallOption) (*PublicUserResponse, error)
 	// Публичный: проверка доступности username. Авторизация не нужна.
 	CheckUsername(ctx context.Context, in *CheckUsernameRequest, opts ...grpc.CallOption) (*CheckUsernameResponse, error)
+	// Смена языка интерфейса. Не перезаписывается при повторном входе.
+	UpdateLanguage(ctx context.Context, in *UpdateLanguageRequest, opts ...grpc.CallOption) (*UserResponse, error)
 }
 
 type userServiceClient struct {
@@ -163,6 +166,16 @@ func (c *userServiceClient) CheckUsername(ctx context.Context, in *CheckUsername
 	return out, nil
 }
 
+func (c *userServiceClient) UpdateLanguage(ctx context.Context, in *UpdateLanguageRequest, opts ...grpc.CallOption) (*UserResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UserResponse)
+	err := c.cc.Invoke(ctx, UserService_UpdateLanguage_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // UserServiceServer is the server API for UserService service.
 // All implementations must embed UnimplementedUserServiceServer
 // for forward compatibility.
@@ -195,6 +208,8 @@ type UserServiceServer interface {
 	GetUserProfile(context.Context, *GetUserProfileRequest) (*PublicUserResponse, error)
 	// Публичный: проверка доступности username. Авторизация не нужна.
 	CheckUsername(context.Context, *CheckUsernameRequest) (*CheckUsernameResponse, error)
+	// Смена языка интерфейса. Не перезаписывается при повторном входе.
+	UpdateLanguage(context.Context, *UpdateLanguageRequest) (*UserResponse, error)
 	mustEmbedUnimplementedUserServiceServer()
 }
 
@@ -231,6 +246,9 @@ func (UnimplementedUserServiceServer) GetUserProfile(context.Context, *GetUserPr
 }
 func (UnimplementedUserServiceServer) CheckUsername(context.Context, *CheckUsernameRequest) (*CheckUsernameResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method CheckUsername not implemented")
+}
+func (UnimplementedUserServiceServer) UpdateLanguage(context.Context, *UpdateLanguageRequest) (*UserResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method UpdateLanguage not implemented")
 }
 func (UnimplementedUserServiceServer) mustEmbedUnimplementedUserServiceServer() {}
 func (UnimplementedUserServiceServer) testEmbeddedByValue()                     {}
@@ -415,6 +433,24 @@ func _UserService_CheckUsername_Handler(srv interface{}, ctx context.Context, de
 	return interceptor(ctx, in, info, handler)
 }
 
+func _UserService_UpdateLanguage_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateLanguageRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(UserServiceServer).UpdateLanguage(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: UserService_UpdateLanguage_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(UserServiceServer).UpdateLanguage(ctx, req.(*UpdateLanguageRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // UserService_ServiceDesc is the grpc.ServiceDesc for UserService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -457,6 +493,10 @@ var UserService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "CheckUsername",
 			Handler:    _UserService_CheckUsername_Handler,
+		},
+		{
+			MethodName: "UpdateLanguage",
+			Handler:    _UserService_UpdateLanguage_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

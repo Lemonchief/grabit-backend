@@ -113,6 +113,16 @@ func (c *Client) DeleteUser(ctx context.Context, accessToken string) error {
 	return nil
 }
 
+// UpdateLanguage обновляет язык интерфейса пользователя.
+func (c *Client) UpdateLanguage(ctx context.Context, accessToken, language string) (*pb.UserResponse, error) {
+	ctx = withToken(ctx, accessToken)
+	resp, err := c.client.UpdateLanguage(ctx, &pb.UpdateLanguageRequest{Language: language})
+	if err != nil {
+		return nil, fmt.Errorf("UserService.UpdateLanguage: %w", err)
+	}
+	return resp, nil
+}
+
 // CheckUsername проверяет доступность username (без авторизации).
 func (c *Client) CheckUsername(ctx context.Context, username string) (bool, error) {
 	resp, err := c.client.CheckUsername(ctx, &pb.CheckUsernameRequest{Username: username})

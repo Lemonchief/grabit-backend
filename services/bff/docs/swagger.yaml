@@ -3,8 +3,9 @@ definitions:
   http.APIResponse:
     properties:
       data: {}
-      error:
-        type: string
+      ok:
+        example: true
+        type: boolean
     type: object
   http.AttributeItemReq:
     properties:
@@ -15,11 +16,89 @@ definitions:
         example: L
         type: string
     type: object
+  http.AvailabilityPeriodReq:
+    properties:
+      valid_from:
+        example: "2026-04-10"
+        type: string
+      valid_until:
+        example: "2026-12-31"
+        type: string
+      weekday_hours:
+        type: object
+    type: object
+  http.AvailableSlotsResp:
+    properties:
+      available_hours:
+        items:
+          type: integer
+        type: array
+      date:
+        example: "2026-06-15"
+        type: string
+    type: object
   http.AvatarResp:
     properties:
       avatar_url:
         example: https://minio.example.com/avatars/abc.jpg
         type: string
+    type: object
+  http.BookingResp:
+    properties:
+      booking_id:
+        example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+      created_at:
+        example: "2026-05-20T08:00:00Z"
+        type: string
+      end_time:
+        example: "2026-06-15T12:00:00Z"
+        type: string
+      listing_id:
+        example: 550e8400-e29b-41d4-a716-446655440001
+        type: string
+      quantity:
+        example: 1
+        type: integer
+      renter_id:
+        example: 660e8400-e29b-41d4-a716-446655440002
+        type: string
+      start_time:
+        example: "2026-06-15T10:00:00Z"
+        type: string
+      status:
+        example: pending
+        type: string
+      total_price:
+        example: 300
+        type: number
+      updated_at:
+        example: "2026-05-20T08:00:00Z"
+        type: string
+    type: object
+  http.CancelBookingReq:
+    properties:
+      reason:
+        example: Планы изменились
+        type: string
+    type: object
+  http.CategoryResp:
+    properties:
+      id:
+        example: 10
+        type: integer
+      name:
+        example: Велосипеды
+        type: string
+      parent_id:
+        example: 5
+        type: integer
+      slug:
+        example: bikes
+        type: string
+      sort_order:
+        example: 1
+        type: integer
     type: object
   http.CompleteProfileReq:
     properties:
@@ -47,16 +126,16 @@ definitions:
   http.CreateBookingReq:
     properties:
       end_time:
-        example: "2026-04-14T12:00:00Z"
+        example: "2026-06-15T12:00:00Z"
         type: string
       listing_id:
-        example: uuid
+        example: 550e8400-e29b-41d4-a716-446655440000
         type: string
       quantity:
         example: 1
         type: integer
       start_time:
-        example: "2026-04-14T10:00:00Z"
+        example: "2026-06-15T10:00:00Z"
         type: string
     type: object
   http.CreateListingReq:
@@ -105,14 +184,169 @@ definitions:
         example: renter_to_listing
         type: string
     type: object
+  http.ErrorResponse:
+    properties:
+      error:
+        example: error message
+        type: string
+      ok:
+        example: false
+        type: boolean
+    type: object
+  http.ExchangeCodeReq:
+    properties:
+      code:
+        example: abc123
+        type: string
+    type: object
+  http.ExchangeResp:
+    properties:
+      profile_complete:
+        example: false
+        type: boolean
+      session_id:
+        example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+    type: object
   http.ExtendBookingReq:
     properties:
       new_end_time:
-        example: "2026-04-14T15:00:00Z"
+        example: "2026-06-15T15:00:00Z"
         type: string
+    type: object
+  http.GetBookingsResp:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/http.BookingResp'
+        type: array
+      page:
+        example: 1
+        type: integer
+      page_size:
+        example: 20
+        type: integer
+      total:
+        example: 5
+        type: integer
+    type: object
+  http.GetCategoriesResp:
+    properties:
+      categories:
+        items:
+          $ref: '#/definitions/http.CategoryResp'
+        type: array
+    type: object
+  http.GetReviewsResp:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/http.ReviewResp'
+        type: array
+      page:
+        example: 1
+        type: integer
+      page_size:
+        example: 20
+        type: integer
+      total:
+        example: 10
+        type: integer
+    type: object
+  http.ListingAttributeResp:
+    properties:
+      key:
+        example: frame_size
+        type: string
+      value:
+        example: L
+        type: string
+    type: object
+  http.ListingMediaResp:
+    properties:
+      id:
+        example: 770e8400-e29b-41d4-a716-446655440000
+        type: string
+      media_type:
+        example: photo
+        type: string
+      sort_order:
+        example: 1
+        type: integer
+      url:
+        example: https://media.grabit.localhost/listings/abc.jpg
+        type: string
+    type: object
+  http.ListingResp:
+    properties:
+      address:
+        example: Москва, ул. Арбат, 1
+        type: string
+      attributes:
+        items:
+          $ref: '#/definitions/http.ListingAttributeResp'
+        type: array
+      avg_rating:
+        example: 4.8
+        type: number
+      buffer_hours:
+        example: 1
+        type: integer
+      category_id:
+        example: 10
+        type: integer
+      created_at:
+        example: "2024-01-15T10:30:00Z"
+        type: string
+      description:
+        example: Горный велосипед, размер L
+        type: string
+      lat:
+        example: 55.7558
+        type: number
+      listing_id:
+        example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+      lon:
+        example: 37.6173
+        type: number
+      media:
+        items:
+          $ref: '#/definitions/http.ListingMediaResp'
+        type: array
+      owner_id:
+        example: 660e8400-e29b-41d4-a716-446655440001
+        type: string
+      price_per_hour:
+        example: 150
+        type: number
+      quantity:
+        example: 1
+        type: integer
+      review_count:
+        example: 12
+        type: integer
+      status:
+        example: active
+        type: string
+      title:
+        example: Велосипед Trek
+        type: string
+      updated_at:
+        example: "2024-01-20T14:00:00Z"
+        type: string
+    type: object
+  http.OKResponse:
+    properties:
+      ok:
+        example: true
+        type: boolean
     type: object
   http.PublicUserProfileResp:
     properties:
+      active_listings_count:
+        example: 3
+        type: integer
       avatar_url:
         example: https://minio.example.com/avatars/abc.jpg
         type: string
@@ -144,31 +378,104 @@ definitions:
         example: alex_92
         type: string
     type: object
+  http.RejectBookingReq:
+    properties:
+      reason:
+        example: Уже сдано другому арендатору
+        type: string
+    type: object
+  http.ReviewResp:
+    properties:
+      author_id:
+        example: 660e8400-e29b-41d4-a716-446655440003
+        type: string
+      booking_id:
+        example: 550e8400-e29b-41d4-a716-446655440001
+        type: string
+      comment:
+        example: Отличный велосипед!
+        type: string
+      created_at:
+        example: "2026-05-20T08:00:00Z"
+        type: string
+      listing_id:
+        example: 550e8400-e29b-41d4-a716-446655440002
+        type: string
+      rating:
+        example: 5
+        type: integer
+      review_id:
+        example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+      review_type:
+        example: renter_to_listing
+        type: string
+      target_id:
+        example: 660e8400-e29b-41d4-a716-446655440004
+        type: string
+    type: object
+  http.SearchListingsResp:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/http.ListingResp'
+        type: array
+      page:
+        example: 1
+        type: integer
+      page_size:
+        example: 20
+        type: integer
+      total:
+        example: 42
+        type: integer
+    type: object
   http.SetAvailabilityReq:
+    properties:
+      periods:
+        items:
+          $ref: '#/definitions/http.AvailabilityPeriodReq'
+        type: array
+    type: object
+  http.UpdateLanguageReq:
+    properties:
+      language:
+        description: '"en" | "ru"'
+        example: en
+        type: string
     type: object
   http.UpdateListingReq:
     properties:
       address:
+        example: Москва, ул. Арбат, 1
         type: string
       attributes:
         items:
           $ref: '#/definitions/http.AttributeItemReq'
         type: array
       buffer_hours:
+        example: 1
         type: integer
       category_id:
+        example: 10
         type: integer
       description:
+        example: Горный велосипед, размер XL
         type: string
       lat:
+        example: 55.7558
         type: number
       lon:
+        example: 37.6173
         type: number
       price_per_hour:
+        example: 175
         type: number
       quantity:
+        example: 2
         type: integer
       title:
+        example: Велосипед Trek XL
         type: string
     type: object
   http.UpdateProfileReq:
@@ -191,8 +498,20 @@ definitions:
         example: "+79161234567"
         type: string
     type: object
+  http.UploadMediaResp:
+    properties:
+      media_id:
+        example: 770e8400-e29b-41d4-a716-446655440000
+        type: string
+      url:
+        example: https://media.grabit.localhost/listings/abc.jpg
+        type: string
+    type: object
   http.UserProfileResp:
     properties:
+      active_listings_count:
+        example: 3
+        type: integer
       avatar_url:
         example: https://minio.example.com/avatars/abc.jpg
         type: string
@@ -219,6 +538,9 @@ definitions:
         type: string
       id:
         example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+      language:
+        example: ru
         type: string
       last_name:
         example: Беляев
@@ -274,12 +596,20 @@ paths:
             - $ref: '#/definitions/http.APIResponse'
             - properties:
                 data:
-                  type: object
+                  $ref: '#/definitions/http.BookingResp'
               type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
         "409":
           description: Слот занят
           schema:
-            $ref: '#/definitions/http.APIResponse'
+            $ref: '#/definitions/http.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Создать бронирование
@@ -293,6 +623,8 @@ paths:
         name: id
         required: true
         type: string
+      produces:
+      - application/json
       responses:
         "200":
           description: OK
@@ -301,8 +633,16 @@ paths:
             - $ref: '#/definitions/http.APIResponse'
             - properties:
                 data:
-                  type: object
+                  $ref: '#/definitions/http.BookingResp'
               type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Получить бронирование
@@ -316,6 +656,8 @@ paths:
         name: id
         required: true
         type: string
+      produces:
+      - application/json
       responses:
         "200":
           description: OK
@@ -324,8 +666,20 @@ paths:
             - $ref: '#/definitions/http.APIResponse'
             - properties:
                 data:
-                  type: object
+                  $ref: '#/definitions/http.BookingResp'
               type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Одобрить бронирование
@@ -333,12 +687,21 @@ paths:
       - Rent/Bookings
   /mobile/rent/bookings/{id}/cancel:
     post:
+      consumes:
+      - application/json
       parameters:
       - description: ID бронирования
         in: path
         name: id
         required: true
         type: string
+      - description: Причина отмены (необязательно)
+        in: body
+        name: body
+        schema:
+          $ref: '#/definitions/http.CancelBookingReq'
+      produces:
+      - application/json
       responses:
         "200":
           description: OK
@@ -347,8 +710,16 @@ paths:
             - $ref: '#/definitions/http.APIResponse'
             - properties:
                 data:
-                  type: object
+                  $ref: '#/definitions/http.BookingResp'
               type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Отменить бронирование
@@ -370,6 +741,8 @@ paths:
         required: true
         schema:
           $ref: '#/definitions/http.ExtendBookingReq'
+      produces:
+      - application/json
       responses:
         "200":
           description: OK
@@ -378,8 +751,28 @@ paths:
             - $ref: '#/definitions/http.APIResponse'
             - properties:
                 data:
-                  type: object
+                  $ref: '#/definitions/http.BookingResp'
               type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "409":
+          description: Новый слот уже занят
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Продлить бронирование
@@ -387,12 +780,21 @@ paths:
       - Rent/Bookings
   /mobile/rent/bookings/{id}/reject:
     post:
+      consumes:
+      - application/json
       parameters:
       - description: ID бронирования
         in: path
         name: id
         required: true
         type: string
+      - description: Причина отклонения (необязательно)
+        in: body
+        name: body
+        schema:
+          $ref: '#/definitions/http.RejectBookingReq'
+      produces:
+      - application/json
       responses:
         "200":
           description: OK
@@ -401,8 +803,20 @@ paths:
             - $ref: '#/definitions/http.APIResponse'
             - properties:
                 data:
-                  type: object
+                  $ref: '#/definitions/http.BookingResp'
               type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Отклонить бронирование
@@ -434,8 +848,24 @@ paths:
             - $ref: '#/definitions/http.APIResponse'
             - properties:
                 data:
-                  type: object
+                  $ref: '#/definitions/http.ReviewResp'
               type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "409":
+          description: Отзыв уже оставлен
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Оставить отзыв
@@ -444,7 +874,8 @@ paths:
   /mobile/rent/bookings/my:
     get:
       parameters:
-      - description: Фильтр по статусу
+      - description: Фильтр по статусу (pending | approved | active | completed |
+          rejected | cancelled)
         in: query
         name: status
         type: string
@@ -456,6 +887,8 @@ paths:
         in: query
         name: page_size
         type: integer
+      produces:
+      - application/json
       responses:
         "200":
           description: OK
@@ -464,8 +897,12 @@ paths:
             - $ref: '#/definitions/http.APIResponse'
             - properties:
                 data:
-                  type: object
+                  $ref: '#/definitions/http.GetBookingsResp'
               type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Мои бронирования
@@ -488,8 +925,12 @@ paths:
             - $ref: '#/definitions/http.APIResponse'
             - properties:
                 data:
-                  type: object
+                  $ref: '#/definitions/http.GetCategoriesResp'
               type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
       summary: Список категорий
       tags:
       - Rent/Categories
@@ -524,6 +965,10 @@ paths:
         in: query
         name: max_price
         type: number
+      - description: UUID владельца (фильтр по пользователю)
+        in: query
+        name: owner_id
+        type: string
       - description: Страница (по умолчанию 1)
         in: query
         name: page
@@ -542,8 +987,12 @@ paths:
             - $ref: '#/definitions/http.APIResponse'
             - properties:
                 data:
-                  type: object
+                  $ref: '#/definitions/http.SearchListingsResp'
               type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
       summary: Поиск объявлений
       tags:
       - Rent/Listings
@@ -567,16 +1016,16 @@ paths:
             - $ref: '#/definitions/http.APIResponse'
             - properties:
                 data:
-                  type: object
+                  $ref: '#/definitions/http.ListingResp'
               type: object
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/http.APIResponse'
+            $ref: '#/definitions/http.ErrorResponse'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/http.APIResponse'
+            $ref: '#/definitions/http.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Создать объявление
@@ -590,9 +1039,25 @@ paths:
         name: id
         required: true
         type: string
+      produces:
+      - application/json
       responses:
-        "204":
-          description: No Content
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/http.OKResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Удалить объявление
@@ -615,12 +1080,12 @@ paths:
             - $ref: '#/definitions/http.APIResponse'
             - properties:
                 data:
-                  type: object
+                  $ref: '#/definitions/http.ListingResp'
               type: object
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/http.APIResponse'
+            $ref: '#/definitions/http.ErrorResponse'
       summary: Получить объявление
       tags:
       - Rent/Listings
@@ -649,8 +1114,24 @@ paths:
             - $ref: '#/definitions/http.APIResponse'
             - properties:
                 data:
-                  type: object
+                  $ref: '#/definitions/http.ListingResp'
               type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Обновить объявление
@@ -660,6 +1141,11 @@ paths:
     put:
       consumes:
       - application/json
+      description: |-
+        Полностью заменяет расписание объявления.
+        Ключи weekday_hours: 1=пн, 2=вт, ..., 7=вс. Значения — список часов начала аренды (0–23).
+        Пример тела запроса:
+        {"periods":[{"valid_from":"2026-04-10","valid_until":"2026-12-31","weekday_hours":{"1":[9,10,11,14,15],"6":[10,11],"7":[10,11]}}]}
       parameters:
       - description: ID объявления
         in: path
@@ -672,9 +1158,25 @@ paths:
         required: true
         schema:
           $ref: '#/definitions/http.SetAvailabilityReq'
+      produces:
+      - application/json
       responses:
-        "204":
-          description: No Content
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/http.OKResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Установить расписание доступности
@@ -700,6 +1202,8 @@ paths:
         in: query
         name: page_size
         type: integer
+      produces:
+      - application/json
       responses:
         "200":
           description: OK
@@ -708,8 +1212,16 @@ paths:
             - $ref: '#/definitions/http.APIResponse'
             - properties:
                 data:
-                  type: object
+                  $ref: '#/definitions/http.GetBookingsResp'
               type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Бронирования по объявлению
@@ -740,8 +1252,20 @@ paths:
             - $ref: '#/definitions/http.APIResponse'
             - properties:
                 data:
-                  type: object
+                  $ref: '#/definitions/http.UploadMediaResp'
               type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Загрузить медиафайл
@@ -760,9 +1284,25 @@ paths:
         name: mediaID
         required: true
         type: string
+      produces:
+      - application/json
       responses:
-        "204":
-          description: No Content
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/http.OKResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Удалить медиафайл
@@ -776,6 +1316,8 @@ paths:
         name: id
         required: true
         type: string
+      produces:
+      - application/json
       responses:
         "200":
           description: OK
@@ -784,8 +1326,20 @@ paths:
             - $ref: '#/definitions/http.APIResponse'
             - properties:
                 data:
-                  type: object
+                  $ref: '#/definitions/http.ListingResp'
               type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Приостановить объявление
@@ -799,6 +1353,8 @@ paths:
         name: id
         required: true
         type: string
+      produces:
+      - application/json
       responses:
         "200":
           description: OK
@@ -807,8 +1363,20 @@ paths:
             - $ref: '#/definitions/http.APIResponse'
             - properties:
                 data:
-                  type: object
+                  $ref: '#/definitions/http.ListingResp'
               type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Возобновить объявление
@@ -840,13 +1408,19 @@ paths:
             - $ref: '#/definitions/http.APIResponse'
             - properties:
                 data:
-                  type: object
+                  $ref: '#/definitions/http.GetReviewsResp'
               type: object
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
       summary: Отзывы об объявлении
       tags:
       - Rent/Reviews
   /mobile/rent/listings/{id}/slots:
     get:
+      description: Возвращает список часов (0–23), в которые можно начать аренду в
+        указанный день.
       parameters:
       - description: ID объявления
         in: path
@@ -854,6 +1428,7 @@ paths:
         required: true
         type: string
       - description: Дата (YYYY-MM-DD)
+        example: '"2026-06-15"'
         in: query
         name: date
         required: true
@@ -868,15 +1443,23 @@ paths:
             - $ref: '#/definitions/http.APIResponse'
             - properties:
                 data:
-                  type: object
+                  $ref: '#/definitions/http.AvailableSlotsResp'
               type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
       summary: Доступные часы на день
       tags:
       - Rent/Availability
   /mobile/rent/listings/my:
     get:
       parameters:
-      - description: Фильтр по статусу
+      - description: Фильтр по статусу (active | paused | closed)
         in: query
         name: status
         type: string
@@ -898,8 +1481,12 @@ paths:
             - $ref: '#/definitions/http.APIResponse'
             - properties:
                 data:
-                  type: object
+                  $ref: '#/definitions/http.SearchListingsResp'
               type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Мои объявления
@@ -908,7 +1495,7 @@ paths:
   /mobile/rent/users/{userID}/reviews:
     get:
       parameters:
-      - description: Keycloak ID пользователя
+      - description: ID пользователя (UUID)
         in: path
         name: userID
         required: true
@@ -931,8 +1518,12 @@ paths:
             - $ref: '#/definitions/http.APIResponse'
             - properties:
                 data:
-                  type: object
+                  $ref: '#/definitions/http.GetReviewsResp'
               type: object
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
       summary: Отзывы о пользователе
       tags:
       - Rent/Reviews
@@ -948,28 +1539,31 @@ paths:
         name: body
         required: true
         schema:
-          properties:
-            code:
-              type: string
-          type: object
+          $ref: '#/definitions/http.ExchangeCodeReq'
       produces:
       - application/json
       responses:
         "200":
           description: OK
           schema:
-            properties:
-              session_id:
-                type: string
-            type: object
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/http.ExchangeResp'
+              type: object
         "400":
-          description: Invalid request
+          description: Bad Request
           schema:
-            type: string
+            $ref: '#/definitions/http.ErrorResponse'
         "401":
           description: Unauthorized
           schema:
-            type: string
+            $ref: '#/definitions/http.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
       summary: SSO Token Exchange (Mobile)
       tags:
       - SSO
@@ -977,15 +1571,15 @@ paths:
     get:
       description: Перенаправляет пользователя на страницу входа Keycloak. Работает
         для web и mobile клиентов в зависимости от пути запроса.
+      produces:
+      - application/json
       responses:
         "307":
           description: Redirect to Keycloak
-          schema:
-            type: string
         "500":
-          description: Internal server error
+          description: Internal Server Error
           schema:
-            type: string
+            $ref: '#/definitions/http.ErrorResponse'
       summary: SSO Login
       tags:
       - SSO
@@ -993,19 +1587,21 @@ paths:
     post:
       description: 'Удаляет сессию. Web: читает session_id из cookie, сбрасывает cookie.
         Mobile: читает session_id из Bearer-токена.'
+      produces:
+      - application/json
       responses:
-        "204":
-          description: No content
+        "200":
+          description: OK
           schema:
-            type: string
+            $ref: '#/definitions/http.OKResponse'
         "400":
-          description: No active session
+          description: Bad Request
           schema:
-            type: string
+            $ref: '#/definitions/http.ErrorResponse'
         "500":
-          description: Internal server error
+          description: Internal Server Error
           schema:
-            type: string
+            $ref: '#/definitions/http.ErrorResponse'
       security:
       - BearerAuth: []
       summary: SSO Logout
@@ -1037,20 +1633,24 @@ paths:
         "404":
           description: Пользователь не найден
           schema:
-            $ref: '#/definitions/http.APIResponse'
+            $ref: '#/definitions/http.ErrorResponse'
       summary: Публичный профиль
       tags:
       - Users
   /mobile/users/me:
     delete:
       description: Мягкое удаление (soft delete). Сессия немедленно отзывается.
+      produces:
+      - application/json
       responses:
-        "204":
-          description: No Content
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/http.OKResponse'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/http.APIResponse'
+            $ref: '#/definitions/http.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Удалить аккаунт
@@ -1074,7 +1674,7 @@ paths:
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/http.APIResponse'
+            $ref: '#/definitions/http.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Свой профиль
@@ -1083,13 +1683,17 @@ paths:
   /mobile/users/me/avatar:
     delete:
       description: Сбрасывает аватар к дефолтному.
+      produces:
+      - application/json
       responses:
-        "204":
-          description: No Content
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/http.OKResponse'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/http.APIResponse'
+            $ref: '#/definitions/http.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Удалить аватар
@@ -1121,14 +1725,52 @@ paths:
         "400":
           description: Файл отсутствует или слишком большой
           schema:
-            $ref: '#/definitions/http.APIResponse'
+            $ref: '#/definitions/http.ErrorResponse'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/http.APIResponse'
+            $ref: '#/definitions/http.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Загрузить аватар
+      tags:
+      - Users
+  /mobile/users/me/language:
+    put:
+      consumes:
+      - application/json
+      description: Обновляет язык пользователя ("en" или "ru"). Значение не перезаписывается
+        при повторном входе.
+      parameters:
+      - description: Язык интерфейса
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/http.UpdateLanguageReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/http.UserProfileResp'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Сменить язык интерфейса
       tags:
       - Users
   /mobile/users/me/profile:
@@ -1159,11 +1801,11 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/http.APIResponse'
+            $ref: '#/definitions/http.ErrorResponse'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/http.APIResponse'
+            $ref: '#/definitions/http.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Обновление профиля
@@ -1197,15 +1839,15 @@ paths:
         "400":
           description: Невалидные данные
           schema:
-            $ref: '#/definitions/http.APIResponse'
+            $ref: '#/definitions/http.ErrorResponse'
         "401":
           description: Не авторизован
           schema:
-            $ref: '#/definitions/http.APIResponse'
+            $ref: '#/definitions/http.ErrorResponse'
         "409":
           description: Username уже занят
           schema:
-            $ref: '#/definitions/http.APIResponse'
+            $ref: '#/definitions/http.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Завершение профиля
@@ -1236,7 +1878,7 @@ paths:
         "400":
           description: Параметр q обязателен
           schema:
-            $ref: '#/definitions/http.APIResponse'
+            $ref: '#/definitions/http.ErrorResponse'
       summary: Проверить username
       tags:
       - Users
@@ -1261,12 +1903,20 @@ paths:
             - $ref: '#/definitions/http.APIResponse'
             - properties:
                 data:
-                  type: object
+                  $ref: '#/definitions/http.BookingResp'
               type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
         "409":
           description: Слот занят
           schema:
-            $ref: '#/definitions/http.APIResponse'
+            $ref: '#/definitions/http.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Создать бронирование
@@ -1280,6 +1930,8 @@ paths:
         name: id
         required: true
         type: string
+      produces:
+      - application/json
       responses:
         "200":
           description: OK
@@ -1288,8 +1940,16 @@ paths:
             - $ref: '#/definitions/http.APIResponse'
             - properties:
                 data:
-                  type: object
+                  $ref: '#/definitions/http.BookingResp'
               type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Получить бронирование
@@ -1303,6 +1963,8 @@ paths:
         name: id
         required: true
         type: string
+      produces:
+      - application/json
       responses:
         "200":
           description: OK
@@ -1311,8 +1973,20 @@ paths:
             - $ref: '#/definitions/http.APIResponse'
             - properties:
                 data:
-                  type: object
+                  $ref: '#/definitions/http.BookingResp'
               type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Одобрить бронирование
@@ -1320,12 +1994,21 @@ paths:
       - Rent/Bookings
   /web/rent/bookings/{id}/cancel:
     post:
+      consumes:
+      - application/json
       parameters:
       - description: ID бронирования
         in: path
         name: id
         required: true
         type: string
+      - description: Причина отмены (необязательно)
+        in: body
+        name: body
+        schema:
+          $ref: '#/definitions/http.CancelBookingReq'
+      produces:
+      - application/json
       responses:
         "200":
           description: OK
@@ -1334,8 +2017,16 @@ paths:
             - $ref: '#/definitions/http.APIResponse'
             - properties:
                 data:
-                  type: object
+                  $ref: '#/definitions/http.BookingResp'
               type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Отменить бронирование
@@ -1357,6 +2048,8 @@ paths:
         required: true
         schema:
           $ref: '#/definitions/http.ExtendBookingReq'
+      produces:
+      - application/json
       responses:
         "200":
           description: OK
@@ -1365,8 +2058,28 @@ paths:
             - $ref: '#/definitions/http.APIResponse'
             - properties:
                 data:
-                  type: object
+                  $ref: '#/definitions/http.BookingResp'
               type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "409":
+          description: Новый слот уже занят
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Продлить бронирование
@@ -1374,12 +2087,21 @@ paths:
       - Rent/Bookings
   /web/rent/bookings/{id}/reject:
     post:
+      consumes:
+      - application/json
       parameters:
       - description: ID бронирования
         in: path
         name: id
         required: true
         type: string
+      - description: Причина отклонения (необязательно)
+        in: body
+        name: body
+        schema:
+          $ref: '#/definitions/http.RejectBookingReq'
+      produces:
+      - application/json
       responses:
         "200":
           description: OK
@@ -1388,8 +2110,20 @@ paths:
             - $ref: '#/definitions/http.APIResponse'
             - properties:
                 data:
-                  type: object
+                  $ref: '#/definitions/http.BookingResp'
               type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Отклонить бронирование
@@ -1421,8 +2155,24 @@ paths:
             - $ref: '#/definitions/http.APIResponse'
             - properties:
                 data:
-                  type: object
+                  $ref: '#/definitions/http.ReviewResp'
               type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "409":
+          description: Отзыв уже оставлен
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Оставить отзыв
@@ -1431,7 +2181,8 @@ paths:
   /web/rent/bookings/my:
     get:
       parameters:
-      - description: Фильтр по статусу
+      - description: Фильтр по статусу (pending | approved | active | completed |
+          rejected | cancelled)
         in: query
         name: status
         type: string
@@ -1443,6 +2194,8 @@ paths:
         in: query
         name: page_size
         type: integer
+      produces:
+      - application/json
       responses:
         "200":
           description: OK
@@ -1451,8 +2204,12 @@ paths:
             - $ref: '#/definitions/http.APIResponse'
             - properties:
                 data:
-                  type: object
+                  $ref: '#/definitions/http.GetBookingsResp'
               type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Мои бронирования
@@ -1475,8 +2232,12 @@ paths:
             - $ref: '#/definitions/http.APIResponse'
             - properties:
                 data:
-                  type: object
+                  $ref: '#/definitions/http.GetCategoriesResp'
               type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
       summary: Список категорий
       tags:
       - Rent/Categories
@@ -1511,6 +2272,10 @@ paths:
         in: query
         name: max_price
         type: number
+      - description: UUID владельца (фильтр по пользователю)
+        in: query
+        name: owner_id
+        type: string
       - description: Страница (по умолчанию 1)
         in: query
         name: page
@@ -1529,8 +2294,12 @@ paths:
             - $ref: '#/definitions/http.APIResponse'
             - properties:
                 data:
-                  type: object
+                  $ref: '#/definitions/http.SearchListingsResp'
               type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
       summary: Поиск объявлений
       tags:
       - Rent/Listings
@@ -1554,16 +2323,16 @@ paths:
             - $ref: '#/definitions/http.APIResponse'
             - properties:
                 data:
-                  type: object
+                  $ref: '#/definitions/http.ListingResp'
               type: object
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/http.APIResponse'
+            $ref: '#/definitions/http.ErrorResponse'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/http.APIResponse'
+            $ref: '#/definitions/http.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Создать объявление
@@ -1577,9 +2346,25 @@ paths:
         name: id
         required: true
         type: string
+      produces:
+      - application/json
       responses:
-        "204":
-          description: No Content
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/http.OKResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Удалить объявление
@@ -1602,12 +2387,12 @@ paths:
             - $ref: '#/definitions/http.APIResponse'
             - properties:
                 data:
-                  type: object
+                  $ref: '#/definitions/http.ListingResp'
               type: object
         "404":
           description: Not Found
           schema:
-            $ref: '#/definitions/http.APIResponse'
+            $ref: '#/definitions/http.ErrorResponse'
       summary: Получить объявление
       tags:
       - Rent/Listings
@@ -1636,8 +2421,24 @@ paths:
             - $ref: '#/definitions/http.APIResponse'
             - properties:
                 data:
-                  type: object
+                  $ref: '#/definitions/http.ListingResp'
               type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Обновить объявление
@@ -1647,6 +2448,11 @@ paths:
     put:
       consumes:
       - application/json
+      description: |-
+        Полностью заменяет расписание объявления.
+        Ключи weekday_hours: 1=пн, 2=вт, ..., 7=вс. Значения — список часов начала аренды (0–23).
+        Пример тела запроса:
+        {"periods":[{"valid_from":"2026-04-10","valid_until":"2026-12-31","weekday_hours":{"1":[9,10,11,14,15],"6":[10,11],"7":[10,11]}}]}
       parameters:
       - description: ID объявления
         in: path
@@ -1659,9 +2465,25 @@ paths:
         required: true
         schema:
           $ref: '#/definitions/http.SetAvailabilityReq'
+      produces:
+      - application/json
       responses:
-        "204":
-          description: No Content
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/http.OKResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Установить расписание доступности
@@ -1687,6 +2509,8 @@ paths:
         in: query
         name: page_size
         type: integer
+      produces:
+      - application/json
       responses:
         "200":
           description: OK
@@ -1695,8 +2519,16 @@ paths:
             - $ref: '#/definitions/http.APIResponse'
             - properties:
                 data:
-                  type: object
+                  $ref: '#/definitions/http.GetBookingsResp'
               type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Бронирования по объявлению
@@ -1727,8 +2559,20 @@ paths:
             - $ref: '#/definitions/http.APIResponse'
             - properties:
                 data:
-                  type: object
+                  $ref: '#/definitions/http.UploadMediaResp'
               type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Загрузить медиафайл
@@ -1747,9 +2591,25 @@ paths:
         name: mediaID
         required: true
         type: string
+      produces:
+      - application/json
       responses:
-        "204":
-          description: No Content
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/http.OKResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Удалить медиафайл
@@ -1763,6 +2623,8 @@ paths:
         name: id
         required: true
         type: string
+      produces:
+      - application/json
       responses:
         "200":
           description: OK
@@ -1771,8 +2633,20 @@ paths:
             - $ref: '#/definitions/http.APIResponse'
             - properties:
                 data:
-                  type: object
+                  $ref: '#/definitions/http.ListingResp'
               type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Приостановить объявление
@@ -1786,6 +2660,8 @@ paths:
         name: id
         required: true
         type: string
+      produces:
+      - application/json
       responses:
         "200":
           description: OK
@@ -1794,8 +2670,20 @@ paths:
             - $ref: '#/definitions/http.APIResponse'
             - properties:
                 data:
-                  type: object
+                  $ref: '#/definitions/http.ListingResp'
               type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Возобновить объявление
@@ -1827,13 +2715,19 @@ paths:
             - $ref: '#/definitions/http.APIResponse'
             - properties:
                 data:
-                  type: object
+                  $ref: '#/definitions/http.GetReviewsResp'
               type: object
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
       summary: Отзывы об объявлении
       tags:
       - Rent/Reviews
   /web/rent/listings/{id}/slots:
     get:
+      description: Возвращает список часов (0–23), в которые можно начать аренду в
+        указанный день.
       parameters:
       - description: ID объявления
         in: path
@@ -1841,6 +2735,7 @@ paths:
         required: true
         type: string
       - description: Дата (YYYY-MM-DD)
+        example: '"2026-06-15"'
         in: query
         name: date
         required: true
@@ -1855,15 +2750,23 @@ paths:
             - $ref: '#/definitions/http.APIResponse'
             - properties:
                 data:
-                  type: object
+                  $ref: '#/definitions/http.AvailableSlotsResp'
               type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
       summary: Доступные часы на день
       tags:
       - Rent/Availability
   /web/rent/listings/my:
     get:
       parameters:
-      - description: Фильтр по статусу
+      - description: Фильтр по статусу (active | paused | closed)
         in: query
         name: status
         type: string
@@ -1885,8 +2788,12 @@ paths:
             - $ref: '#/definitions/http.APIResponse'
             - properties:
                 data:
-                  type: object
+                  $ref: '#/definitions/http.SearchListingsResp'
               type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Мои объявления
@@ -1895,7 +2802,7 @@ paths:
   /web/rent/users/{userID}/reviews:
     get:
       parameters:
-      - description: Keycloak ID пользователя
+      - description: ID пользователя (UUID)
         in: path
         name: userID
         required: true
@@ -1918,8 +2825,12 @@ paths:
             - $ref: '#/definitions/http.APIResponse'
             - properties:
                 data:
-                  type: object
+                  $ref: '#/definitions/http.GetReviewsResp'
               type: object
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
       summary: Отзывы о пользователе
       tags:
       - Rent/Reviews
@@ -1938,19 +2849,19 @@ paths:
         name: state
         required: true
         type: string
+      produces:
+      - application/json
       responses:
         "302":
           description: Redirect to /
-          schema:
-            type: string
         "400":
-          description: Invalid state or missing code
+          description: Bad Request
           schema:
-            type: string
+            $ref: '#/definitions/http.ErrorResponse'
         "401":
           description: Unauthorized
           schema:
-            type: string
+            $ref: '#/definitions/http.ErrorResponse'
       summary: SSO Callback (Web)
       tags:
       - SSO
@@ -1958,15 +2869,15 @@ paths:
     get:
       description: Перенаправляет пользователя на страницу входа Keycloak. Работает
         для web и mobile клиентов в зависимости от пути запроса.
+      produces:
+      - application/json
       responses:
         "307":
           description: Redirect to Keycloak
-          schema:
-            type: string
         "500":
-          description: Internal server error
+          description: Internal Server Error
           schema:
-            type: string
+            $ref: '#/definitions/http.ErrorResponse'
       summary: SSO Login
       tags:
       - SSO
@@ -1974,19 +2885,21 @@ paths:
     post:
       description: 'Удаляет сессию. Web: читает session_id из cookie, сбрасывает cookie.
         Mobile: читает session_id из Bearer-токена.'
+      produces:
+      - application/json
       responses:
-        "204":
-          description: No content
+        "200":
+          description: OK
           schema:
-            type: string
+            $ref: '#/definitions/http.OKResponse'
         "400":
-          description: No active session
+          description: Bad Request
           schema:
-            type: string
+            $ref: '#/definitions/http.ErrorResponse'
         "500":
-          description: Internal server error
+          description: Internal Server Error
           schema:
-            type: string
+            $ref: '#/definitions/http.ErrorResponse'
       security:
       - BearerAuth: []
       summary: SSO Logout
@@ -2018,20 +2931,24 @@ paths:
         "404":
           description: Пользователь не найден
           schema:
-            $ref: '#/definitions/http.APIResponse'
+            $ref: '#/definitions/http.ErrorResponse'
       summary: Публичный профиль
       tags:
       - Users
   /web/users/me:
     delete:
       description: Мягкое удаление (soft delete). Сессия немедленно отзывается.
+      produces:
+      - application/json
       responses:
-        "204":
-          description: No Content
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/http.OKResponse'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/http.APIResponse'
+            $ref: '#/definitions/http.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Удалить аккаунт
@@ -2055,7 +2972,7 @@ paths:
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/http.APIResponse'
+            $ref: '#/definitions/http.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Свой профиль
@@ -2064,13 +2981,17 @@ paths:
   /web/users/me/avatar:
     delete:
       description: Сбрасывает аватар к дефолтному.
+      produces:
+      - application/json
       responses:
-        "204":
-          description: No Content
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/http.OKResponse'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/http.APIResponse'
+            $ref: '#/definitions/http.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Удалить аватар
@@ -2102,14 +3023,52 @@ paths:
         "400":
           description: Файл отсутствует или слишком большой
           schema:
-            $ref: '#/definitions/http.APIResponse'
+            $ref: '#/definitions/http.ErrorResponse'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/http.APIResponse'
+            $ref: '#/definitions/http.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Загрузить аватар
+      tags:
+      - Users
+  /web/users/me/language:
+    put:
+      consumes:
+      - application/json
+      description: Обновляет язык пользователя ("en" или "ru"). Значение не перезаписывается
+        при повторном входе.
+      parameters:
+      - description: Язык интерфейса
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/http.UpdateLanguageReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/http.UserProfileResp'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Сменить язык интерфейса
       tags:
       - Users
   /web/users/me/profile:
@@ -2140,11 +3099,11 @@ paths:
         "400":
           description: Bad Request
           schema:
-            $ref: '#/definitions/http.APIResponse'
+            $ref: '#/definitions/http.ErrorResponse'
         "401":
           description: Unauthorized
           schema:
-            $ref: '#/definitions/http.APIResponse'
+            $ref: '#/definitions/http.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Обновление профиля
@@ -2178,15 +3137,15 @@ paths:
         "400":
           description: Невалидные данные
           schema:
-            $ref: '#/definitions/http.APIResponse'
+            $ref: '#/definitions/http.ErrorResponse'
         "401":
           description: Не авторизован
           schema:
-            $ref: '#/definitions/http.APIResponse'
+            $ref: '#/definitions/http.ErrorResponse'
         "409":
           description: Username уже занят
           schema:
-            $ref: '#/definitions/http.APIResponse'
+            $ref: '#/definitions/http.ErrorResponse'
       security:
       - BearerAuth: []
       summary: Завершение профиля
@@ -2217,7 +3176,7 @@ paths:
         "400":
           description: Параметр q обязателен
           schema:
-            $ref: '#/definitions/http.APIResponse'
+            $ref: '#/definitions/http.ErrorResponse'
       summary: Проверить username
       tags:
       - Users

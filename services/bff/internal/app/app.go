@@ -53,7 +53,7 @@ func New(ctx context.Context, log *slog.Logger, cfg *config.Config) *App {
 	ssoMiddleware := transport.NewSSOMiddleware(log, ssoService)
 	ssoHandler := transport.NewSSOHandler(log, ssoService, kcClient)
 
-	userHandler := transport.NewUserHandler(log, userClient, ssoService)
+	userHandler := transport.NewUserHandler(log, userClient, ssoService, rentClient)
 	rentHandler := transport.NewRentHandler(log, rentClient)
 
 	appRouter := transport.NewRouter(log, cfg.HTTP.AllowedOrigins, ssoHandler, ssoMiddleware, userHandler, rentHandler)

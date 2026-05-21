@@ -30,6 +30,17 @@ type SSOHandler struct {
 	kc  KeycloakProvider
 }
 
+// ExchangeCodeReq — тело запроса /mobile/sso/exchange.
+type ExchangeCodeReq struct {
+	Code string `json:"code" example:"abc123"`
+}
+
+// ExchangeResp — ответ /mobile/sso/exchange.
+type ExchangeResp struct {
+	SessionID       string `json:"session_id"       example:"550e8400-e29b-41d4-a716-446655440000"`
+	ProfileComplete bool   `json:"profile_complete" example:"false"`
+}
+
 func NewSSOHandler(log *slog.Logger, svc *service.SSOService, kc *client.KeycloakClient) *SSOHandler {
 	return &SSOHandler{log: log, svc: svc, kc: kc}
 }
@@ -38,8 +49,9 @@ func NewSSOHandler(log *slog.Logger, svc *service.SSOService, kc *client.Keycloa
 // @Summary      SSO Login
 // @Description  Перенаправляет пользователя на страницу входа Keycloak. Работает для web и mobile клиентов в зависимости от пути запроса.
 // @Tags         SSO
-// @Success      307  {string}  string  "Redirect to Keycloak"
-// @Failure      500  {string}  string  "Internal server error"
+// @Produce      json
+// @Success      307  "Redirect to Keycloak"
+// @Failure      500  {object}   ErrorResponse
 // @Router       /web/sso/login [get]
 // @Router       /mobile/sso/login [get]
 func (h *SSOHandler) Login(w http.ResponseWriter, r *http.Request) {
@@ -52,14 +64,14 @@ func (h *SSOHandler) Login(w http.ResponseWriter, r *http.Request) {
 	state, err := h.svc.GenerateState(ctx)
 	if err != nil {
 		log.Error("failed to generate oauth state", "error", err, "client", clientType)
-		http.Error(w, "internal error", http.StatusInternalServerError)
+		writeError(w, http.StatusInternalServerError, "internal error")
 		return
 	}
 
 	url, err := h.kc.GetAuthURL(state, clientType)
 	if err != nil {
 		log.Error("failed to build auth url", "error", err, "client", clientType)
-		http.Error(w, "internal error", http.StatusInternalServerError)
+		writeError(w, http.StatusInternalServerError, "internal error")
 		return
 	}
 
@@ -70,11 +82,12 @@ func (h *SSOHandler) Login(w http.ResponseWriter, r *http.Request) {
 // @Summary      SSO Callback (Web)
 // @Description  Принимает код авторизации от Keycloak, создаёт сессию и устанавливает cookie session_id. Только для web-клиента.
 // @Tags         SSO
+// @Produce      json
 // @Param        code   query  string  true  "Authorization code from Keycloak"
 // @Param        state  query  string  true  "CSRF state token"
-// @Success      302    {string}  string  "Redirect to /"
-// @Failure      400    {string}  string  "Invalid state or missing code"
-// @Failure      401    {string}  string  "Unauthorized"
+// @Success      302    "Redirect to /"
+// @Failure      400    {object}   ErrorResponse
+// @Failure      401    {object}   ErrorResponse
 // @Router       /web/sso/callback [get]
 func (h *SSOHandler) Callback(w http.ResponseWriter, r *http.Request) {
 	log := h.log.With("request_id", RequestIDFromContext(r.Context()))
@@ -82,7 +95,7 @@ func (h *SSOHandler) Callback(w http.ResponseWriter, r *http.Request) {
 	state := r.URL.Query().Get("state")
 	if state == "" {
 		log.Warn("callback missing state parameter")
-		http.Error(w, "invalid request", http.StatusBadRequest)
+		writeError(w, http.StatusBadRequest, "invalid request")
 		return
 	}
 
@@ -91,7 +104,7 @@ func (h *SSOHandler) Callback(w http.ResponseWriter, r *http.Request) {
 
 	if err := h.svc.VerifyAndDeleteState(ctx, state); err != nil {
 		log.Warn("invalid or expired oauth state", "error", err)
-		http.Error(w, "invalid state", http.StatusBadRequest)
+		writeError(w, http.StatusBadRequest, "invalid state")
 		return
 	}
 
@@ -99,7 +112,7 @@ func (h *SSOHandler) Callback(w http.ResponseWriter, r *http.Request) {
 	result, err := h.svc.Authorize(ctx, code, "web")
 	if err != nil {
 		log.Error("auth failed", "error", err)
-		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		writeError(w, http.StatusUnauthorized, "unauthorized")
 		return
 	}
 
@@ -126,20 +139,19 @@ func (h *SSOHandler) Callback(w http.ResponseWriter, r *http.Request) {
 // @Tags         SSO
 // @Accept       json
 // @Produce      json
-// @Param        body  body  object{code=string}  true  "Authorization code"
-// @Success      200   {object}  object{session_id=string}
-// @Failure      400   {string}  string  "Invalid request"
-// @Failure      401   {string}  string  "Unauthorized"
+// @Param        body  body      ExchangeCodeReq  true  "Authorization code"
+// @Success      200   {object}  APIResponse{data=ExchangeResp}
+// @Failure      400   {object}  ErrorResponse
+// @Failure      401   {object}  ErrorResponse
+// @Failure      500   {object}  ErrorResponse
 // @Router       /mobile/sso/exchange [post]
 func (h *SSOHandler) Exchange(w http.ResponseWriter, r *http.Request) {
 	log := h.log.With("request_id", RequestIDFromContext(r.Context()))
 
-	var req struct {
-		Code string `json:"code"`
-	}
+	var req ExchangeCodeReq
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		log.Warn("failed to decode exchange request", "error", err)
-		http.Error(w, "invalid request", http.StatusBadRequest)
+		writeError(w, http.StatusBadRequest, "invalid request")
 		return
 	}
 
@@ -149,35 +161,25 @@ func (h *SSOHandler) Exchange(w http.ResponseWriter, r *http.Request) {
 	result, err := h.svc.Authorize(ctx, req.Code, "mobile")
 	if err != nil {
 		log.Error("auth failed", "error", err, "client", "mobile")
-		http.Error(w, "unauthorized", http.StatusUnauthorized)
+		writeError(w, http.StatusUnauthorized, "unauthorized")
 		return
 	}
 
-	data, err := json.Marshal(map[string]any{
-		"session_id":       result.SessionID,
-		"profile_complete": result.ProfileComplete,
+	writeSuccess(w, http.StatusOK, ExchangeResp{
+		SessionID:       result.SessionID,
+		ProfileComplete: result.ProfileComplete,
 	})
-	if err != nil {
-		log.Error("failed to marshal response", "error", err)
-		http.Error(w, "internal error", http.StatusInternalServerError)
-		return
-	}
-
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusOK)
-	if _, err = w.Write(data); err != nil {
-		log.Error("failed to write response", "error", err)
-	}
 }
 
 // Logout godoc
 // @Summary      SSO Logout
 // @Description  Удаляет сессию. Web: читает session_id из cookie, сбрасывает cookie. Mobile: читает session_id из Bearer-токена.
 // @Tags         SSO
+// @Produce      json
 // @Security     BearerAuth
-// @Success      204  {string}  string  "No content"
-// @Failure      400  {string}  string  "No active session"
-// @Failure      500  {string}  string  "Internal server error"
+// @Success      200  {object}  OKResponse
+// @Failure      400  {object}  ErrorResponse
+// @Failure      500  {object}  ErrorResponse
 // @Router       /web/sso/logout [post]
 // @Router       /mobile/sso/logout [post]
 func (h *SSOHandler) Logout(w http.ResponseWriter, r *http.Request) {
@@ -189,7 +191,7 @@ func (h *SSOHandler) Logout(w http.ResponseWriter, r *http.Request) {
 		cookie, err := r.Cookie("session_id")
 		if err != nil {
 			log.Warn("logout failed: no session cookie found", "error", err)
-			http.Error(w, "no active session", http.StatusBadRequest)
+			writeError(w, http.StatusBadRequest, "no active session")
 			return
 		}
 		sessionID = cookie.Value
@@ -200,7 +202,7 @@ func (h *SSOHandler) Logout(w http.ResponseWriter, r *http.Request) {
 
 	if sessionID == "" {
 		log.Warn("logout failed: empty session id", "client", clientType)
-		http.Error(w, "empty session id", http.StatusBadRequest)
+		writeError(w, http.StatusBadRequest, "empty session id")
 		return
 	}
 
@@ -209,7 +211,7 @@ func (h *SSOHandler) Logout(w http.ResponseWriter, r *http.Request) {
 
 	if err := h.svc.Logout(ctx, sessionID); err != nil {
 		log.Error("failed to delete session from redis", "error", err, "session_id", sessionID)
-		http.Error(w, "failed to logout", http.StatusInternalServerError)
+		writeError(w, http.StatusInternalServerError, "failed to logout")
 		return
 	}
 
@@ -226,7 +228,7 @@ func (h *SSOHandler) Logout(w http.ResponseWriter, r *http.Request) {
 	}
 
 	log.Info("user logged out successfully", "session_id", sessionID, "client", clientType)
-	w.WriteHeader(http.StatusNoContent)
+	writeSuccess(w, http.StatusOK, nil)
 }
 
 func (h *SSOHandler) detectClient(path string) string {

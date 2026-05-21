@@ -10,6 +10,7 @@ CREATE TABLE users (
     gender          TEXT        CHECK (gender IN ('male', 'female', 'other')),
     birth_date      DATE,
     phone           TEXT,
+    language        TEXT NOT NULL DEFAULT 'ru' CHECK (language IN ('en', 'ru')),
     avatar_url      TEXT,
     -- profile_complete вычисляется в сервисном слое:
     --   username IS NOT NULL AND first_name IS NOT NULL AND last_name IS NOT NULL AND birth_date IS NOT NULL

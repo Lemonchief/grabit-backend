@@ -17,6 +17,7 @@ type contextKey string
 const (
 	ContextKeyKeycloakID contextKey = "keycloak_id"
 	ContextKeyEmail      contextKey = "email"
+	ContextKeyLocale     contextKey = "locale"
 )
 
 // publicMethods — методы, не требующие авторизации.
@@ -64,9 +65,11 @@ func AuthInterceptor(jwks keyfunc.Keyfunc) grpc.UnaryServerInterceptor {
 		}
 
 		email, _ := claims["email"].(string)
+		locale, _ := claims["locale"].(string)
 
 		ctx = context.WithValue(ctx, ContextKeyKeycloakID, keycloakID)
 		ctx = context.WithValue(ctx, ContextKeyEmail, email)
+		ctx = context.WithValue(ctx, ContextKeyLocale, locale)
 
 		return handler(ctx, req)
 	}
@@ -82,4 +85,17 @@ func keycloakIDFromCtx(ctx context.Context) (string, bool) {
 func emailFromCtx(ctx context.Context) string {
 	v, _ := ctx.Value(ContextKeyEmail).(string)
 	return v
+}
+
+// localeFromCtx извлекает нормализованный язык из контекста ("en" или "ru").
+func localeFromCtx(ctx context.Context) string {
+	v, _ := ctx.Value(ContextKeyLocale).(string)
+	return normalizeLocale(v)
+}
+
+func normalizeLocale(raw string) string {
+	if len(raw) >= 2 && (raw[:2] == "en" || raw[:2] == "EN") {
+		return "en"
+	}
+	return "ru"
 }
