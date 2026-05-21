@@ -21,6 +21,7 @@ type User struct {
 	Gender              *string
 	BirthDate           *time.Time
 	Phone               *string
+	Language            string
 	AvatarURL           *string
 	AvgRatingAsOwner    float64
 	ReviewCountAsOwner  int32
@@ -69,22 +70,22 @@ func NewUserRepository(db *pgxpool.Pool) *UserRepository {
 // Upsert создаёт или обновляет пользователя по keycloak_id.
 // Email обновляется всегда — Keycloak является источником истины.
 // Возвращает ErrDeleted если аккаунт мягко удалён.
-func (r *UserRepository) Upsert(ctx context.Context, keycloakID uuid.UUID, email string) (*User, error) {
+func (r *UserRepository) Upsert(ctx context.Context, keycloakID uuid.UUID, email, language string) (*User, error) {
 	const op = "postgres.UserRepository.Upsert"
 
 	query := `
-		INSERT INTO users (keycloak_id, email)
-		VALUES ($1, $2)
+		INSERT INTO users (keycloak_id, email, language)
+		VALUES ($1, $2, $3)
 		ON CONFLICT (keycloak_id) DO UPDATE
 			SET email = EXCLUDED.email, updated_at = NOW()
 		RETURNING id, keycloak_id, email, username, first_name, last_name,
-		          gender, birth_date, phone, avatar_url,
+		          gender, birth_date, phone, language, avatar_url,
 		          avg_rating_as_owner, review_count_as_owner,
 		          avg_rating_as_renter, review_count_as_renter,
 		          created_at, updated_at, deleted_at
 	`
 
-	u, err := r.scanUser(ctx, op, r.db.QueryRow(ctx, query, keycloakID, email))
+	u, err := r.scanUser(ctx, op, r.db.QueryRow(ctx, query, keycloakID, email, language))
 	if err != nil {
 		return nil, err
 	}
@@ -100,7 +101,7 @@ func (r *UserRepository) GetByKeycloakID(ctx context.Context, keycloakID uuid.UU
 
 	query := `
 		SELECT id, keycloak_id, email, username, first_name, last_name,
-		       gender, birth_date, phone, avatar_url,
+		       gender, birth_date, phone, language, avatar_url,
 		       avg_rating_as_owner, review_count_as_owner,
 		       avg_rating_as_renter, review_count_as_renter,
 		       created_at, updated_at, deleted_at
@@ -117,7 +118,7 @@ func (r *UserRepository) GetByUsername(ctx context.Context, username string) (*U
 
 	query := `
 		SELECT id, keycloak_id, email, username, first_name, last_name,
-		       gender, birth_date, phone, avatar_url,
+		       gender, birth_date, phone, language, avatar_url,
 		       avg_rating_as_owner, review_count_as_owner,
 		       avg_rating_as_renter, review_count_as_renter,
 		       created_at, updated_at, deleted_at
@@ -158,7 +159,7 @@ func (r *UserRepository) CompleteProfile(ctx context.Context, keycloakID uuid.UU
 		    updated_at = NOW()
 		WHERE keycloak_id = $7 AND deleted_at IS NULL
 		RETURNING id, keycloak_id, email, username, first_name, last_name,
-		          gender, birth_date, phone, avatar_url,
+		          gender, birth_date, phone, language, avatar_url,
 		          avg_rating_as_owner, review_count_as_owner,
 		          avg_rating_as_renter, review_count_as_renter,
 		          created_at, updated_at, deleted_at
@@ -184,7 +185,7 @@ func (r *UserRepository) UpdateProfile(ctx context.Context, keycloakID uuid.UUID
 		    updated_at = NOW()
 		WHERE keycloak_id = $6 AND deleted_at IS NULL
 		RETURNING id, keycloak_id, email, username, first_name, last_name,
-		          gender, birth_date, phone, avatar_url,
+		          gender, birth_date, phone, language, avatar_url,
 		          avg_rating_as_owner, review_count_as_owner,
 		          avg_rating_as_renter, review_count_as_renter,
 		          created_at, updated_at, deleted_at
@@ -203,7 +204,7 @@ func (r *UserRepository) UpdateAvatarURL(ctx context.Context, keycloakID uuid.UU
 		UPDATE users SET avatar_url = $1, updated_at = NOW()
 		WHERE keycloak_id = $2 AND deleted_at IS NULL
 		RETURNING id, keycloak_id, email, username, first_name, last_name,
-		          gender, birth_date, phone, avatar_url,
+		          gender, birth_date, phone, language, avatar_url,
 		          avg_rating_as_owner, review_count_as_owner,
 		          avg_rating_as_renter, review_count_as_renter,
 		          created_at, updated_at, deleted_at
@@ -282,6 +283,23 @@ func (r *UserRepository) DeleteIncompleteOlderThan(ctx context.Context, days int
 	return tag.RowsAffected(), nil
 }
 
+// UpdateLanguage обновляет язык интерфейса пользователя.
+func (r *UserRepository) UpdateLanguage(ctx context.Context, keycloakID uuid.UUID, language string) (*User, error) {
+	const op = "postgres.UserRepository.UpdateLanguage"
+
+	query := `
+		UPDATE users SET language = $1, updated_at = NOW()
+		WHERE keycloak_id = $2 AND deleted_at IS NULL
+		RETURNING id, keycloak_id, email, username, first_name, last_name,
+		          gender, birth_date, phone, language, avatar_url,
+		          avg_rating_as_owner, review_count_as_owner,
+		          avg_rating_as_renter, review_count_as_renter,
+		          created_at, updated_at, deleted_at
+	`
+
+	return r.scanUser(ctx, op, r.db.QueryRow(ctx, query, language, keycloakID))
+}
+
 // ─── helpers ─────────────────────────────────────────────────────────────────
 
 func (r *UserRepository) scanUser(ctx context.Context, op string, row pgx.Row) (*User, error) {
@@ -289,7 +307,7 @@ func (r *UserRepository) scanUser(ctx context.Context, op string, row pgx.Row) (
 	err := row.Scan(
 		&u.ID, &u.KeycloakID, &u.Email,
 		&u.Username, &u.FirstName, &u.LastName,
-		&u.Gender, &u.BirthDate, &u.Phone, &u.AvatarURL,
+		&u.Gender, &u.BirthDate, &u.Phone, &u.Language, &u.AvatarURL,
 		&u.AvgRatingAsOwner, &u.ReviewCountAsOwner,
 		&u.AvgRatingAsRenter, &u.ReviewCountAsRenter,
 		&u.CreatedAt, &u.UpdatedAt, &u.DeletedAt,

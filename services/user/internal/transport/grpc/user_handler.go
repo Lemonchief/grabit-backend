@@ -17,7 +17,8 @@ import (
 
 // UserServiceServer — интерфейс бизнес-логики, который реализует service.UserService.
 type UserServiceServer interface {
-	CreateUser(ctx context.Context, keycloakID uuid.UUID, email string) (userID string, profileComplete bool, err error)
+	CreateUser(ctx context.Context, keycloakID uuid.UUID, email, language string) (userID string, profileComplete bool, err error)
+	UpdateLanguage(ctx context.Context, keycloakID uuid.UUID, language string) (*postgres.User, error)
 	CompleteProfile(ctx context.Context, keycloakID uuid.UUID, p postgres.CompleteProfileParams) (*postgres.User, error)
 	UpdateProfile(ctx context.Context, keycloakID uuid.UUID, p postgres.UpdateProfileParams) (*postgres.User, error)
 	GetMe(ctx context.Context, keycloakID uuid.UUID) (*postgres.User, error)
@@ -44,7 +45,7 @@ func (h *UserHandler) CreateUser(ctx context.Context, _ *emptypb.Empty) (*pb.Cre
 		return nil, err
 	}
 
-	userID, profileComplete, err := h.svc.CreateUser(ctx, keycloakID, email)
+	userID, profileComplete, err := h.svc.CreateUser(ctx, keycloakID, email, localeFromCtx(ctx))
 	if err != nil {
 		if errors.Is(err, postgres.ErrDeleted) {
 			return nil, status.Error(codes.PermissionDenied, "account is deleted")
@@ -207,6 +208,28 @@ func (h *UserHandler) DeleteUser(ctx context.Context, _ *emptypb.Empty) (*emptyp
 	return &emptypb.Empty{}, nil
 }
 
+func (h *UserHandler) UpdateLanguage(ctx context.Context, req *pb.UpdateLanguageRequest) (*pb.UserResponse, error) {
+	keycloakID, _, err := h.authFromCtx(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	if req.Language != "en" && req.Language != "ru" {
+		return nil, status.Errorf(codes.InvalidArgument, "language must be 'en' or 'ru'")
+	}
+
+	user, err := h.svc.UpdateLanguage(ctx, keycloakID, req.Language)
+	if err != nil {
+		if errors.Is(err, postgres.ErrNotFound) {
+			return nil, status.Error(codes.NotFound, "user not found")
+		}
+		h.log.Error("UpdateLanguage failed", "error", err)
+		return nil, status.Error(codes.Internal, "internal error")
+	}
+
+	return toUserResponse(user), nil
+}
+
 func (h *UserHandler) CheckUsername(ctx context.Context, req *pb.CheckUsernameRequest) (*pb.CheckUsernameResponse, error) {
 	available, err := h.svc.CheckUsername(ctx, req.Username)
 	if err != nil {
@@ -259,6 +282,7 @@ func toUserResponse(u *postgres.User) *pb.UserResponse {
 	}
 	resp.Phone = u.Phone
 	resp.AvatarUrl = u.AvatarURL
+	resp.Language = u.Language
 	return resp
 }
 

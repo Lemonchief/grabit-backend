@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	rentpb "github.com/GrabIt-org/grabit-backend/gen/rent"
 	pb "github.com/GrabIt-org/grabit-backend/gen/user"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -20,12 +21,18 @@ import (
 type UserServiceClient interface {
 	CompleteProfile(ctx context.Context, accessToken string, req *pb.CompleteProfileRequest) (*pb.UserResponse, error)
 	UpdateProfile(ctx context.Context, accessToken string, req *pb.UpdateProfileRequest) (*pb.UserResponse, error)
+	UpdateLanguage(ctx context.Context, accessToken, language string) (*pb.UserResponse, error)
 	GetMe(ctx context.Context, accessToken string) (*pb.UserResponse, error)
 	UploadAvatar(ctx context.Context, accessToken, contentType string, data []byte) (string, error)
 	RemoveAvatar(ctx context.Context, accessToken string) error
 	DeleteUser(ctx context.Context, accessToken string) error
 	GetUserProfile(ctx context.Context, username string) (*pb.PublicUserResponse, error)
 	CheckUsername(ctx context.Context, username string) (bool, error)
+}
+
+// ListingsCounter — минимальный интерфейс для получения счётчика объявлений из Rent Service.
+type ListingsCounter interface {
+	SearchListings(ctx context.Context, req *rentpb.SearchListingsRequest) (*rentpb.SearchListingsResponse, error)
 }
 
 // SSOLogout — подмножество SSOService, нужное UserHandler для удаления сессии при DeleteUser.
@@ -45,6 +52,11 @@ type CompleteProfileReq struct {
 	Phone     *string `json:"phone,omitempty"  example:"+79161234567"`
 }
 
+// UpdateLanguageReq — тело запроса для смены языка интерфейса.
+type UpdateLanguageReq struct {
+	Language string `json:"language" example:"en"` // "en" | "ru"
+}
+
 // UpdateProfileReq — тело запроса для обновления профиля (все поля необязательные).
 type UpdateProfileReq struct {
 	FirstName *string `json:"first_name,omitempty" example:"Александр"`
@@ -56,44 +68,57 @@ type UpdateProfileReq struct {
 
 // ─── Response DTOs ────────────────────────────────────────────────────────────
 
-// APIResponse — единый конверт для всех ответов BFF.
-// При успехе заполнено Data, Error пуст. При ошибке — наоборот.
+// APIResponse — конверт успешного ответа.
 type APIResponse struct {
-	Data  any    `json:"data,omitempty"`
-	Error string `json:"error,omitempty"`
+	OK   bool `json:"ok"   example:"true"`
+	Data any  `json:"data,omitempty"`
+}
+
+// ErrorResponse — конверт ошибочного ответа.
+type ErrorResponse struct {
+	OK    bool   `json:"ok"    example:"false"`
+	Error string `json:"error" example:"error message"`
+}
+
+// OKResponse — ответ без данных (удаление, logout, и т.п.).
+type OKResponse struct {
+	OK bool `json:"ok" example:"true"`
 }
 
 // UserProfileResp — полный профиль пользователя (только для владельца).
 type UserProfileResp struct {
-	ID                  string  `json:"id"                    example:"550e8400-e29b-41d4-a716-446655440000"`
-	Email               string  `json:"email"                 example:"user@example.com"`
-	Username            string  `json:"username,omitempty"    example:"alex_92"`
-	FirstName           string  `json:"first_name,omitempty"  example:"Александр"`
-	LastName            string  `json:"last_name,omitempty"   example:"Беляев"`
-	Gender              *string `json:"gender,omitempty"      example:"male"`
-	BirthDate           *string `json:"birth_date,omitempty"  example:"1992-06-15"`
-	Phone               *string `json:"phone,omitempty"       example:"+79161234567"`
-	AvatarURL           *string `json:"avatar_url,omitempty"  example:"https://minio.example.com/avatars/abc.jpg"`
-	ProfileComplete     bool    `json:"profile_complete"      example:"false"`
-	AvgRatingAsOwner    float64 `json:"avg_rating_as_owner"   example:"4.8"`
-	ReviewCountAsOwner  int32   `json:"review_count_as_owner" example:"12"`
-	AvgRatingAsRenter   float64 `json:"avg_rating_as_renter"  example:"4.9"`
+	ID                  string  `json:"id"                     example:"550e8400-e29b-41d4-a716-446655440000"`
+	Email               string  `json:"email"                  example:"user@example.com"`
+	Username            string  `json:"username,omitempty"     example:"alex_92"`
+	FirstName           string  `json:"first_name,omitempty"   example:"Александр"`
+	LastName            string  `json:"last_name,omitempty"    example:"Беляев"`
+	Gender              *string `json:"gender,omitempty"       example:"male"`
+	BirthDate           *string `json:"birth_date,omitempty"   example:"1992-06-15"`
+	Phone               *string `json:"phone,omitempty"        example:"+79161234567"`
+	Language            string  `json:"language"               example:"ru"`
+	AvatarURL           *string `json:"avatar_url,omitempty"   example:"https://minio.example.com/avatars/abc.jpg"`
+	ProfileComplete     bool    `json:"profile_complete"       example:"false"`
+	ActiveListingsCount int32   `json:"active_listings_count"  example:"3"`
+	AvgRatingAsOwner    float64 `json:"avg_rating_as_owner"    example:"4.8"`
+	ReviewCountAsOwner  int32   `json:"review_count_as_owner"  example:"12"`
+	AvgRatingAsRenter   float64 `json:"avg_rating_as_renter"   example:"4.9"`
 	ReviewCountAsRenter int32   `json:"review_count_as_renter" example:"5"`
-	CreatedAt           string  `json:"created_at"            example:"2024-01-15T10:30:00Z"`
+	CreatedAt           string  `json:"created_at"             example:"2024-01-15T10:30:00Z"`
 }
 
 // PublicUserProfileResp — публичный профиль (виден всем без авторизации).
 type PublicUserProfileResp struct {
-	ID                  string  `json:"id"                    example:"550e8400-e29b-41d4-a716-446655440000"`
-	Username            string  `json:"username"              example:"alex_92"`
-	FirstName           string  `json:"first_name"            example:"Александр"`
-	LastName            string  `json:"last_name"             example:"Беляев"`
-	AvatarURL           *string `json:"avatar_url,omitempty"  example:"https://minio.example.com/avatars/abc.jpg"`
-	AvgRatingAsOwner    float64 `json:"avg_rating_as_owner"   example:"4.8"`
-	ReviewCountAsOwner  int32   `json:"review_count_as_owner" example:"12"`
-	AvgRatingAsRenter   float64 `json:"avg_rating_as_renter"  example:"4.9"`
+	ID                  string  `json:"id"                     example:"550e8400-e29b-41d4-a716-446655440000"`
+	Username            string  `json:"username"               example:"alex_92"`
+	FirstName           string  `json:"first_name"             example:"Александр"`
+	LastName            string  `json:"last_name"              example:"Беляев"`
+	AvatarURL           *string `json:"avatar_url,omitempty"   example:"https://minio.example.com/avatars/abc.jpg"`
+	ActiveListingsCount int32   `json:"active_listings_count"  example:"3"`
+	AvgRatingAsOwner    float64 `json:"avg_rating_as_owner"    example:"4.8"`
+	ReviewCountAsOwner  int32   `json:"review_count_as_owner"  example:"12"`
+	AvgRatingAsRenter   float64 `json:"avg_rating_as_renter"   example:"4.9"`
 	ReviewCountAsRenter int32   `json:"review_count_as_renter" example:"5"`
-	CreatedAt           string  `json:"created_at"            example:"2024-01-15T10:30:00Z"`
+	CreatedAt           string  `json:"created_at"             example:"2024-01-15T10:30:00Z"`
 }
 
 // AvatarResp — ответ на загрузку аватара.
@@ -112,10 +137,11 @@ type UserHandler struct {
 	log     *slog.Logger
 	userSvc UserServiceClient
 	ssoSvc  SSOLogout
+	rent    ListingsCounter
 }
 
-func NewUserHandler(log *slog.Logger, userSvc UserServiceClient, ssoSvc SSOLogout) *UserHandler {
-	return &UserHandler{log: log, userSvc: userSvc, ssoSvc: ssoSvc}
+func NewUserHandler(log *slog.Logger, userSvc UserServiceClient, ssoSvc SSOLogout, rent ListingsCounter) *UserHandler {
+	return &UserHandler{log: log, userSvc: userSvc, ssoSvc: ssoSvc, rent: rent}
 }
 
 func (h *UserHandler) accessToken(r *http.Request) string {
@@ -131,9 +157,9 @@ func (h *UserHandler) accessToken(r *http.Request) string {
 // @Produce      json
 // @Param        body  body      CompleteProfileReq  true  "Данные профиля"
 // @Success      200   {object}  APIResponse{data=UserProfileResp}
-// @Failure      400   {object}  APIResponse  "Невалидные данные"
-// @Failure      401   {object}  APIResponse  "Не авторизован"
-// @Failure      409   {object}  APIResponse  "Username уже занят"
+// @Failure      400   {object}  ErrorResponse  "Невалидные данные"
+// @Failure      401   {object}  ErrorResponse  "Не авторизован"
+// @Failure      409   {object}  ErrorResponse  "Username уже занят"
 // @Router       /web/users/me/profile/complete [post]
 // @Router       /mobile/users/me/profile/complete [post]
 func (h *UserHandler) CompleteProfile(w http.ResponseWriter, r *http.Request) {
@@ -176,8 +202,8 @@ func (h *UserHandler) CompleteProfile(w http.ResponseWriter, r *http.Request) {
 // @Produce      json
 // @Param        body  body      UpdateProfileReq  true  "Изменяемые поля"
 // @Success      200   {object}  APIResponse{data=UserProfileResp}
-// @Failure      400   {object}  APIResponse
-// @Failure      401   {object}  APIResponse
+// @Failure      400   {object}  ErrorResponse
+// @Failure      401   {object}  ErrorResponse
 // @Router       /web/users/me/profile [put]
 // @Router       /mobile/users/me/profile [put]
 func (h *UserHandler) UpdateProfile(w http.ResponseWriter, r *http.Request) {
@@ -217,7 +243,7 @@ func (h *UserHandler) UpdateProfile(w http.ResponseWriter, r *http.Request) {
 // @Security     BearerAuth
 // @Produce      json
 // @Success      200  {object}  APIResponse{data=UserProfileResp}
-// @Failure      401  {object}  APIResponse
+// @Failure      401  {object}  ErrorResponse
 // @Router       /web/users/me [get]
 // @Router       /mobile/users/me [get]
 func (h *UserHandler) GetMe(w http.ResponseWriter, r *http.Request) {
@@ -233,7 +259,10 @@ func (h *UserHandler) GetMe(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	writeSuccess(w, http.StatusOK, toUserProfileResp(resp))
+	count := h.fetchListingsCount(ctx, resp.Id)
+	result := toUserProfileResp(resp)
+	result.ActiveListingsCount = count
+	writeSuccess(w, http.StatusOK, result)
 }
 
 // DeleteUser godoc
@@ -241,8 +270,9 @@ func (h *UserHandler) GetMe(w http.ResponseWriter, r *http.Request) {
 // @Description  Мягкое удаление (soft delete). Сессия немедленно отзывается.
 // @Tags         Users
 // @Security     BearerAuth
-// @Success      204
-// @Failure      401  {object}  APIResponse
+// @Produce      json
+// @Success      200  {object}  OKResponse
+// @Failure      401  {object}  ErrorResponse
 // @Router       /web/users/me [delete]
 // @Router       /mobile/users/me [delete]
 func (h *UserHandler) DeleteUser(w http.ResponseWriter, r *http.Request) {
@@ -278,7 +308,7 @@ func (h *UserHandler) DeleteUser(w http.ResponseWriter, r *http.Request) {
 		})
 	}
 
-	w.WriteHeader(http.StatusNoContent)
+	writeSuccess(w, http.StatusOK, nil)
 }
 
 // UploadAvatar godoc
@@ -290,8 +320,8 @@ func (h *UserHandler) DeleteUser(w http.ResponseWriter, r *http.Request) {
 // @Produce      json
 // @Param        avatar  formData  file  true  "Файл изображения"
 // @Success      200  {object}  APIResponse{data=AvatarResp}
-// @Failure      400  {object}  APIResponse  "Файл отсутствует или слишком большой"
-// @Failure      401  {object}  APIResponse
+// @Failure      400  {object}  ErrorResponse  "Файл отсутствует или слишком большой"
+// @Failure      401  {object}  ErrorResponse
 // @Router       /web/users/me/avatar [post]
 // @Router       /mobile/users/me/avatar [post]
 func (h *UserHandler) UploadAvatar(w http.ResponseWriter, r *http.Request) {
@@ -336,8 +366,9 @@ func (h *UserHandler) UploadAvatar(w http.ResponseWriter, r *http.Request) {
 // @Description  Сбрасывает аватар к дефолтному.
 // @Tags         Users
 // @Security     BearerAuth
-// @Success      204
-// @Failure      401  {object}  APIResponse
+// @Produce      json
+// @Success      200  {object}  OKResponse
+// @Failure      401  {object}  ErrorResponse
 // @Router       /web/users/me/avatar [delete]
 // @Router       /mobile/users/me/avatar [delete]
 func (h *UserHandler) RemoveAvatar(w http.ResponseWriter, r *http.Request) {
@@ -352,7 +383,7 @@ func (h *UserHandler) RemoveAvatar(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	w.WriteHeader(http.StatusNoContent)
+	writeSuccess(w, http.StatusOK, nil)
 }
 
 // GetUserProfile godoc
@@ -362,7 +393,7 @@ func (h *UserHandler) RemoveAvatar(w http.ResponseWriter, r *http.Request) {
 // @Produce      json
 // @Param        username  path  string  true  "Username пользователя"  example("alex_92")
 // @Success      200  {object}  APIResponse{data=PublicUserProfileResp}
-// @Failure      404  {object}  APIResponse  "Пользователь не найден"
+// @Failure      404  {object}  ErrorResponse  "Пользователь не найден"
 // @Router       /web/users/{username} [get]
 // @Router       /mobile/users/{username} [get]
 func (h *UserHandler) GetUserProfile(w http.ResponseWriter, r *http.Request) {
@@ -379,7 +410,10 @@ func (h *UserHandler) GetUserProfile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	writeSuccess(w, http.StatusOK, toPublicUserProfileResp(resp))
+	count := h.fetchListingsCount(ctx, resp.Id)
+	result := toPublicUserProfileResp(resp)
+	result.ActiveListingsCount = count
+	writeSuccess(w, http.StatusOK, result)
 }
 
 // CheckUsername godoc
@@ -389,7 +423,7 @@ func (h *UserHandler) GetUserProfile(w http.ResponseWriter, r *http.Request) {
 // @Produce      json
 // @Param        q  query  string  true  "Username для проверки"  example("alex_92")
 // @Success      200  {object}  APIResponse{data=UsernameCheckResp}
-// @Failure      400  {object}  APIResponse  "Параметр q обязателен"
+// @Failure      400  {object}  ErrorResponse  "Параметр q обязателен"
 // @Router       /web/users/username-check [get]
 // @Router       /mobile/users/username-check [get]
 func (h *UserHandler) CheckUsername(w http.ResponseWriter, r *http.Request) {
@@ -413,18 +447,75 @@ func (h *UserHandler) CheckUsername(w http.ResponseWriter, r *http.Request) {
 	writeSuccess(w, http.StatusOK, UsernameCheckResp{Available: available})
 }
 
+// UpdateLanguage godoc
+// @Summary      Сменить язык интерфейса
+// @Description  Обновляет язык пользователя ("en" или "ru"). Значение не перезаписывается при повторном входе.
+// @Tags         Users
+// @Security     BearerAuth
+// @Accept       json
+// @Produce      json
+// @Param        body  body  UpdateLanguageReq  true  "Язык интерфейса"
+// @Success      200   {object}  APIResponse{data=UserProfileResp}
+// @Failure      400   {object}  ErrorResponse
+// @Failure      401   {object}  ErrorResponse
+// @Router       /web/users/me/language [put]
+// @Router       /mobile/users/me/language [put]
+func (h *UserHandler) UpdateLanguage(w http.ResponseWriter, r *http.Request) {
+	log := h.log.With("request_id", RequestIDFromContext(r.Context()))
+
+	var body struct {
+		Language string `json:"language"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid request body")
+		return
+	}
+
+	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
+	defer cancel()
+
+	resp, err := h.userSvc.UpdateLanguage(ctx, h.accessToken(r), body.Language)
+	if err != nil {
+		log.Error("UpdateLanguage failed", "error", err)
+		writeGRPCError(w, err)
+		return
+	}
+
+	count := h.fetchListingsCount(ctx, resp.Id)
+	result := toUserProfileResp(resp)
+	result.ActiveListingsCount = count
+	writeSuccess(w, http.StatusOK, result)
+}
+
+// fetchListingsCount возвращает количество активных объявлений пользователя.
+// При ошибке или отсутствии Rent клиента возвращает 0.
+func (h *UserHandler) fetchListingsCount(ctx context.Context, ownerID string) int32 {
+	if h.rent == nil || ownerID == "" {
+		return 0
+	}
+	resp, err := h.rent.SearchListings(ctx, &rentpb.SearchListingsRequest{
+		OwnerId:  &ownerID,
+		Page:     1,
+		PageSize: 1,
+	})
+	if err != nil {
+		return 0
+	}
+	return int32(resp.Total)
+}
+
 // ─── Response helpers ─────────────────────────────────────────────────────────
 
 func writeSuccess(w http.ResponseWriter, httpStatus int, data any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(httpStatus)
-	_ = json.NewEncoder(w).Encode(APIResponse{Data: data})
+	_ = json.NewEncoder(w).Encode(APIResponse{OK: true, Data: data})
 }
 
 func writeError(w http.ResponseWriter, httpStatus int, msg string) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(httpStatus)
-	_ = json.NewEncoder(w).Encode(APIResponse{Error: msg})
+	_ = json.NewEncoder(w).Encode(ErrorResponse{OK: false, Error: msg})
 }
 
 // writeGRPCError преобразует gRPC-ошибку в HTTP-ответ.
@@ -464,6 +555,7 @@ func toUserProfileResp(u *pb.UserResponse) UserProfileResp {
 		Gender:              u.Gender,
 		BirthDate:           u.BirthDate,
 		Phone:               u.Phone,
+		Language:            u.Language,
 		AvatarURL:           u.AvatarUrl,
 		ProfileComplete:     u.ProfileComplete,
 		AvgRatingAsOwner:    u.AvgRatingAsOwner,

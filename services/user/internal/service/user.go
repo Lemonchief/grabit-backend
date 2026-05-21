@@ -14,7 +14,8 @@ import (
 // ─── Interfaces ───────────────────────────────────────────────────────────────
 
 type UserRepository interface {
-	Upsert(ctx context.Context, keycloakID uuid.UUID, email string) (*postgres.User, error)
+	Upsert(ctx context.Context, keycloakID uuid.UUID, email, language string) (*postgres.User, error)
+	UpdateLanguage(ctx context.Context, keycloakID uuid.UUID, language string) (*postgres.User, error)
 	GetByKeycloakID(ctx context.Context, keycloakID uuid.UUID) (*postgres.User, error)
 	GetByUsername(ctx context.Context, username string) (*postgres.User, error)
 	IsUsernameTaken(ctx context.Context, username string) (bool, error)
@@ -45,10 +46,10 @@ func NewUserService(log *slog.Logger, repo UserRepository, storage AvatarStorage
 }
 
 // CreateUser выполняет upsert по keycloak_id и возвращает внутренний ID и флаг завершённости профиля.
-func (s *UserService) CreateUser(ctx context.Context, keycloakID uuid.UUID, email string) (userID string, profileComplete bool, err error) {
+func (s *UserService) CreateUser(ctx context.Context, keycloakID uuid.UUID, email, language string) (userID string, profileComplete bool, err error) {
 	const op = "service.UserService.CreateUser"
 
-	user, err := s.repo.Upsert(ctx, keycloakID, email)
+	user, err := s.repo.Upsert(ctx, keycloakID, email, language)
 	if err != nil {
 		s.log.Error("upsert failed", "op", op, "keycloak_id", keycloakID, "error", err)
 		return "", false, fmt.Errorf("%s: %w", op, err)
@@ -56,6 +57,17 @@ func (s *UserService) CreateUser(ctx context.Context, keycloakID uuid.UUID, emai
 
 	s.log.Info("user upserted", "user_id", user.ID, "keycloak_id", keycloakID, "profile_complete", user.IsProfileComplete())
 	return user.ID.String(), user.IsProfileComplete(), nil
+}
+
+// UpdateLanguage обновляет язык интерфейса пользователя.
+func (s *UserService) UpdateLanguage(ctx context.Context, keycloakID uuid.UUID, language string) (*postgres.User, error) {
+	const op = "service.UserService.UpdateLanguage"
+
+	user, err := s.repo.UpdateLanguage(ctx, keycloakID, language)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+	return user, nil
 }
 
 // CompleteProfile заполняет профиль впервые.
