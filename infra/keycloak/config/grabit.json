@@ -566,6 +566,7 @@
     "enabled" : true,
     "alwaysDisplayInConsole" : false,
     "clientAuthenticatorType" : "client-secret",
+    "secret" : "$(KEYCLOAK_MOBILE_SECRET)",
     "redirectUris" : [ "grabitmobile://loginFinish" ],
     "webOrigins" : [ "https://grabit.test" ],
     "notBefore" : 0,
@@ -613,6 +614,7 @@
     "enabled" : true,
     "alwaysDisplayInConsole" : false,
     "clientAuthenticatorType" : "client-secret",
+    "secret" : "$(KEYCLOAK_WEB_SECRET)",
     "redirectUris" : [ "https://grabit.localhost/*", "https://oauth.pstmn.io/v1/callback" ],
     "webOrigins" : [ "+" ],
     "notBefore" : 0,
@@ -1305,7 +1307,7 @@
     "strictTransportSecurity" : "max-age=31536000; includeSubDomains"
   },
   "smtpServer" : {
-    "password" : "${YANDEX_EMAIL_PASSWORD}",
+    "password" : "$(YANDEX_EMAIL_PASSWORD)",
     "replyToDisplayName" : "Grabit Support",
     "starttls" : "false",
     "auth" : "true",
@@ -1338,12 +1340,12 @@
     "hideOnLogin" : false,
     "firstBrokerLoginFlowAlias" : "first broker login",
     "config" : {
-      "clientId" : "${YANDEX_CLIENT_ID}",
+      "clientId" : "$(YANDEX_CLIENT_ID)",
       "acceptsPromptNoneForwardFromClient" : "false",
       "disableUserInfo" : "false",
       "syncMode" : "IMPORT",
       "filteredByClaim" : "false",
-      "clientSecret" : "${YANDEX_SECRET}",
+      "clientSecret" : "$(YANDEX_SECRET)",
       "caseSensitiveOriginalUsername" : "false",
       "guiOrder" : "0",
       "defaultScope" : "login:email login:info login:default_phone login:birthday"

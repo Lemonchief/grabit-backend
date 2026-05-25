@@ -39,11 +39,11 @@ services:
       - "traefik.docker.network=proxy"
 
       - "traefik.http.routers.bff.entrypoints=http"
-      - "traefik.http.routers.bff.rule=Host(`grabit.localhost`) || Host(`grabit.test`) && PathPrefix(`/api/v1`)"
+      - "traefik.http.routers.bff.rule=(Host(`grabit.localhost`) || Host(`grabit.test`)) && PathPrefix(`/api/v1`)"
       - "traefik.http.routers.bff.middlewares=traefik-https-redirect@docker"
 
       - "traefik.http.routers.bff-secure.entrypoints=https"
-      - "traefik.http.routers.bff-secure.rule=Host(`grabit.localhost`) || Host(`grabit.test`) && PathPrefix(`/api/v1`)"
+      - "traefik.http.routers.bff-secure.rule=(Host(`grabit.localhost`) || Host(`grabit.test`)) && PathPrefix(`/api/v1`)"
       - "traefik.http.routers.bff-secure.tls=true"
       - "traefik.http.routers.bff-secure.service=bff-service"
 
