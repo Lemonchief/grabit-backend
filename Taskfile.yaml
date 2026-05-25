@@ -1,5 +1,7 @@
 version: "3"
 
+dotenv: ['.env']
+
 tasks:
   gen-auth-proto:
     desc: "Generate auth code from proto file"
@@ -45,9 +47,22 @@ tasks:
           traefik-dashboard.localhost
           grabit.test
           keycloak.test
+          adminer.localhost
           localhost
           127.0.0.1
           ::1
+
+  seed:
+    desc: "Наполнить БД тестовыми данными (только dev)"
+    cmds:
+      - docker exec -i user-db psql -U $USER_DB_USER user_db < scripts/seed/user_seed.sql
+      - docker exec -i rent-db psql -U $RENT_DB_USER rent_db < scripts/seed/rent_seed.sql
+
+  seed-down:
+    desc: "Удалить тестовые данные из БД"
+    cmds:
+      - docker exec -i rent-db psql -U $RENT_DB_USER rent_db < scripts/seed/rent_seed_down.sql
+      - docker exec -i user-db psql -U $USER_DB_USER user_db < scripts/seed/user_seed_down.sql
 
   dev:
     desc: "Запустить dev-окружение"
