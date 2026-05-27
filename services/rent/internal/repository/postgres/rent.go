@@ -197,7 +197,7 @@ type UpdateListingParams struct {
 	Address      *string
 }
 
-func (r *Repository) UpdateListing(ctx context.Context, listingID uuid.UUID, p UpdateListingParams) (*Listing, error) {
+func (r *Repository) UpdateListing(ctx context.Context, listingID uuid.UUID, p UpdateListingParams) error {
 	query := `
 		UPDATE listings SET
 		    title         = COALESCE($2, title),
@@ -211,15 +211,12 @@ func (r *Repository) UpdateListing(ctx context.Context, listingID uuid.UUID, p U
 		                         ELSE location END,
 		    address       = COALESCE($10, address),
 		    updated_at    = NOW()
-		WHERE id = $1 AND status != 'deleted'
-		RETURNING id, owner_id, title, description, category_id, price_per_hour,
-		          quantity, buffer_hours,
-		          ST_Y(location::geometry), ST_X(location::geometry),
-		          address, status, avg_rating, review_count, created_at, updated_at`
+		WHERE id = $1 AND status != 'deleted'`
 
-	return r.scanListing(ctx, r.db.QueryRow(ctx, query,
+	_, err := r.db.Exec(ctx, query,
 		listingID, p.Title, p.Description, p.CategoryID, p.PricePerHour,
-		p.Quantity, p.BufferHours, p.Lat, p.Lon, p.Address))
+		p.Quantity, p.BufferHours, p.Lat, p.Lon, p.Address)
+	return err
 }
 
 func (r *Repository) GetListing(ctx context.Context, listingID uuid.UUID) (*Listing, error) {
@@ -241,16 +238,11 @@ func (r *Repository) GetListing(ctx context.Context, listingID uuid.UUID) (*List
 	return listing, nil
 }
 
-func (r *Repository) SetListingStatus(ctx context.Context, listingID uuid.UUID, status string) (*Listing, error) {
-	query := `
-		UPDATE listings SET status = $2, updated_at = NOW()
-		WHERE id = $1 AND status != 'deleted'
-		RETURNING id, owner_id, title, description, category_id, price_per_hour,
-		          quantity, buffer_hours,
-		          ST_Y(location::geometry), ST_X(location::geometry),
-		          address, status, avg_rating, review_count, created_at, updated_at`
-
-	return r.scanListing(ctx, r.db.QueryRow(ctx, query, listingID, status))
+func (r *Repository) SetListingStatus(ctx context.Context, listingID uuid.UUID, status string) error {
+	_, err := r.db.Exec(ctx,
+		`UPDATE listings SET status = $2, updated_at = NOW() WHERE id = $1 AND status != 'deleted'`,
+		listingID, status)
+	return err
 }
 
 type SearchListingsParams struct {
@@ -337,7 +329,64 @@ func (r *Repository) SearchListings(ctx context.Context, p SearchListingsParams)
 		}
 		listings = append(listings, l)
 	}
-	return listings, total, rows.Err()
+	if err = rows.Err(); err != nil {
+		return nil, 0, err
+	}
+	if err = r.loadListingsBatch(ctx, listings); err != nil {
+		return nil, 0, err
+	}
+	return listings, total, nil
+}
+
+// loadListingsBatch загружает media и attributes для среза объявлений двумя запросами вместо N*2.
+func (r *Repository) loadListingsBatch(ctx context.Context, listings []Listing) error {
+	if len(listings) == 0 {
+		return nil
+	}
+
+	ids := make([]uuid.UUID, len(listings))
+	idx := make(map[uuid.UUID]int, len(listings))
+	for i := range listings {
+		ids[i] = listings[i].ID
+		idx[listings[i].ID] = i
+	}
+
+	mediaRows, err := r.db.Query(ctx,
+		`SELECT id, listing_id, url, media_type, sort_order FROM listing_media
+		 WHERE listing_id = ANY($1) ORDER BY listing_id, sort_order`, ids)
+	if err != nil {
+		return fmt.Errorf("loadListingsBatch media: %w", err)
+	}
+	defer mediaRows.Close()
+	for mediaRows.Next() {
+		var m ListingMedia
+		if err = mediaRows.Scan(&m.ID, &m.ListingID, &m.URL, &m.MediaType, &m.SortOrder); err != nil {
+			return fmt.Errorf("loadListingsBatch media scan: %w", err)
+		}
+		if i, ok := idx[m.ListingID]; ok {
+			listings[i].Media = append(listings[i].Media, m)
+		}
+	}
+	if err = mediaRows.Err(); err != nil {
+		return err
+	}
+
+	attrRows, err := r.db.Query(ctx,
+		`SELECT id, listing_id, key, value FROM listing_attributes WHERE listing_id = ANY($1)`, ids)
+	if err != nil {
+		return fmt.Errorf("loadListingsBatch attrs: %w", err)
+	}
+	defer attrRows.Close()
+	for attrRows.Next() {
+		var a ListingAttribute
+		if err = attrRows.Scan(&a.ID, &a.ListingID, &a.Key, &a.Value); err != nil {
+			return fmt.Errorf("loadListingsBatch attrs scan: %w", err)
+		}
+		if i, ok := idx[a.ListingID]; ok {
+			listings[i].Attributes = append(listings[i].Attributes, a)
+		}
+	}
+	return attrRows.Err()
 }
 
 // ReplaceAttributes заменяет все атрибуты объявления.

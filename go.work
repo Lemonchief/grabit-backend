@@ -1,9 +1,11 @@
 go 1.25.0
 
 use (
+	./gen/notification
 	./gen/rent
 	./gen/user
 	./services/bff
+	./services/notification
 	./services/rent
 	./services/user
 )

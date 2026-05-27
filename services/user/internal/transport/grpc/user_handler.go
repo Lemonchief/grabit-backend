@@ -23,6 +23,7 @@ type UserServiceServer interface {
 	UpdateProfile(ctx context.Context, keycloakID uuid.UUID, p postgres.UpdateProfileParams) (*postgres.User, error)
 	GetMe(ctx context.Context, keycloakID uuid.UUID) (*postgres.User, error)
 	GetUserProfile(ctx context.Context, username string) (*postgres.User, error)
+	GetUserProfileByID(ctx context.Context, id uuid.UUID) (*postgres.User, error)
 	UploadAvatar(ctx context.Context, keycloakID uuid.UUID, contentType string, data []byte) (*postgres.User, error)
 	RemoveAvatar(ctx context.Context, keycloakID uuid.UUID) error
 	DeleteUser(ctx context.Context, keycloakID uuid.UUID) error
@@ -153,6 +154,42 @@ func (h *UserHandler) GetUserProfile(ctx context.Context, req *pb.GetUserProfile
 	}
 
 	return toPublicUserResponse(user), nil
+}
+
+func (h *UserHandler) GetUserProfileByID(ctx context.Context, req *pb.GetUserProfileByIDRequest) (*pb.PublicUserResponse, error) {
+	id, err := uuid.Parse(req.UserId)
+	if err != nil {
+		return nil, status.Error(codes.InvalidArgument, "invalid user_id")
+	}
+
+	user, err := h.svc.GetUserProfileByID(ctx, id)
+	if err != nil {
+		if errors.Is(err, postgres.ErrNotFound) {
+			return nil, status.Error(codes.NotFound, "user not found")
+		}
+		h.log.Error("GetUserProfileByID failed", "error", err)
+		return nil, status.Error(codes.Internal, "internal error")
+	}
+
+	return toPublicUserResponse(user), nil
+}
+
+func (h *UserHandler) GetContactByUserID(ctx context.Context, req *pb.GetContactByUserIDRequest) (*pb.ContactResponse, error) {
+	id, err := uuid.Parse(req.UserId)
+	if err != nil {
+		return nil, status.Error(codes.InvalidArgument, "invalid user_id")
+	}
+
+	user, err := h.svc.GetUserProfileByID(ctx, id)
+	if err != nil {
+		if errors.Is(err, postgres.ErrNotFound) {
+			return nil, status.Error(codes.NotFound, "user not found")
+		}
+		h.log.Error("GetContactByUserID failed", "error", err)
+		return nil, status.Error(codes.Internal, "internal error")
+	}
+
+	return toContactResponse(user), nil
 }
 
 func (h *UserHandler) UploadAvatar(ctx context.Context, req *pb.UploadAvatarRequest) (*pb.UploadAvatarResponse, error) {
@@ -298,6 +335,20 @@ func toPublicUserResponse(u *postgres.User) *pb.PublicUserResponse {
 	}
 	if u.Username != nil {
 		resp.Username = *u.Username
+	}
+	if u.FirstName != nil {
+		resp.FirstName = *u.FirstName
+	}
+	if u.LastName != nil {
+		resp.LastName = *u.LastName
+	}
+	return resp
+}
+
+func toContactResponse(u *postgres.User) *pb.ContactResponse {
+	resp := &pb.ContactResponse{
+		UserId: u.ID.String(),
+		Email:  u.Email,
 	}
 	if u.FirstName != nil {
 		resp.FirstName = *u.FirstName

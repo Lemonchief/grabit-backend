@@ -22,8 +22,10 @@ const (
 
 // publicMethods — методы, не требующие авторизации.
 var publicMethods = map[string]bool{
-	"/user.v1.UserService/GetUserProfile": true,
-	"/user.v1.UserService/CheckUsername":  true,
+	"/user.v1.UserService/GetUserProfile":     true,
+	"/user.v1.UserService/CheckUsername":      true,
+	"/user.v1.UserService/GetUserProfileByID": true,
+	"/user.v1.UserService/GetContactByUserID": true,
 }
 
 // AuthInterceptor валидирует JWT через JWKS Keycloak для защищённых методов.

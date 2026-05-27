@@ -8,13 +8,14 @@ import (
 )
 
 type Config struct {
-	ServiceName string            `yaml:"service_name" env:"SERVICE_NAME" env-default:"auth_service"`
-	Env         string            `yaml:"env" env-default:"local"`
-	HTTP        HTTPConfig        `yaml:"http"`
-	Redis       RedisConfig       `yaml:"redis"`
-	Keycloak    KeycloakConfig    `yaml:"keycloak"`
-	UserService UserServiceConfig `yaml:"user_service"`
-	RentService RentServiceConfig `yaml:"rent_service"`
+	ServiceName         string                    `yaml:"service_name" env:"SERVICE_NAME" env-default:"auth_service"`
+	Env                 string                    `yaml:"env" env-default:"local"`
+	HTTP                HTTPConfig                `yaml:"http"`
+	Redis               RedisConfig               `yaml:"redis"`
+	Keycloak            KeycloakConfig            `yaml:"keycloak"`
+	UserService         UserServiceConfig         `yaml:"user_service"`
+	RentService         RentServiceConfig         `yaml:"rent_service"`
+	NotificationService NotificationServiceConfig `yaml:"notification_service"`
 }
 
 type HTTPConfig struct {
@@ -65,6 +66,10 @@ type UserServiceConfig struct {
 
 type RentServiceConfig struct {
 	Addr string `yaml:"addr" env:"RENT_SERVICE_ADDR" env-default:"localhost:50052"`
+}
+
+type NotificationServiceConfig struct {
+	Addr string `yaml:"addr" env:"NOTIFICATION_SERVICE_ADDR" env-default:"localhost:50053"`
 }
 
 func MustLoad() *Config {

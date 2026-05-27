@@ -112,6 +112,23 @@ func (r *UserRepository) GetByKeycloakID(ctx context.Context, keycloakID uuid.UU
 	return r.scanUser(ctx, op, r.db.QueryRow(ctx, query, keycloakID))
 }
 
+// GetByID ищет активного пользователя по internal UUID.
+func (r *UserRepository) GetByID(ctx context.Context, id uuid.UUID) (*User, error) {
+	const op = "postgres.UserRepository.GetByID"
+
+	query := `
+		SELECT id, keycloak_id, email, username, first_name, last_name,
+		       gender, birth_date, phone, language, avatar_url,
+		       avg_rating_as_owner, review_count_as_owner,
+		       avg_rating_as_renter, review_count_as_renter,
+		       created_at, updated_at, deleted_at
+		FROM users
+		WHERE id = $1 AND deleted_at IS NULL
+	`
+
+	return r.scanUser(ctx, op, r.db.QueryRow(ctx, query, id))
+}
+
 // GetByUsername ищет активного пользователя по username.
 func (r *UserRepository) GetByUsername(ctx context.Context, username string) (*User, error) {
 	const op = "postgres.UserRepository.GetByUsername"

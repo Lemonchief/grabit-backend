@@ -47,6 +47,13 @@ service UserService {
   // Смена языка интерфейса. Не перезаписывается при повторном входе.
   rpc UpdateLanguage(UpdateLanguageRequest) returns (UserResponse);
 
+  // Публичный: профиль пользователя по internal UUID (пара к GetUserProfile по username).
+  rpc GetUserProfileByID(GetUserProfileByIDRequest) returns (PublicUserResponse);
+
+  // Internal: email + имя пользователя по internal UUID.
+  // Без JWT — вызывается только Notification Service изнутри Docker-сети.
+  rpc GetContactByUserID(GetContactByUserIDRequest) returns (ContactResponse);
+
   // Рейтинг обновляется через RabbitMQ consumer (review.created от Rent Service).
   // gRPC-метод для этого не нужен.
 }
@@ -87,6 +94,14 @@ message UpdateLanguageRequest {
   string language = 1; // "en" | "ru"
 }
 
+message GetUserProfileByIDRequest {
+  string user_id = 1;
+}
+
+message GetContactByUserIDRequest {
+  string user_id = 1;
+}
+
 // ─── Responses ───────────────────────────────────────────────────────────────
 
 message CreateUserResponse {
@@ -120,6 +135,13 @@ message UserResponse {
   double avg_rating_as_renter   = 13;
   int32  review_count_as_renter = 14;
   google.protobuf.Timestamp created_at = 15;
+}
+
+message ContactResponse {
+  string user_id    = 1;
+  string email      = 2;
+  string first_name = 3;
+  string last_name  = 4;
 }
 
 // Публичный профиль — виден всем (GetUserProfile).

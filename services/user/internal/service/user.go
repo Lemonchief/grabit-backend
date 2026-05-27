@@ -17,6 +17,7 @@ type UserRepository interface {
 	Upsert(ctx context.Context, keycloakID uuid.UUID, email, language string) (*postgres.User, error)
 	UpdateLanguage(ctx context.Context, keycloakID uuid.UUID, language string) (*postgres.User, error)
 	GetByKeycloakID(ctx context.Context, keycloakID uuid.UUID) (*postgres.User, error)
+	GetByID(ctx context.Context, id uuid.UUID) (*postgres.User, error)
 	GetByUsername(ctx context.Context, username string) (*postgres.User, error)
 	IsUsernameTaken(ctx context.Context, username string) (bool, error)
 	CompleteProfile(ctx context.Context, keycloakID uuid.UUID, p postgres.CompleteProfileParams) (*postgres.User, error)
@@ -118,6 +119,17 @@ func (s *UserService) GetUserProfile(ctx context.Context, username string) (*pos
 	const op = "service.UserService.GetUserProfile"
 
 	user, err := s.repo.GetByUsername(ctx, username)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+	return user, nil
+}
+
+// GetUserProfileByID возвращает профиль пользователя по internal UUID.
+func (s *UserService) GetUserProfileByID(ctx context.Context, id uuid.UUID) (*postgres.User, error) {
+	const op = "service.UserService.GetUserProfileByID"
+
+	user, err := s.repo.GetByID(ctx, id)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}

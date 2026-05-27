@@ -237,6 +237,16 @@ definitions:
           $ref: '#/definitions/http.CategoryResp'
         type: array
     type: object
+  http.GetNotificationsResp:
+    properties:
+      items:
+        items:
+          $ref: '#/definitions/http.NotificationItemResp'
+        type: array
+      total:
+        example: 42
+        type: integer
+    type: object
   http.GetReviewsResp:
     properties:
       items:
@@ -336,6 +346,57 @@ definitions:
         example: "2024-01-20T14:00:00Z"
         type: string
     type: object
+  http.MarkAsReadReq:
+    properties:
+      notification_ids:
+        example:
+        - 550e8400-e29b-41d4-a716-446655440000
+        items:
+          type: string
+        type: array
+    type: object
+  http.NotificationItemResp:
+    properties:
+      body:
+        example: Иван хочет арендовать «Велосипед Trek»
+        type: string
+      created_at:
+        example: "2026-06-01T12:00:00Z"
+        type: string
+      data:
+        example: '{"booking_id":"...","listing_id":"..."}'
+        type: string
+      event_type:
+        example: booking.created
+        type: string
+      id:
+        example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+      is_read:
+        example: false
+        type: boolean
+      read_at:
+        example: "2026-06-01T13:00:00Z"
+        type: string
+      title:
+        example: Новый запрос на бронирование
+        type: string
+    type: object
+  http.NotificationPreferencesResp:
+    properties:
+      browser_push_enabled:
+        example: false
+        type: boolean
+      email_enabled:
+        example: true
+        type: boolean
+      inbox_enabled:
+        example: true
+        type: boolean
+      mobile_push_enabled:
+        example: true
+        type: boolean
+    type: object
   http.OKResponse:
     properties:
       ok:
@@ -376,6 +437,37 @@ definitions:
         type: integer
       username:
         example: alex_92
+        type: string
+    type: object
+  http.RegisterDeviceTokenReq:
+    properties:
+      platform:
+        description: '"android" | "ios"'
+        example: android
+        type: string
+      token:
+        example: fGpZ9x...FCM_token
+        type: string
+    type: object
+  http.RegisterWebPushReq:
+    properties:
+      auth:
+        example: HTk0RNUT...
+        type: string
+      endpoint:
+        example: https://fcm.googleapis.com/fcm/send/...
+        type: string
+      p256dh:
+        example: BEl62iUYgUivxIkv...
+        type: string
+      user_agent:
+        example: Mozilla/5.0 (Windows NT 10.0)
+        type: string
+    type: object
+  http.RegisterWebPushResp:
+    properties:
+      subscription_id:
+        example: 770e8400-e29b-41d4-a716-446655440000
         type: string
     type: object
   http.RejectBookingReq:
@@ -437,6 +529,12 @@ definitions:
           $ref: '#/definitions/http.AvailabilityPeriodReq'
         type: array
     type: object
+  http.UnreadCountResp:
+    properties:
+      count:
+        example: 5
+        type: integer
+    type: object
   http.UpdateLanguageReq:
     properties:
       language:
@@ -477,6 +575,21 @@ definitions:
       title:
         example: Велосипед Trek XL
         type: string
+    type: object
+  http.UpdatePreferencesReq:
+    properties:
+      browser_push_enabled:
+        example: false
+        type: boolean
+      email_enabled:
+        example: true
+        type: boolean
+      inbox_enabled:
+        example: true
+        type: boolean
+      mobile_push_enabled:
+        example: true
+        type: boolean
     type: object
   http.UpdateProfileReq:
     properties:
@@ -567,6 +680,12 @@ definitions:
         example: true
         type: boolean
     type: object
+  http.VapidPublicKeyResp:
+    properties:
+      public_key:
+        example: BEl62iUYgUivxIkv...
+        type: string
+    type: object
 host: grabit.localhost
 info:
   contact: {}
@@ -575,6 +694,308 @@ info:
   title: GrabIt BFF API
   version: "1.0"
 paths:
+  /mobile/notifications:
+    get:
+      parameters:
+      - description: Страница (по умолчанию 1)
+        in: query
+        name: page
+        type: integer
+      - description: Размер страницы (по умолчанию 20)
+        in: query
+        name: page_size
+        type: integer
+      - description: 'Фильтр: all | unread'
+        in: query
+        name: filter
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/http.GetNotificationsResp'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Список уведомлений
+      tags:
+      - Notifications
+  /mobile/notifications/devices:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: FCM-токен и платформа
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/http.RegisterDeviceTokenReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/http.OKResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Зарегистрировать FCM-токен устройства
+      tags:
+      - Notifications
+  /mobile/notifications/devices/{token}:
+    delete:
+      parameters:
+      - description: FCM-токен устройства
+        in: path
+        name: token
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/http.OKResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Удалить FCM-токен устройства
+      tags:
+      - Notifications
+  /mobile/notifications/mark-all-read:
+    post:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/http.OKResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Пометить все уведомления прочитанными
+      tags:
+      - Notifications
+  /mobile/notifications/mark-read:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Список ID уведомлений
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/http.MarkAsReadReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/http.OKResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Пометить уведомления прочитанными
+      tags:
+      - Notifications
+  /mobile/notifications/preferences:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/http.NotificationPreferencesResp'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Настройки уведомлений
+      tags:
+      - Notifications
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Настройки (передавать только изменяемые поля)
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/http.UpdatePreferencesReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/http.NotificationPreferencesResp'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Обновить настройки уведомлений
+      tags:
+      - Notifications
+  /mobile/notifications/unread-count:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/http.UnreadCountResp'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Количество непрочитанных уведомлений
+      tags:
+      - Notifications
+  /mobile/notifications/vapid-public-key:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/http.VapidPublicKeyResp'
+              type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      summary: VAPID публичный ключ для Web Push
+      tags:
+      - Notifications
+  /mobile/notifications/web-push:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Данные подписки (endpoint + ключи)
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/http.RegisterWebPushReq'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/http.RegisterWebPushResp'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Зарегистрировать Web Push подписку браузера
+      tags:
+      - Notifications
+  /mobile/notifications/web-push/{id}:
+    delete:
+      parameters:
+      - description: ID подписки
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/http.OKResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Удалить Web Push подписку браузера
+      tags:
+      - Notifications
   /mobile/rent/bookings:
     post:
       consumes:
@@ -1882,6 +2303,308 @@ paths:
       summary: Проверить username
       tags:
       - Users
+  /web/notifications:
+    get:
+      parameters:
+      - description: Страница (по умолчанию 1)
+        in: query
+        name: page
+        type: integer
+      - description: Размер страницы (по умолчанию 20)
+        in: query
+        name: page_size
+        type: integer
+      - description: 'Фильтр: all | unread'
+        in: query
+        name: filter
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/http.GetNotificationsResp'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Список уведомлений
+      tags:
+      - Notifications
+  /web/notifications/devices:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: FCM-токен и платформа
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/http.RegisterDeviceTokenReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/http.OKResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Зарегистрировать FCM-токен устройства
+      tags:
+      - Notifications
+  /web/notifications/devices/{token}:
+    delete:
+      parameters:
+      - description: FCM-токен устройства
+        in: path
+        name: token
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/http.OKResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Удалить FCM-токен устройства
+      tags:
+      - Notifications
+  /web/notifications/mark-all-read:
+    post:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/http.OKResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Пометить все уведомления прочитанными
+      tags:
+      - Notifications
+  /web/notifications/mark-read:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Список ID уведомлений
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/http.MarkAsReadReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/http.OKResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Пометить уведомления прочитанными
+      tags:
+      - Notifications
+  /web/notifications/preferences:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/http.NotificationPreferencesResp'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Настройки уведомлений
+      tags:
+      - Notifications
+    put:
+      consumes:
+      - application/json
+      parameters:
+      - description: Настройки (передавать только изменяемые поля)
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/http.UpdatePreferencesReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/http.NotificationPreferencesResp'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Обновить настройки уведомлений
+      tags:
+      - Notifications
+  /web/notifications/unread-count:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/http.UnreadCountResp'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Количество непрочитанных уведомлений
+      tags:
+      - Notifications
+  /web/notifications/vapid-public-key:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/http.VapidPublicKeyResp'
+              type: object
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      summary: VAPID публичный ключ для Web Push
+      tags:
+      - Notifications
+  /web/notifications/web-push:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: Данные подписки (endpoint + ключи)
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/http.RegisterWebPushReq'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/http.RegisterWebPushResp'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Зарегистрировать Web Push подписку браузера
+      tags:
+      - Notifications
+  /web/notifications/web-push/{id}:
+    delete:
+      parameters:
+      - description: ID подписки
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/http.OKResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Удалить Web Push подписку браузера
+      tags:
+      - Notifications
   /web/rent/bookings:
     post:
       consumes:

@@ -13,8 +13,11 @@ import (
 const (
 	exchangeName = "grabit.events"
 	queueName    = "user.review.created"
-	routingKey   = "review.created"
 )
+
+var routingKeys = []string{
+	"review.created",
+}
 
 // ReviewCreatedEvent — событие от Rent Service при создании отзыва.
 type ReviewCreatedEvent struct {
@@ -36,16 +39,10 @@ type Consumer struct {
 }
 
 func NewConsumer(url string, reconnectWait time.Duration, log *slog.Logger, handler RatingUpdater) *Consumer {
-	return &Consumer{
-		url:           url,
-		reconnectWait: reconnectWait,
-		log:           log,
-		handler:       handler,
-	}
+	return &Consumer{url: url, reconnectWait: reconnectWait, log: log, handler: handler}
 }
 
-// Run запускает consumer с автоматическим переподключением при разрыве.
-// Блокирует горутину до отмены ctx.
+// Run запускает consumer с автоматическим переподключением. Блокирует до отмены ctx.
 func (c *Consumer) Run(ctx context.Context) {
 	for {
 		if err := c.connect(ctx); err != nil {
@@ -75,19 +72,19 @@ func (c *Consumer) connect(ctx context.Context) error {
 	}
 	defer ch.Close()
 
-	// Объявляем exchange (idempotent)
 	if err = ch.ExchangeDeclare(exchangeName, "topic", true, false, false, false, nil); err != nil {
 		return fmt.Errorf("ExchangeDeclare: %w", err)
 	}
 
-	// Объявляем очередь (idempotent)
 	q, err := ch.QueueDeclare(queueName, true, false, false, false, nil)
 	if err != nil {
 		return fmt.Errorf("QueueDeclare: %w", err)
 	}
 
-	if err = ch.QueueBind(q.Name, routingKey, exchangeName, false, nil); err != nil {
-		return fmt.Errorf("QueueBind: %w", err)
+	for _, key := range routingKeys {
+		if err = ch.QueueBind(q.Name, key, exchangeName, false, nil); err != nil {
+			return fmt.Errorf("QueueBind %s: %w", key, err)
+		}
 	}
 
 	msgs, err := ch.Consume(q.Name, "", false, false, false, false, nil)
@@ -95,8 +92,7 @@ func (c *Consumer) connect(ctx context.Context) error {
 		return fmt.Errorf("ch.Consume: %w", err)
 	}
 
-	c.log.Info("rabbitmq consumer started", "queue", queueName)
-
+	c.log.Info("rabbitmq consumer started", "queue", queueName, "bindings", len(routingKeys))
 	notifyClose := conn.NotifyClose(make(chan *amqp.Error, 1))
 
 	for {
@@ -117,15 +113,14 @@ func (c *Consumer) connect(ctx context.Context) error {
 func (c *Consumer) processMessage(ctx context.Context, msg amqp.Delivery) {
 	var event ReviewCreatedEvent
 	if err := json.Unmarshal(msg.Body, &event); err != nil {
-		c.log.Error("failed to unmarshal review.created event", "error", err, "body", string(msg.Body))
-		// Nack без requeue — битое сообщение в dead letter (если настроена)
+		c.log.Error("failed to unmarshal review.created", "error", err)
 		_ = msg.Nack(false, false)
 		return
 	}
 
 	if err := c.handler.HandleReviewCreated(ctx, event); err != nil {
 		c.log.Error("failed to handle review.created", "error", err, "user_id", event.UserID)
-		_ = msg.Nack(false, true) // requeue для повторной попытки
+		_ = msg.Nack(false, true)
 		return
 	}
 

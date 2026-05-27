@@ -247,12 +247,46 @@ services:
       - "traefik.http.routers.adminer.tls=true"
       - "traefik.http.services.adminer.loadbalancer.server.port=8080"
 
+  postgres-notification:
+    image: postgres:17-alpine
+    container_name: notification-db
+    restart: unless-stopped
+    volumes:
+      - notification-db-data:/var/lib/postgresql/data
+    environment:
+      POSTGRES_DB: notification_db
+      POSTGRES_USER: ${NOTIFICATION_DB_USER}
+      POSTGRES_PASSWORD: ${NOTIFICATION_DB_PASSWORD}
+    healthcheck:
+      test: ["CMD", "pg_isready", "-q", "-d", "notification_db", "-U", "${NOTIFICATION_DB_USER}"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    networks:
+      - proxy
+
+  mailhog:
+    image: mailhog/mailhog:v1.0.1
+    container_name: mailhog
+    restart: unless-stopped
+    networks:
+      - proxy
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=proxy"
+      - "traefik.http.routers.mailhog.entrypoints=https"
+      - "traefik.http.routers.mailhog.rule=Host(`mailhog.localhost`)"
+      - "traefik.http.routers.mailhog.tls=true"
+      - "traefik.http.services.mailhog.loadbalancer.server.port=8025"
+
 volumes:
   keycloak-db-data:
   user-db-data:
   rent-db-data:
   minio-data:
   rabbitmq-data:
+  notification-db-data:
 
 networks:
   keycloak:

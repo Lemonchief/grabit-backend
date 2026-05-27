@@ -17,6 +17,7 @@ services:
       - KEYCLOAK_MOBILE_SECRET=${KEYCLOAK_MOBILE_SECRET}
       - USER_SERVICE_ADDR=user:50051
       - RENT_SERVICE_ADDR=rent:50052
+      - NOTIFICATION_SERVICE_ADDR=notification:50053
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://localhost:8000/health"]
       interval: 10s
@@ -31,6 +32,8 @@ services:
       user:
         condition: service_healthy
       rent:
+        condition: service_healthy
+      notification:
         condition: service_healthy
     networks:
       - proxy
@@ -109,5 +112,44 @@ services:
         condition: service_healthy
       keycloak:
         condition: service_healthy
+    networks:
+      - proxy
+
+  notification:
+    build:
+      context: .
+      dockerfile: services/notification/Dockerfile
+    container_name: notification
+    restart: unless-stopped
+    environment:
+      - CONFIG_PATH=/app/config/config.yaml
+      - NOTIFICATION_DB_DSN=postgresql://${NOTIFICATION_DB_USER}:${NOTIFICATION_DB_PASSWORD}@postgres-notification:5432/notification_db
+      - RABBITMQ_URL=amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672/
+      - KEYCLOAK_JWKS_URL=http://keycloak:8080/realms/grabit/protocol/openid-connect/certs
+      - USER_SERVICE_ADDR=user:50051
+      - SMTP_HOST=mailhog
+      - SMTP_PORT=1025
+      - SMTP_FROM=noreply@grabit.localhost
+      - VAPID_PUBLIC_KEY=${VAPID_PUBLIC_KEY}
+      - VAPID_PRIVATE_KEY=${VAPID_PRIVATE_KEY}
+      - VAPID_SUBJECT=${VAPID_SUBJECT}
+      - FIREBASE_CREDENTIALS_JSON=${FIREBASE_CREDENTIALS_JSON}
+    healthcheck:
+      test: ["CMD", "nc", "-z", "localhost", "50053"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 15s
+    depends_on:
+      postgres-notification:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+      user:
+        condition: service_healthy
+      mailhog:
+        condition: service_started
     networks:
       - proxy

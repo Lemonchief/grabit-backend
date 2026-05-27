@@ -6,6 +6,7 @@ import (
 
 	httpserver "github.com/GrabIt-org/grabit-backend/services/bff/internal/app/http"
 	client "github.com/GrabIt-org/grabit-backend/services/bff/internal/client/keycloak"
+	notificationclient "github.com/GrabIt-org/grabit-backend/services/bff/internal/client/notification"
 	rentclient "github.com/GrabIt-org/grabit-backend/services/bff/internal/client/rent"
 	userclient "github.com/GrabIt-org/grabit-backend/services/bff/internal/client/user"
 	"github.com/GrabIt-org/grabit-backend/services/bff/internal/config"
@@ -49,14 +50,26 @@ func New(ctx context.Context, log *slog.Logger, cfg *config.Config) *App {
 		log.Info("rent service client connected", "addr", cfg.RentService.Addr)
 	}
 
+	// Notification Service gRPC client (optional — nil-safe in NotificationHandler)
+	var notificationClient *notificationclient.Client
+	if cfg.NotificationService.Addr != "" {
+		notificationClient, err = notificationclient.New(cfg.NotificationService.Addr)
+		if err != nil {
+			log.Error("failed to connect to notification service", "error", err, "addr", cfg.NotificationService.Addr)
+			panic(err)
+		}
+		log.Info("notification service client connected", "addr", cfg.NotificationService.Addr)
+	}
+
 	ssoService := service.NewSsoService(log, kcClient, repo, userClient)
 	ssoMiddleware := transport.NewSSOMiddleware(log, ssoService)
 	ssoHandler := transport.NewSSOHandler(log, ssoService, kcClient)
 
 	userHandler := transport.NewUserHandler(log, userClient, ssoService, rentClient)
 	rentHandler := transport.NewRentHandler(log, rentClient)
+	notificationHandler := transport.NewNotificationHandler(log, notificationClient)
 
-	appRouter := transport.NewRouter(log, cfg.HTTP.AllowedOrigins, ssoHandler, ssoMiddleware, userHandler, rentHandler)
+	appRouter := transport.NewRouter(log, cfg.HTTP.AllowedOrigins, ssoHandler, ssoMiddleware, userHandler, rentHandler, notificationHandler)
 	hTTPServer := httpserver.NewServer(log, cfg.HTTP, appRouter)
 
 	return &App{

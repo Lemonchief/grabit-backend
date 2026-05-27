@@ -10,7 +10,7 @@ import (
 	"github.com/swaggo/swag"
 )
 
-func NewRouter(log *slog.Logger, allowedOrigins []string, ssoH *SSOHandler, ssoM *SSOMiddleware, userH *UserHandler, rentH *RentHandler) http.Handler {
+func NewRouter(log *slog.Logger, allowedOrigins []string, ssoH *SSOHandler, ssoM *SSOMiddleware, userH *UserHandler, rentH *RentHandler, notificationH *NotificationHandler) http.Handler {
 	mux := http.NewServeMux()
 
 	// Healthcheck
@@ -90,6 +90,27 @@ func NewRouter(log *slog.Logger, allowedOrigins []string, ssoH *SSOHandler, ssoM
 		mux.Handle("POST "+p+"/rent/bookings/{id}/cancel", ssoM.VerifySession(http.HandlerFunc(rentH.CancelBooking)))
 		mux.Handle("POST "+p+"/rent/bookings/{id}/extend", ssoM.VerifySession(http.HandlerFunc(rentH.ExtendBooking)))
 		mux.Handle("POST "+p+"/rent/bookings/{id}/reviews", ssoM.VerifySession(http.HandlerFunc(rentH.CreateReview)))
+	}
+
+	// --- NOTIFICATIONS: public (no auth) ---
+	for _, prefix := range []string{"web", "mobile"} {
+		p := "/api/v1/" + prefix
+		mux.HandleFunc("GET "+p+"/notifications/vapid-public-key", notificationH.GetVapidPublicKey)
+	}
+
+	// --- NOTIFICATIONS: protected (VerifySession middleware) ---
+	for _, prefix := range []string{"web", "mobile"} {
+		p := "/api/v1/" + prefix
+		mux.Handle("GET "+p+"/notifications", ssoM.VerifySession(http.HandlerFunc(notificationH.GetNotifications)))
+		mux.Handle("POST "+p+"/notifications/mark-read", ssoM.VerifySession(http.HandlerFunc(notificationH.MarkAsRead)))
+		mux.Handle("POST "+p+"/notifications/mark-all-read", ssoM.VerifySession(http.HandlerFunc(notificationH.MarkAllAsRead)))
+		mux.Handle("GET "+p+"/notifications/unread-count", ssoM.VerifySession(http.HandlerFunc(notificationH.GetUnreadCount)))
+		mux.Handle("POST "+p+"/notifications/web-push", ssoM.VerifySession(http.HandlerFunc(notificationH.RegisterWebPushSubscription)))
+		mux.Handle("DELETE "+p+"/notifications/web-push/{id}", ssoM.VerifySession(http.HandlerFunc(notificationH.UnregisterWebPushSubscription)))
+		mux.Handle("POST "+p+"/notifications/devices", ssoM.VerifySession(http.HandlerFunc(notificationH.RegisterDeviceToken)))
+		mux.Handle("DELETE "+p+"/notifications/devices/{token}", ssoM.VerifySession(http.HandlerFunc(notificationH.UnregisterDeviceToken)))
+		mux.Handle("GET "+p+"/notifications/preferences", ssoM.VerifySession(http.HandlerFunc(notificationH.GetPreferences)))
+		mux.Handle("PUT "+p+"/notifications/preferences", ssoM.VerifySession(http.HandlerFunc(notificationH.UpdatePreferences)))
 	}
 
 	var handler http.Handler = mux

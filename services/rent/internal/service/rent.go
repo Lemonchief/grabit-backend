@@ -19,9 +19,9 @@ type RentRepository interface {
 
 	// Listings
 	CreateListing(ctx context.Context, p postgres.CreateListingParams) (*postgres.Listing, error)
-	UpdateListing(ctx context.Context, listingID uuid.UUID, p postgres.UpdateListingParams) (*postgres.Listing, error)
+	UpdateListing(ctx context.Context, listingID uuid.UUID, p postgres.UpdateListingParams) error
 	GetListing(ctx context.Context, listingID uuid.UUID) (*postgres.Listing, error)
-	SetListingStatus(ctx context.Context, listingID uuid.UUID, status string) (*postgres.Listing, error)
+	SetListingStatus(ctx context.Context, listingID uuid.UUID, status string) error
 	SearchListings(ctx context.Context, p postgres.SearchListingsParams) ([]postgres.Listing, int64, error)
 	ReplaceAttributes(ctx context.Context, listingID uuid.UUID, attrs []postgres.ListingAttribute) error
 
@@ -54,7 +54,8 @@ type MediaStorage interface {
 }
 
 type EventPublisher interface {
-	Publish(ctx context.Context, event rabbitmq.ReviewCreatedEvent) error
+	PublishBookingEvent(ctx context.Context, event rabbitmq.BookingEvent) error
+	PublishReviewEvent(ctx context.Context, event rabbitmq.ReviewCreatedEvent) error
 }
 
 // ─── Service ──────────────────────────────────────────────────────────────────
@@ -101,17 +102,15 @@ func (s *RentService) UpdateListing(ctx context.Context, callerID uuid.UUID, lis
 		return nil, postgres.ErrForbidden
 	}
 
-	listing, err := s.repo.UpdateListing(ctx, listingID, p)
-	if err != nil {
+	if err = s.repo.UpdateListing(ctx, listingID, p); err != nil {
 		return nil, fmt.Errorf("service.UpdateListing: %w", err)
 	}
 	if len(attrs) > 0 {
 		if err = s.repo.ReplaceAttributes(ctx, listingID, attrs); err != nil {
 			return nil, fmt.Errorf("service.UpdateListing attrs: %w", err)
 		}
-		listing.Attributes = attrs
 	}
-	return listing, nil
+	return s.repo.GetListing(ctx, listingID)
 }
 
 func (s *RentService) DeleteListing(ctx context.Context, callerID, listingID uuid.UUID) error {
@@ -122,8 +121,7 @@ func (s *RentService) DeleteListing(ctx context.Context, callerID, listingID uui
 	if existing.OwnerID != callerID {
 		return postgres.ErrForbidden
 	}
-	_, err = s.repo.SetListingStatus(ctx, listingID, "deleted")
-	return err
+	return s.repo.SetListingStatus(ctx, listingID, "deleted")
 }
 
 func (s *RentService) GetListing(ctx context.Context, listingID uuid.UUID) (*postgres.Listing, error) {
@@ -162,7 +160,11 @@ func (s *RentService) setListingStatus(ctx context.Context, callerID, listingID 
 	if existing.Status != expectedStatus {
 		return nil, postgres.ErrInvalidState
 	}
-	return s.repo.SetListingStatus(ctx, listingID, newStatus)
+	if err = s.repo.SetListingStatus(ctx, listingID, newStatus); err != nil {
+		return nil, err
+	}
+	existing.Status = newStatus
+	return existing, nil
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -254,7 +256,7 @@ func (s *RentService) CreateBooking(ctx context.Context, renterID uuid.UUID, lis
 	hours := end.Sub(start).Hours()
 	totalPrice := float64(listing.PricePerHour) * float64(quantity) * hours
 
-	return s.repo.CreateBooking(ctx, postgres.CreateBookingParams{
+	booking, err := s.repo.CreateBooking(ctx, postgres.CreateBookingParams{
 		ListingID:  listingID,
 		RenterID:   renterID,
 		Quantity:   quantity,
@@ -262,6 +264,26 @@ func (s *RentService) CreateBooking(ctx context.Context, renterID uuid.UUID, lis
 		EndTime:    end,
 		TotalPrice: totalPrice,
 	})
+	if err != nil {
+		return nil, err
+	}
+
+	if s.publisher != nil {
+		event := rabbitmq.BookingEvent{
+			EventType:       "booking.created",
+			BookingID:       booking.ID.String(),
+			ListingID:       listing.ID.String(),
+			ListingTitle:    listing.Title,
+			RecipientUserID: listing.OwnerID.String(),
+			ActorUserID:     renterID.String(),
+			StartTime:       start.Format(time.RFC3339),
+			EndTime:         end.Format(time.RFC3339),
+		}
+		if err = s.publisher.PublishBookingEvent(ctx, event); err != nil {
+			s.log.Warn("failed to publish booking.created", "error", err)
+		}
+	}
+	return booking, nil
 }
 
 func (s *RentService) GetBooking(ctx context.Context, callerID, bookingID uuid.UUID) (*postgres.Booking, error) {
@@ -301,7 +323,7 @@ func (s *RentService) GetListingBookings(ctx context.Context, callerID, listingI
 }
 
 func (s *RentService) ApproveBooking(ctx context.Context, callerID, bookingID uuid.UUID) (*postgres.Booking, error) {
-	return s.transitionBooking(ctx, callerID, bookingID, "approved", func(b *postgres.Booking, listing *postgres.Listing) error {
+	b, l, err := s.transitionBooking(ctx, callerID, bookingID, "approved", func(b *postgres.Booking, listing *postgres.Listing) error {
 		if listing.OwnerID != callerID {
 			return postgres.ErrForbidden
 		}
@@ -310,10 +332,15 @@ func (s *RentService) ApproveBooking(ctx context.Context, callerID, bookingID uu
 		}
 		return nil
 	})
+	if err != nil {
+		return nil, err
+	}
+	s.publishBookingEvent(ctx, "booking.confirmed", b, l, callerID, b.RenterID)
+	return b, nil
 }
 
 func (s *RentService) RejectBooking(ctx context.Context, callerID, bookingID uuid.UUID) (*postgres.Booking, error) {
-	return s.transitionBooking(ctx, callerID, bookingID, "rejected", func(b *postgres.Booking, listing *postgres.Listing) error {
+	b, l, err := s.transitionBooking(ctx, callerID, bookingID, "rejected", func(b *postgres.Booking, listing *postgres.Listing) error {
 		if listing.OwnerID != callerID {
 			return postgres.ErrForbidden
 		}
@@ -322,10 +349,15 @@ func (s *RentService) RejectBooking(ctx context.Context, callerID, bookingID uui
 		}
 		return nil
 	})
+	if err != nil {
+		return nil, err
+	}
+	s.publishBookingEvent(ctx, "booking.rejected", b, l, callerID, b.RenterID)
+	return b, nil
 }
 
 func (s *RentService) CancelBooking(ctx context.Context, callerID, bookingID uuid.UUID) (*postgres.Booking, error) {
-	return s.transitionBooking(ctx, callerID, bookingID, "cancelled", func(b *postgres.Booking, listing *postgres.Listing) error {
+	b, l, err := s.transitionBooking(ctx, callerID, bookingID, "cancelled", func(b *postgres.Booking, listing *postgres.Listing) error {
 		if !s.isBookingParticipant(ctx, callerID, b) {
 			return postgres.ErrForbidden
 		}
@@ -334,6 +366,15 @@ func (s *RentService) CancelBooking(ctx context.Context, callerID, bookingID uui
 		}
 		return nil
 	})
+	if err != nil {
+		return nil, err
+	}
+	recipientID := l.OwnerID
+	if callerID == l.OwnerID {
+		recipientID = b.RenterID
+	}
+	s.publishBookingEvent(ctx, "booking.cancelled", b, l, callerID, recipientID)
+	return b, nil
 }
 
 func (s *RentService) ExtendBooking(ctx context.Context, callerID, bookingID uuid.UUID, newEnd time.Time) (*postgres.Booking, error) {
@@ -414,15 +455,29 @@ func (s *RentService) CreateReview(ctx context.Context, callerID uuid.UUID, book
 		}
 	}
 
-	// Publish review.created event for owner_to_renter (User Service updates user rating)
-	if reviewType == "owner_to_renter" && s.publisher != nil {
-		event := rabbitmq.ReviewCreatedEvent{
-			UserID:    b.RenterID.String(),
-			Role:      "renter",
-			Rating:    float64(rating),
-			ListingID: b.ListingID.String(),
+	if s.publisher != nil {
+		var event rabbitmq.ReviewCreatedEvent
+		switch reviewType {
+		case "owner_to_renter":
+			event = rabbitmq.ReviewCreatedEvent{
+				UserID:       b.RenterID.String(),
+				ActorUserID:  callerID.String(),
+				Role:         "renter",
+				Rating:       float64(rating),
+				ListingID:    b.ListingID.String(),
+				ListingTitle: listing.Title,
+			}
+		case "renter_to_listing":
+			event = rabbitmq.ReviewCreatedEvent{
+				UserID:       listing.OwnerID.String(),
+				ActorUserID:  callerID.String(),
+				Role:         "owner",
+				Rating:       float64(rating),
+				ListingID:    b.ListingID.String(),
+				ListingTitle: listing.Title,
+			}
 		}
-		if err = s.publisher.Publish(ctx, event); err != nil {
+		if err = s.publisher.PublishReviewEvent(ctx, event); err != nil {
 			s.log.Warn("failed to publish review.created", "error", err)
 		}
 	}
@@ -448,22 +503,44 @@ func (s *RentService) GetUserReviews(ctx context.Context, userID uuid.UUID, page
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
 
-func (s *RentService) transitionBooking(ctx context.Context, callerID, bookingID uuid.UUID, newStatus string, validate func(*postgres.Booking, *postgres.Listing) error) (*postgres.Booking, error) {
+func (s *RentService) transitionBooking(ctx context.Context, callerID, bookingID uuid.UUID, newStatus string, validate func(*postgres.Booking, *postgres.Listing) error) (*postgres.Booking, *postgres.Listing, error) {
 	b, err := s.repo.GetBooking(ctx, bookingID)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	listing, err := s.repo.GetListing(ctx, b.ListingID)
+	l, err := s.repo.GetListing(ctx, b.ListingID)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	if err = validate(b, listing); err != nil {
-		return nil, err
+	if err = validate(b, l); err != nil {
+		return nil, nil, err
 	}
-	return s.repo.UpdateBookingStatus(ctx, bookingID, newStatus)
+	updated, err := s.repo.UpdateBookingStatus(ctx, bookingID, newStatus)
+	if err != nil {
+		return nil, nil, err
+	}
+	return updated, l, nil
+}
+
+func (s *RentService) publishBookingEvent(ctx context.Context, eventType string, b *postgres.Booking, l *postgres.Listing, actorID, recipientID uuid.UUID) {
+	if s.publisher == nil {
+		return
+	}
+	event := rabbitmq.BookingEvent{
+		EventType:       eventType,
+		BookingID:       b.ID.String(),
+		ListingID:       l.ID.String(),
+		ListingTitle:    l.Title,
+		RecipientUserID: recipientID.String(),
+		ActorUserID:     actorID.String(),
+		StartTime:       b.StartTime.Format(time.RFC3339),
+		EndTime:         b.EndTime.Format(time.RFC3339),
+	}
+	if err := s.publisher.PublishBookingEvent(ctx, event); err != nil {
+		s.log.Warn("failed to publish booking event", "event_type", eventType, "error", err)
+	}
 }
 
 func (s *RentService) isBookingParticipant(_ context.Context, callerID uuid.UUID, b *postgres.Booking) bool {
 	return b.RenterID == callerID
-	// Note: owner check is done separately via listing ownership when needed
 }

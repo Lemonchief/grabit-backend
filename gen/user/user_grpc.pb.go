@@ -20,16 +20,18 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	UserService_CreateUser_FullMethodName      = "/user.v1.UserService/CreateUser"
-	UserService_CompleteProfile_FullMethodName = "/user.v1.UserService/CompleteProfile"
-	UserService_UpdateProfile_FullMethodName   = "/user.v1.UserService/UpdateProfile"
-	UserService_GetMe_FullMethodName           = "/user.v1.UserService/GetMe"
-	UserService_UploadAvatar_FullMethodName    = "/user.v1.UserService/UploadAvatar"
-	UserService_RemoveAvatar_FullMethodName    = "/user.v1.UserService/RemoveAvatar"
-	UserService_DeleteUser_FullMethodName      = "/user.v1.UserService/DeleteUser"
-	UserService_GetUserProfile_FullMethodName  = "/user.v1.UserService/GetUserProfile"
-	UserService_CheckUsername_FullMethodName   = "/user.v1.UserService/CheckUsername"
-	UserService_UpdateLanguage_FullMethodName  = "/user.v1.UserService/UpdateLanguage"
+	UserService_CreateUser_FullMethodName         = "/user.v1.UserService/CreateUser"
+	UserService_CompleteProfile_FullMethodName    = "/user.v1.UserService/CompleteProfile"
+	UserService_UpdateProfile_FullMethodName      = "/user.v1.UserService/UpdateProfile"
+	UserService_GetMe_FullMethodName              = "/user.v1.UserService/GetMe"
+	UserService_UploadAvatar_FullMethodName       = "/user.v1.UserService/UploadAvatar"
+	UserService_RemoveAvatar_FullMethodName       = "/user.v1.UserService/RemoveAvatar"
+	UserService_DeleteUser_FullMethodName         = "/user.v1.UserService/DeleteUser"
+	UserService_GetUserProfile_FullMethodName     = "/user.v1.UserService/GetUserProfile"
+	UserService_CheckUsername_FullMethodName      = "/user.v1.UserService/CheckUsername"
+	UserService_UpdateLanguage_FullMethodName     = "/user.v1.UserService/UpdateLanguage"
+	UserService_GetUserProfileByID_FullMethodName = "/user.v1.UserService/GetUserProfileByID"
+	UserService_GetContactByUserID_FullMethodName = "/user.v1.UserService/GetContactByUserID"
 )
 
 // UserServiceClient is the client API for UserService service.
@@ -66,6 +68,11 @@ type UserServiceClient interface {
 	CheckUsername(ctx context.Context, in *CheckUsernameRequest, opts ...grpc.CallOption) (*CheckUsernameResponse, error)
 	// Смена языка интерфейса. Не перезаписывается при повторном входе.
 	UpdateLanguage(ctx context.Context, in *UpdateLanguageRequest, opts ...grpc.CallOption) (*UserResponse, error)
+	// Публичный: профиль пользователя по internal UUID (пара к GetUserProfile по username).
+	GetUserProfileByID(ctx context.Context, in *GetUserProfileByIDRequest, opts ...grpc.CallOption) (*PublicUserResponse, error)
+	// Internal: email + имя пользователя по internal UUID.
+	// Без JWT — вызывается только Notification Service изнутри Docker-сети.
+	GetContactByUserID(ctx context.Context, in *GetContactByUserIDRequest, opts ...grpc.CallOption) (*ContactResponse, error)
 }
 
 type userServiceClient struct {
@@ -176,6 +183,26 @@ func (c *userServiceClient) UpdateLanguage(ctx context.Context, in *UpdateLangua
 	return out, nil
 }
 
+func (c *userServiceClient) GetUserProfileByID(ctx context.Context, in *GetUserProfileByIDRequest, opts ...grpc.CallOption) (*PublicUserResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PublicUserResponse)
+	err := c.cc.Invoke(ctx, UserService_GetUserProfileByID_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *userServiceClient) GetContactByUserID(ctx context.Context, in *GetContactByUserIDRequest, opts ...grpc.CallOption) (*ContactResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ContactResponse)
+	err := c.cc.Invoke(ctx, UserService_GetContactByUserID_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // UserServiceServer is the server API for UserService service.
 // All implementations must embed UnimplementedUserServiceServer
 // for forward compatibility.
@@ -210,6 +237,11 @@ type UserServiceServer interface {
 	CheckUsername(context.Context, *CheckUsernameRequest) (*CheckUsernameResponse, error)
 	// Смена языка интерфейса. Не перезаписывается при повторном входе.
 	UpdateLanguage(context.Context, *UpdateLanguageRequest) (*UserResponse, error)
+	// Публичный: профиль пользователя по internal UUID (пара к GetUserProfile по username).
+	GetUserProfileByID(context.Context, *GetUserProfileByIDRequest) (*PublicUserResponse, error)
+	// Internal: email + имя пользователя по internal UUID.
+	// Без JWT — вызывается только Notification Service изнутри Docker-сети.
+	GetContactByUserID(context.Context, *GetContactByUserIDRequest) (*ContactResponse, error)
 	mustEmbedUnimplementedUserServiceServer()
 }
 
@@ -249,6 +281,12 @@ func (UnimplementedUserServiceServer) CheckUsername(context.Context, *CheckUsern
 }
 func (UnimplementedUserServiceServer) UpdateLanguage(context.Context, *UpdateLanguageRequest) (*UserResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method UpdateLanguage not implemented")
+}
+func (UnimplementedUserServiceServer) GetUserProfileByID(context.Context, *GetUserProfileByIDRequest) (*PublicUserResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetUserProfileByID not implemented")
+}
+func (UnimplementedUserServiceServer) GetContactByUserID(context.Context, *GetContactByUserIDRequest) (*ContactResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetContactByUserID not implemented")
 }
 func (UnimplementedUserServiceServer) mustEmbedUnimplementedUserServiceServer() {}
 func (UnimplementedUserServiceServer) testEmbeddedByValue()                     {}
@@ -451,6 +489,42 @@ func _UserService_UpdateLanguage_Handler(srv interface{}, ctx context.Context, d
 	return interceptor(ctx, in, info, handler)
 }
 
+func _UserService_GetUserProfileByID_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetUserProfileByIDRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(UserServiceServer).GetUserProfileByID(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: UserService_GetUserProfileByID_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(UserServiceServer).GetUserProfileByID(ctx, req.(*GetUserProfileByIDRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _UserService_GetContactByUserID_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetContactByUserIDRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(UserServiceServer).GetContactByUserID(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: UserService_GetContactByUserID_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(UserServiceServer).GetContactByUserID(ctx, req.(*GetContactByUserIDRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // UserService_ServiceDesc is the grpc.ServiceDesc for UserService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -497,6 +571,14 @@ var UserService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "UpdateLanguage",
 			Handler:    _UserService_UpdateLanguage_Handler,
+		},
+		{
+			MethodName: "GetUserProfileByID",
+			Handler:    _UserService_GetUserProfileByID_Handler,
+		},
+		{
+			MethodName: "GetContactByUserID",
+			Handler:    _UserService_GetContactByUserID_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

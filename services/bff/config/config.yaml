@@ -43,3 +43,6 @@ user_service:
 
 rent_service:
   addr: "rent:50052"
+
+notification_service:
+  addr: "${NOTIFICATION_SERVICE_ADDR}"
