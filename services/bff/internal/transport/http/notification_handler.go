@@ -229,7 +229,6 @@ func (h *NotificationHandler) GetUnreadCount(w http.ResponseWriter, r *http.Requ
 // @Success      200  {object}  APIResponse{data=VapidPublicKeyResp}
 // @Failure      500  {object}  ErrorResponse
 // @Router       /web/notifications/vapid-public-key [get]
-// @Router       /mobile/notifications/vapid-public-key [get]
 func (h *NotificationHandler) GetVapidPublicKey(w http.ResponseWriter, r *http.Request) {
 	resp, err := h.notification.GetVapidPublicKey(r.Context())
 	if err != nil {
@@ -249,7 +248,6 @@ func (h *NotificationHandler) GetVapidPublicKey(w http.ResponseWriter, r *http.R
 // @Success      200  {object}  OKResponse
 // @Failure      400  {object}  ErrorResponse
 // @Failure      401  {object}  ErrorResponse
-// @Router       /web/notifications/devices [post]
 // @Router       /mobile/notifications/devices [post]
 func (h *NotificationHandler) RegisterDeviceToken(w http.ResponseWriter, r *http.Request) {
 	token := tokenFromRequest(r)
@@ -277,7 +275,6 @@ func (h *NotificationHandler) RegisterDeviceToken(w http.ResponseWriter, r *http
 // @Param        token  path  string  true  "FCM-токен устройства"
 // @Success      200  {object}  OKResponse
 // @Failure      401  {object}  ErrorResponse
-// @Router       /web/notifications/devices/{token} [delete]
 // @Router       /mobile/notifications/devices/{token} [delete]
 func (h *NotificationHandler) UnregisterDeviceToken(w http.ResponseWriter, r *http.Request) {
 	token := tokenFromRequest(r)
@@ -302,7 +299,6 @@ func (h *NotificationHandler) UnregisterDeviceToken(w http.ResponseWriter, r *ht
 // @Failure      400  {object}  ErrorResponse
 // @Failure      401  {object}  ErrorResponse
 // @Router       /web/notifications/web-push [post]
-// @Router       /mobile/notifications/web-push [post]
 func (h *NotificationHandler) RegisterWebPushSubscription(w http.ResponseWriter, r *http.Request) {
 	token := tokenFromRequest(r)
 	var req RegisterWebPushReq
@@ -333,7 +329,6 @@ func (h *NotificationHandler) RegisterWebPushSubscription(w http.ResponseWriter,
 // @Success      200  {object}  OKResponse
 // @Failure      401  {object}  ErrorResponse
 // @Router       /web/notifications/web-push/{id} [delete]
-// @Router       /mobile/notifications/web-push/{id} [delete]
 func (h *NotificationHandler) UnregisterWebPushSubscription(w http.ResponseWriter, r *http.Request) {
 	token := tokenFromRequest(r)
 	subID := r.PathValue("id")

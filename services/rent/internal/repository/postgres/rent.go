@@ -562,7 +562,7 @@ func (r *Repository) CheckAvailability(ctx context.Context, listingID uuid.UUID,
 		          upper(b.booking_range) + (l.buffer_hours || ' hours')::interval,
 		          '[)'
 		      ) && tstzrange($2::timestamptz, $3::timestamptz, '[)')
-		HAVING COALESCE(SUM(b.quantity), 0) + $4 > l.quantity`
+		HAVING COALESCE(SUM(b.quantity), 0) + $4 > (SELECT quantity FROM listings WHERE id = $1)`
 
 	var sum int64
 	err := r.db.QueryRow(ctx, query, listingID, start, end, quantity, excludeBookingID).Scan(&sum)

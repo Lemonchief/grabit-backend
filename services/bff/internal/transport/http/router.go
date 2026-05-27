@@ -93,25 +93,27 @@ func NewRouter(log *slog.Logger, allowedOrigins []string, ssoH *SSOHandler, ssoM
 	}
 
 	// --- NOTIFICATIONS: public (no auth) ---
-	for _, prefix := range []string{"web", "mobile"} {
-		p := "/api/v1/" + prefix
-		mux.HandleFunc("GET "+p+"/notifications/vapid-public-key", notificationH.GetVapidPublicKey)
-	}
+	// vapid-public-key — web only (браузерные push-подписки)
+	mux.HandleFunc("GET /api/v1/web/notifications/vapid-public-key", notificationH.GetVapidPublicKey)
 
-	// --- NOTIFICATIONS: protected (VerifySession middleware) ---
+	// --- NOTIFICATIONS: protected — общие (inbox + preferences) ---
 	for _, prefix := range []string{"web", "mobile"} {
 		p := "/api/v1/" + prefix
 		mux.Handle("GET "+p+"/notifications", ssoM.VerifySession(http.HandlerFunc(notificationH.GetNotifications)))
 		mux.Handle("POST "+p+"/notifications/mark-read", ssoM.VerifySession(http.HandlerFunc(notificationH.MarkAsRead)))
 		mux.Handle("POST "+p+"/notifications/mark-all-read", ssoM.VerifySession(http.HandlerFunc(notificationH.MarkAllAsRead)))
 		mux.Handle("GET "+p+"/notifications/unread-count", ssoM.VerifySession(http.HandlerFunc(notificationH.GetUnreadCount)))
-		mux.Handle("POST "+p+"/notifications/web-push", ssoM.VerifySession(http.HandlerFunc(notificationH.RegisterWebPushSubscription)))
-		mux.Handle("DELETE "+p+"/notifications/web-push/{id}", ssoM.VerifySession(http.HandlerFunc(notificationH.UnregisterWebPushSubscription)))
-		mux.Handle("POST "+p+"/notifications/devices", ssoM.VerifySession(http.HandlerFunc(notificationH.RegisterDeviceToken)))
-		mux.Handle("DELETE "+p+"/notifications/devices/{token}", ssoM.VerifySession(http.HandlerFunc(notificationH.UnregisterDeviceToken)))
 		mux.Handle("GET "+p+"/notifications/preferences", ssoM.VerifySession(http.HandlerFunc(notificationH.GetPreferences)))
 		mux.Handle("PUT "+p+"/notifications/preferences", ssoM.VerifySession(http.HandlerFunc(notificationH.UpdatePreferences)))
 	}
+
+	// --- NOTIFICATIONS: protected — web only (Web Push / VAPID) ---
+	mux.Handle("POST /api/v1/web/notifications/web-push", ssoM.VerifySession(http.HandlerFunc(notificationH.RegisterWebPushSubscription)))
+	mux.Handle("DELETE /api/v1/web/notifications/web-push/{id}", ssoM.VerifySession(http.HandlerFunc(notificationH.UnregisterWebPushSubscription)))
+
+	// --- NOTIFICATIONS: protected — mobile only (FCM device tokens) ---
+	mux.Handle("POST /api/v1/mobile/notifications/devices", ssoM.VerifySession(http.HandlerFunc(notificationH.RegisterDeviceToken)))
+	mux.Handle("DELETE /api/v1/mobile/notifications/devices/{token}", ssoM.VerifySession(http.HandlerFunc(notificationH.UnregisterDeviceToken)))
 
 	var handler http.Handler = mux
 	handler = RequestLog(log)(handler)

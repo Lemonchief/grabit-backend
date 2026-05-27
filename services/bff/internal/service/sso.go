@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"log/slog"
 	"time"
@@ -101,7 +102,7 @@ func (s *SSOService) GetValidSession(ctx context.Context, sessionID, clientType 
 	}
 
 	if !data.Token.Valid() {
-		s.log.Info("token expired, attempting refresh", "session_id", sessionID, "client", clientType)
+		s.log.Info("token expired, attempting refresh", "session_id", sessionID, "client", clientType, "expiry", data.Token.Expiry)
 		newData, err := s.refreshSession(ctx, sessionID, clientType, data)
 		if err != nil {
 			s.log.Error("failed to refresh session", "op", op, "session_id", sessionID, "error", err)
@@ -118,9 +119,16 @@ func (s *SSOService) refreshSession(ctx context.Context, sessionID, clientType s
 
 	newToken, err := s.keycloak.RefreshToken(ctx, old.Token.RefreshToken, clientType)
 	if err != nil {
-		s.log.Warn("refresh token expired or invalid", "session_id", sessionID, "error", err)
-		if delErr := s.repo.Delete(ctx, sessionID); delErr != nil {
-			s.log.Warn("failed to delete expired session from redis", "op", op, "session_id", sessionID, "error", delErr)
+		// Удаляем сессию только если Keycloak явно отклонил refresh token (HTTP 400 invalid_grant).
+		// При сетевых ошибках или временной недоступности Keycloak сессию сохраняем.
+		var retrieveErr *oauth2.RetrieveError
+		if errors.As(err, &retrieveErr) && retrieveErr.Response != nil && retrieveErr.Response.StatusCode == 400 {
+			s.log.Warn("refresh token rejected by Keycloak, deleting session", "session_id", sessionID, "error", err)
+			if delErr := s.repo.Delete(ctx, sessionID); delErr != nil {
+				s.log.Warn("failed to delete rejected session from redis", "op", op, "session_id", sessionID, "error", delErr)
+			}
+		} else {
+			s.log.Warn("transient error refreshing token, session preserved", "session_id", sessionID, "error", err)
 		}
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}

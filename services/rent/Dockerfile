@@ -6,9 +6,11 @@ WORKDIR /workspace
 COPY go.work go.work.sum ./
 COPY gen/user/go.mod gen/user/go.sum gen/user/
 COPY gen/rent/go.mod gen/rent/go.sum gen/rent/
+COPY gen/notification/go.mod gen/notification/go.sum gen/notification/
 COPY services/bff/go.mod services/bff/go.sum services/bff/
 COPY services/user/go.mod services/user/go.sum services/user/
 COPY services/rent/go.mod services/rent/go.sum services/rent/
+COPY services/notification/go.mod services/notification/go.sum services/notification/
 
 # Скачиваем зависимости (кэшируется если go.mod/go.sum не менялись)
 RUN cd services/rent && go mod download
