@@ -1,3 +1,18 @@
+http:
+  routers:
+    frontend:
+      rule: "Host(`grabit.localhost`)"
+      entryPoints: [https]
+      tls: {}
+      service: frontend
+      priority: 1
+  services:
+    frontend:
+      loadBalancer:
+        passHostHeader: true
+        servers:
+          - url: "http://host.docker.internal:5173"
+
 tls:
   certificates:
     - certFile: /etc/traefik/cert/localhost.pem
