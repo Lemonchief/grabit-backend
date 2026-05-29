@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"strings"
 
 	"github.com/GrabIt-org/grabit-backend/services/bff/internal/config"
 	"golang.org/x/oauth2"
@@ -13,10 +14,12 @@ import (
 type KeycloakClient struct {
 	configs     map[string]*oauth2.Config
 	publicHosts map[string]string // clientType → hostname used during login (e.g. "keycloak.localhost")
+	logoutURL   string            // http://keycloak:8080/realms/grabit/protocol/openid-connect/logout
 }
 
 func NewKeycloakClient(cfg config.KeycloakConfig) *KeycloakClient {
 	tokenURL := cfg.InternalURL + "/protocol/openid-connect/token"
+	logoutURL := cfg.InternalURL + "/protocol/openid-connect/revoke"
 
 	mobileAuthBase := cfg.BaseURL
 	if cfg.MobileBaseURL != "" {
@@ -59,6 +62,7 @@ func NewKeycloakClient(cfg config.KeycloakConfig) *KeycloakClient {
 			"web":    webHost,
 			"mobile": mobileHost,
 		},
+		logoutURL: logoutURL,
 	}
 }
 
@@ -106,6 +110,34 @@ func (k *KeycloakClient) RefreshToken(ctx context.Context, refreshToken string, 
 		return nil, err
 	}
 	return c.TokenSource(k.ctxWithForwardedHost(ctx, clientType), &oauth2.Token{RefreshToken: refreshToken}).Token()
+}
+
+// LogoutSession завершает SSO-сессию Keycloak через backchannel logout.
+// Ошибка не критична — Redis-сессия удаляется в любом случае.
+func (k *KeycloakClient) LogoutSession(ctx context.Context, refreshToken, clientType string) error {
+	c, err := k.cfg(clientType)
+	if err != nil {
+		return err
+	}
+	body := url.Values{
+		"client_id":     {c.ClientID},
+		"client_secret": {c.ClientSecret},
+		"token":         {refreshToken},
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, k.logoutURL, strings.NewReader(body.Encode()))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = resp.Body.Close() }()
+	if resp.StatusCode != http.StatusNoContent && resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("keycloak logout returned status %d", resp.StatusCode)
+	}
+	return nil
 }
 
 // forwardedHostTransport добавляет X-Forwarded-Host и X-Forwarded-Proto к каждому запросу.

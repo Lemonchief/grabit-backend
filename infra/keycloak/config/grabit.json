@@ -1,6 +1,7 @@
 {
   "id" : "8e9a650e-d5b0-4183-a7f1-5e111301156b",
   "realm" : "grabit",
+  "loginTheme" : "grabit",
   "notBefore" : 0,
   "defaultSignatureAlgorithm" : "RS256",
   "revokeRefreshToken" : false,
@@ -1481,7 +1482,7 @@
     "internalId" : "753b1b86-3ef5-479a-9570-a7720b0cce38",
     "providerId" : "yandex",
     "enabled" : true,
-    "updateProfileFirstLoginMode" : "on",
+    "updateProfileFirstLoginMode" : "off",
     "trustEmail" : true,
     "storeToken" : false,
     "addReadTokenRoleOnCreate" : false,

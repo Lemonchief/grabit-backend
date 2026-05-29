@@ -1799,7 +1799,7 @@ paths:
   /mobile/rent/listings/my:
     get:
       parameters:
-      - description: Фильтр по статусу (active | paused | closed)
+      - description: Фильтр по статусу (active | paused | deleted)
         in: query
         name: status
         type: string
@@ -1974,7 +1974,41 @@ paths:
           description: Пользователь не найден
           schema:
             $ref: '#/definitions/http.ErrorResponse'
-      summary: Публичный профиль
+      summary: Публичный профиль по username
+      tags:
+      - Users
+  /mobile/users/id/{id}:
+    get:
+      description: Возвращает публичный профиль пользователя по внутреннему ID. Авторизация
+        не требуется.
+      parameters:
+      - description: Внутренний ID пользователя (UUID)
+        example: '"550e8400-e29b-41d4-a716-446655440000"'
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/http.PublicUserProfileResp'
+              type: object
+        "400":
+          description: Невалидный UUID
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Пользователь не найден
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      summary: Публичный профиль по ID
       tags:
       - Users
   /mobile/users/me:
@@ -3353,7 +3387,7 @@ paths:
   /web/rent/listings/my:
     get:
       parameters:
-      - description: Фильтр по статусу (active | paused | closed)
+      - description: Фильтр по статусу (active | paused | deleted)
         in: query
         name: status
         type: string
@@ -3519,7 +3553,41 @@ paths:
           description: Пользователь не найден
           schema:
             $ref: '#/definitions/http.ErrorResponse'
-      summary: Публичный профиль
+      summary: Публичный профиль по username
+      tags:
+      - Users
+  /web/users/id/{id}:
+    get:
+      description: Возвращает публичный профиль пользователя по внутреннему ID. Авторизация
+        не требуется.
+      parameters:
+      - description: Внутренний ID пользователя (UUID)
+        example: '"550e8400-e29b-41d4-a716-446655440000"'
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/http.PublicUserProfileResp'
+              type: object
+        "400":
+          description: Невалидный UUID
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Пользователь не найден
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      summary: Публичный профиль по ID
       tags:
       - Users
   /web/users/me:

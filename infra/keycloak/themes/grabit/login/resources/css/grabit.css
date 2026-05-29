@@ -1,0 +1,331 @@
+/* GrabIt — Keycloak Login Theme */
+
+*, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    background: #F5F5F5;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 16px;
+    color: #1A1A1A;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+/* Page wrapper */
+.page-wrap {
+    width: 100%;
+    max-width: 400px;
+}
+
+/* Brand above card */
+.brand {
+    text-align: center;
+    margin-bottom: 24px;
+}
+
+.brand-name {
+    font-size: 36px;
+    font-weight: 800;
+    color: #FF8104;
+    letter-spacing: -1px;
+    line-height: 1;
+}
+
+.brand-tagline {
+    display: block;
+    font-size: 14px;
+    color: #888888;
+    margin-top: 6px;
+    font-weight: 400;
+}
+
+/* Card */
+.card {
+    background: #FFFFFF;
+    border: 1px solid #E8E8E8;
+    border-radius: 16px;
+    padding: 32px 28px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06), 0 8px 24px rgba(0, 0, 0, 0.04);
+}
+
+/* Card title */
+.card-title {
+    font-size: 20px;
+    font-weight: 700;
+    color: #1A1A1A;
+    margin-bottom: 24px;
+}
+
+/* Alert messages */
+.alert {
+    padding: 12px 14px;
+    border-radius: 10px;
+    font-size: 14px;
+    line-height: 1.5;
+    margin-bottom: 20px;
+}
+
+.alert-error {
+    background: #FFF4F4;
+    border: 1px solid #FFCCCC;
+    color: #C0392B;
+}
+
+.alert-warning {
+    background: #FFFBF0;
+    border: 1px solid #FFE0A0;
+    color: #7A5200;
+}
+
+.alert-success {
+    background: #F0FAF4;
+    border: 1px solid #B2DFC0;
+    color: #1E7B3C;
+}
+
+.alert-info {
+    background: #FFF8F0;
+    border: 1px solid #FFE0A0;
+    color: #7A5200;
+}
+
+/* Form */
+.form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.form-label {
+    font-size: 13px;
+    font-weight: 500;
+    color: #444444;
+}
+
+.form-input {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1.5px solid #E0E0E0;
+    border-radius: 10px;
+    font-size: 16px;
+    color: #1A1A1A;
+    background: #FAFAFA;
+    outline: none;
+    transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+    font-family: inherit;
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+.form-input:focus {
+    border-color: #FF8104;
+    background: #FFFFFF;
+    box-shadow: 0 0 0 3px rgba(245, 166, 35, 0.15);
+}
+
+.form-input::placeholder {
+    color: #C0C0C0;
+}
+
+.form-input:disabled {
+    background: #F5F5F5;
+    color: #888888;
+    cursor: not-allowed;
+}
+
+/* Primary button */
+.btn-primary {
+    width: 100%;
+    padding: 14px 18px;
+    background: #FF8104;
+    border: none;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 600;
+    color: #FFFFFF;
+    cursor: pointer;
+    text-align: center;
+    text-decoration: none;
+    display: block;
+    transition: background 0.15s, transform 0.1s;
+    font-family: inherit;
+    -webkit-appearance: none;
+    appearance: none;
+    margin-top: 4px;
+}
+
+.btn-primary:hover {
+    background: #FF8104;
+    color: #FFFFFF;
+    text-decoration: none;
+}
+
+.btn-primary:active {
+    transform: scale(0.98);
+}
+
+/* Secondary button */
+.btn-secondary {
+    width: 100%;
+    padding: 14px 18px;
+    background: #1A1A1A;
+    border: none;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 600;
+    color: #FFFFFF;
+    cursor: pointer;
+    text-align: center;
+    text-decoration: none;
+    display: block;
+    transition: background 0.15s;
+    font-family: inherit;
+    -webkit-appearance: none;
+    appearance: none;
+    margin-top: 8px;
+}
+
+.btn-secondary:hover {
+    background: #333333;
+    color: #FFFFFF;
+    text-decoration: none;
+}
+
+/* Social provider buttons */
+.social-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.btn-social {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    padding: 13px 18px;
+    background: #FFFFFF;
+    border: 1.5px solid #E0E0E0;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 500;
+    color: #1A1A1A;
+    cursor: pointer;
+    text-decoration: none;
+    transition: background 0.15s, border-color 0.15s;
+    gap: 10px;
+}
+
+.btn-social:hover {
+    background: #FAFAFA;
+    border-color: #C8C8C8;
+    color: #1A1A1A;
+    text-decoration: none;
+}
+
+/* Divider "или" */
+.divider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 20px 0;
+    color: #BBBBBB;
+    font-size: 13px;
+}
+
+.divider::before,
+.divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: #E8E8E8;
+}
+
+/* Footer links */
+.card-footer {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    margin-top: 20px;
+    flex-wrap: wrap;
+}
+
+.link {
+    font-size: 14px;
+    color: #FF8104;
+    text-decoration: none;
+    font-weight: 500;
+}
+
+.link:hover {
+    text-decoration: underline;
+}
+
+/* Status pages (error, info, expired) */
+.status-icon {
+    font-size: 48px;
+    text-align: center;
+    display: block;
+    margin-bottom: 16px;
+    line-height: 1;
+}
+
+.status-title {
+    font-size: 22px;
+    font-weight: 700;
+    text-align: center;
+    margin-bottom: 10px;
+    color: #1A1A1A;
+}
+
+.status-body {
+    font-size: 15px;
+    color: #666666;
+    text-align: center;
+    line-height: 1.6;
+    margin-bottom: 28px;
+}
+
+/* OTP credentials select */
+.otp-select select {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1.5px solid #E0E0E0;
+    border-radius: 10px;
+    font-size: 16px;
+    background: #FAFAFA;
+    outline: none;
+    font-family: inherit;
+    color: #1A1A1A;
+    cursor: pointer;
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+.otp-select select:focus {
+    border-color: #FF8104;
+    box-shadow: 0 0 0 3px rgba(245, 166, 35, 0.15);
+}
+
+/* Hint / subdued text */
+.hint {
+    font-size: 14px;
+    color: #666666;
+    line-height: 1.5;
+    margin-bottom: 20px;
+}

@@ -143,8 +143,15 @@ func (s *SSOService) refreshSession(ctx context.Context, sessionID, clientType s
 	return newData, nil
 }
 
-func (s *SSOService) Logout(ctx context.Context, sessionID string) error {
+func (s *SSOService) Logout(ctx context.Context, sessionID, clientType string) error {
 	const op = "service.SSOService.Logout"
+
+	if data, err := s.repo.Get(ctx, sessionID); err == nil && data.Token != nil {
+		if err := s.keycloak.LogoutSession(ctx, data.Token.RefreshToken, clientType); err != nil {
+			s.log.Warn("keycloak backchannel logout failed", "op", op, "session_id", sessionID, "error", err)
+		}
+	}
+
 	if err := s.repo.Delete(ctx, sessionID); err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}

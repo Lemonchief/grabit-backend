@@ -14,7 +14,7 @@ import (
 
 type SSOService interface {
 	Authorize(ctx context.Context, code, clientType string) (service.AuthorizeResult, error)
-	Logout(ctx context.Context, sessionID string) error
+	Logout(ctx context.Context, sessionID, clientType string) error
 	GetValidSession(ctx context.Context, sessionID, clientType string) (*service.SessionData, error)
 	GenerateState(ctx context.Context) (string, error)
 	VerifyAndDeleteState(ctx context.Context, state string) error
@@ -209,7 +209,7 @@ func (h *SSOHandler) Logout(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
 	defer cancel()
 
-	if err := h.svc.Logout(ctx, sessionID); err != nil {
+	if err := h.svc.Logout(ctx, sessionID, clientType); err != nil {
 		log.Error("failed to delete session from redis", "error", err, "session_id", sessionID)
 		writeError(w, http.StatusInternalServerError, "failed to logout")
 		return

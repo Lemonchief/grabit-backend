@@ -43,6 +43,7 @@ func NewRouter(log *slog.Logger, allowedOrigins []string, ssoH *SSOHandler, ssoM
 	for _, prefix := range []string{"web", "mobile"} {
 		p := "/api/v1/" + prefix
 		mux.HandleFunc("GET "+p+"/users/username-check", userH.CheckUsername)
+		mux.HandleFunc("GET "+p+"/users/id/{id}", userH.GetUserProfileByID)
 		mux.HandleFunc("GET "+p+"/users/{username}", userH.GetUserProfile)
 	}
 

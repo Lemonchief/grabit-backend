@@ -1171,7 +1171,7 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "type": "string",
-                        "description": "Фильтр по статусу (active | paused | closed)",
+                        "description": "Фильтр по статусу (active | paused | deleted)",
                         "name": "status",
                         "in": "query"
                     },
@@ -2087,6 +2087,60 @@ const docTemplate = `{
                 }
             }
         },
+        "/mobile/users/id/{id}": {
+            "get": {
+                "description": "Возвращает публичный профиль пользователя по внутреннему ID. Авторизация не требуется.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Users"
+                ],
+                "summary": "Публичный профиль по ID",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "example": "\"550e8400-e29b-41d4-a716-446655440000\"",
+                        "description": "Внутренний ID пользователя (UUID)",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/http.APIResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/http.PublicUserProfileResp"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Невалидный UUID",
+                        "schema": {
+                            "$ref": "#/definitions/http.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Пользователь не найден",
+                        "schema": {
+                            "$ref": "#/definitions/http.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/mobile/users/me": {
             "get": {
                 "security": [
@@ -2501,7 +2555,7 @@ const docTemplate = `{
                 "tags": [
                     "Users"
                 ],
-                "summary": "Публичный профиль",
+                "summary": "Публичный профиль по username",
                 "parameters": [
                     {
                         "type": "string",
@@ -3745,7 +3799,7 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "type": "string",
-                        "description": "Фильтр по статусу (active | paused | closed)",
+                        "description": "Фильтр по статусу (active | paused | deleted)",
                         "name": "status",
                         "in": "query"
                     },
@@ -4642,6 +4696,60 @@ const docTemplate = `{
                 }
             }
         },
+        "/web/users/id/{id}": {
+            "get": {
+                "description": "Возвращает публичный профиль пользователя по внутреннему ID. Авторизация не требуется.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Users"
+                ],
+                "summary": "Публичный профиль по ID",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "example": "\"550e8400-e29b-41d4-a716-446655440000\"",
+                        "description": "Внутренний ID пользователя (UUID)",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/http.APIResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/http.PublicUserProfileResp"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Невалидный UUID",
+                        "schema": {
+                            "$ref": "#/definitions/http.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Пользователь не найден",
+                        "schema": {
+                            "$ref": "#/definitions/http.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/web/users/me": {
             "get": {
                 "security": [
@@ -5056,7 +5164,7 @@ const docTemplate = `{
                 "tags": [
                     "Users"
                 ],
-                "summary": "Публичный профиль",
+                "summary": "Публичный профиль по username",
                 "parameters": [
                     {
                         "type": "string",

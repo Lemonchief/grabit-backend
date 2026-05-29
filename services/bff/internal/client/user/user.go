@@ -123,6 +123,15 @@ func (c *Client) UpdateLanguage(ctx context.Context, accessToken, language strin
 	return resp, nil
 }
 
+// GetUserProfileByID возвращает публичный профиль по внутреннему user_id (без авторизации).
+func (c *Client) GetUserProfileByID(ctx context.Context, userID string) (*pb.PublicUserResponse, error) {
+	resp, err := c.client.GetUserProfileByID(ctx, &pb.GetUserProfileByIDRequest{UserId: userID})
+	if err != nil {
+		return nil, fmt.Errorf("UserService.GetUserProfileByID: %w", err)
+	}
+	return resp, nil
+}
+
 // CheckUsername проверяет доступность username (без авторизации).
 func (c *Client) CheckUsername(ctx context.Context, username string) (bool, error) {
 	resp, err := c.client.CheckUsername(ctx, &pb.CheckUsernameRequest{Username: username})

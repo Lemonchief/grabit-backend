@@ -454,7 +454,7 @@ func (h *RentHandler) SearchListings(w http.ResponseWriter, r *http.Request) {
 // @Tags         Rent/Listings
 // @Security     BearerAuth
 // @Produce      json
-// @Param        status     query  string  false  "Фильтр по статусу (active | paused | closed)"
+// @Param        status     query  string  false  "Фильтр по статусу (active | paused | deleted)"
 // @Param        page       query  int     false  "Страница"
 // @Param        page_size  query  int     false  "Размер страницы"
 // @Success      200  {object}  APIResponse{data=SearchListingsResp}

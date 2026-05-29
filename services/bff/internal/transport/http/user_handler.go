@@ -27,6 +27,7 @@ type UserServiceClient interface {
 	RemoveAvatar(ctx context.Context, accessToken string) error
 	DeleteUser(ctx context.Context, accessToken string) error
 	GetUserProfile(ctx context.Context, username string) (*pb.PublicUserResponse, error)
+	GetUserProfileByID(ctx context.Context, userID string) (*pb.PublicUserResponse, error)
 	CheckUsername(ctx context.Context, username string) (bool, error)
 }
 
@@ -37,7 +38,7 @@ type ListingsCounter interface {
 
 // SSOLogout — подмножество SSOService, нужное UserHandler для удаления сессии при DeleteUser.
 type SSOLogout interface {
-	Logout(ctx context.Context, sessionID string) error
+	Logout(ctx context.Context, sessionID, clientType string) error
 }
 
 // ─── Request DTOs ─────────────────────────────────────────────────────────────
@@ -291,7 +292,7 @@ func (h *UserHandler) DeleteUser(w http.ResponseWriter, r *http.Request) {
 	// session_id берём из контекста: middleware кладёт его туда до того,
 	// как перезаписывает Authorization хедер access token-ом Keycloak.
 	if sessionID, ok := r.Context().Value(sessionIDKey).(string); ok && sessionID != "" {
-		if err := h.ssoSvc.Logout(ctx, sessionID); err != nil {
+		if err := h.ssoSvc.Logout(ctx, sessionID, clientType); err != nil {
 			log.Warn("failed to revoke session after delete", "error", err)
 		}
 	}
@@ -387,7 +388,7 @@ func (h *UserHandler) RemoveAvatar(w http.ResponseWriter, r *http.Request) {
 }
 
 // GetUserProfile godoc
-// @Summary      Публичный профиль
+// @Summary      Публичный профиль по username
 // @Description  Возвращает публичный профиль пользователя по username. Авторизация не требуется.
 // @Tags         Users
 // @Produce      json
@@ -406,6 +407,37 @@ func (h *UserHandler) GetUserProfile(w http.ResponseWriter, r *http.Request) {
 	resp, err := h.userSvc.GetUserProfile(ctx, username)
 	if err != nil {
 		log.Error("GetUserProfile failed", "error", err, "username", username)
+		writeGRPCError(w, err)
+		return
+	}
+
+	count := h.fetchListingsCount(ctx, resp.Id)
+	result := toPublicUserProfileResp(resp)
+	result.ActiveListingsCount = count
+	writeSuccess(w, http.StatusOK, result)
+}
+
+// GetUserProfileByID godoc
+// @Summary      Публичный профиль по ID
+// @Description  Возвращает публичный профиль пользователя по внутреннему ID. Авторизация не требуется.
+// @Tags         Users
+// @Produce      json
+// @Param        id  path  string  true  "Внутренний ID пользователя (UUID)"  example("550e8400-e29b-41d4-a716-446655440000")
+// @Success      200  {object}  APIResponse{data=PublicUserProfileResp}
+// @Failure      400  {object}  ErrorResponse  "Невалидный UUID"
+// @Failure      404  {object}  ErrorResponse  "Пользователь не найден"
+// @Router       /web/users/id/{id} [get]
+// @Router       /mobile/users/id/{id} [get]
+func (h *UserHandler) GetUserProfileByID(w http.ResponseWriter, r *http.Request) {
+	log := h.log.With("request_id", RequestIDFromContext(r.Context()))
+	id := r.PathValue("id")
+
+	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
+	defer cancel()
+
+	resp, err := h.userSvc.GetUserProfileByID(ctx, id)
+	if err != nil {
+		log.Error("GetUserProfileByID failed", "error", err, "id", id)
 		writeGRPCError(w, err)
 		return
 	}
