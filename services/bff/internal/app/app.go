@@ -26,7 +26,11 @@ func New(ctx context.Context, log *slog.Logger, cfg *config.Config) *App {
 		panic(err)
 	}
 
-	kcClient := client.NewKeycloakClient(cfg.Keycloak)
+	kcClient, err := client.NewKeycloakClient(cfg.Keycloak)
+	if err != nil {
+		log.Error("failed to init keycloak client", "error", err)
+		panic(err)
+	}
 
 	// User Service gRPC client (optional — nil-safe in SSOService)
 	var userClient *userclient.Client

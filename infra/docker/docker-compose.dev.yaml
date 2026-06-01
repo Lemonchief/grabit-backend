@@ -18,13 +18,9 @@ services:
       - ../traefik/cert:/etc/traefik/cert:ro
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.traefik.entrypoints=http"
-      - "traefik.http.routers.traefik.rule=Host(`traefik-dashboard.localhost`)"
       - "traefik.http.middlewares.traefik-auth.basicauth.users=${TRAEFIK_AUTH}"
-      - "traefik.http.middlewares.traefik-https-redirect.redirectscheme.scheme=https"
-      - "traefik.http.routers.traefik.middlewares=traefik-https-redirect"
       - "traefik.http.routers.traefik-secure.entrypoints=https"
-      - "traefik.http.routers.traefik-secure.rule=Host(`traefik-dashboard.localhost`)"
+      - "traefik.http.routers.traefik-secure.rule=Host(`traefik-dashboard.test`)"
       - "traefik.http.routers.traefik-secure.middlewares=traefik-auth"
       - "traefik.http.routers.traefik-secure.tls=true"
       - "traefik.http.routers.traefik-secure.service=api@internal"
@@ -63,13 +59,8 @@ services:
       - "traefik.enable=true"
       - "traefik.docker.network=proxy"
 
-      - "traefik.http.routers.keycloak.entrypoints=http"
-      - "traefik.http.routers.keycloak.rule=Host(`keycloak.localhost`) || Host(`keycloak.test`)"
-      - "traefik.http.routers.keycloak.middlewares=keycloak-https-redirect"
-      - "traefik.http.middlewares.keycloak-https-redirect.redirectscheme.scheme=https"
-
       - "traefik.http.routers.keycloak-secure.entrypoints=https"
-      - "traefik.http.routers.keycloak-secure.rule=Host(`keycloak.localhost`) || Host(`keycloak.test`)"
+      - "traefik.http.routers.keycloak-secure.rule=Host(`keycloak.test`)"
       - "traefik.http.routers.keycloak-secure.tls=true"
 
       - "traefik.http.routers.keycloak-secure.service=keycloak"
@@ -178,13 +169,13 @@ services:
       - "traefik.docker.network=proxy"
       # MinIO Console (UI)
       - "traefik.http.routers.minio-console.entrypoints=https"
-      - "traefik.http.routers.minio-console.rule=Host(`minio.localhost`)"
+      - "traefik.http.routers.minio-console.rule=Host(`minio.test`)"
       - "traefik.http.routers.minio-console.tls=true"
       - "traefik.http.routers.minio-console.service=minio-console"
       - "traefik.http.services.minio-console.loadbalancer.server.port=9001"
       # MinIO S3 API — публичный доступ к объектам (аватары и т.д.)
       - "traefik.http.routers.minio-api.entrypoints=https"
-      - "traefik.http.routers.minio-api.rule=Host(`media.localhost`)"
+      - "traefik.http.routers.minio-api.rule=Host(`media.test`)"
       - "traefik.http.routers.minio-api.tls=true"
       - "traefik.http.routers.minio-api.service=minio-api"
       - "traefik.http.services.minio-api.loadbalancer.server.port=9000"
@@ -210,7 +201,7 @@ services:
       - "traefik.enable=true"
       - "traefik.docker.network=proxy"
       - "traefik.http.routers.rabbitmq.entrypoints=https"
-      - "traefik.http.routers.rabbitmq.rule=Host(`rabbitmq.localhost`)"
+      - "traefik.http.routers.rabbitmq.rule=Host(`rabbitmq.test`)"
       - "traefik.http.routers.rabbitmq.tls=true"
       - "traefik.http.routers.rabbitmq.service=rabbitmq"
       - "traefik.http.services.rabbitmq.loadbalancer.server.port=15672"
@@ -243,7 +234,7 @@ services:
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.adminer.entrypoints=https"
-      - "traefik.http.routers.adminer.rule=Host(`adminer.localhost`)"
+      - "traefik.http.routers.adminer.rule=Host(`adminer.test`)"
       - "traefik.http.routers.adminer.tls=true"
       - "traefik.http.services.adminer.loadbalancer.server.port=8080"
 
@@ -276,7 +267,7 @@ services:
       - "traefik.enable=true"
       - "traefik.docker.network=proxy"
       - "traefik.http.routers.mailhog.entrypoints=https"
-      - "traefik.http.routers.mailhog.rule=Host(`mailhog.localhost`)"
+      - "traefik.http.routers.mailhog.rule=Host(`mailhog.test`)"
       - "traefik.http.routers.mailhog.tls=true"
       - "traefik.http.services.mailhog.loadbalancer.server.port=8025"
 

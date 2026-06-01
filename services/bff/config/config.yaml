@@ -9,7 +9,7 @@ http:
   idle_timeout: 60s
   allowed_origins:
     - "http://localhost:5173"
-    - "https://grabit.localhost"
+    - "https://grabit.test"
 
 redis:
   host: "redis"
@@ -25,13 +25,12 @@ redis:
   poo1l_size: 10
 
 keycloak:
-  base_url: "https://keycloak.localhost/realms/grabit"
-  mobile_base_url: "https://keycloak.test/realms/grabit"
+  base_url: "https://keycloak.test/realms/grabit"
   internal_url: "http://keycloak:8080/realms/grabit"
   web:
     client_id: "grabit-web"
     client_secret: "${KEYCLOAK_WEB_SECRET}"
-    redirect_url: "https://grabit.localhost/api/v1/web/sso/callback"
+    redirect_url: "https://grabit.test/api/v1/web/sso/callback"
   mobile:
     client_id: "grabit-mobile"
     client_secret: "${KEYCLOAK_MOBILE_SECRET}"

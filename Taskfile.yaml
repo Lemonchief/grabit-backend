@@ -46,16 +46,14 @@ tasks:
       - mkcert
           -cert-file infra/traefik/cert/localhost.pem
           -key-file  infra/traefik/cert/localhost-key.pem
-          grabit.localhost
-          keycloak.localhost
-          minio.localhost
-          media.localhost
-          rabbitmq.localhost
-          traefik-dashboard.localhost
           grabit.test
           keycloak.test
-          adminer.localhost
-          mailhog.localhost
+          minio.test
+          media.test
+          rabbitmq.test
+          traefik-dashboard.test
+          adminer.test
+          mailhog.test
           localhost
           127.0.0.1
           ::1

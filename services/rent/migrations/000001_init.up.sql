@@ -69,7 +69,7 @@ CREATE INDEX idx_availability_listing ON listing_availability(listing_id);
 CREATE TABLE listing_media (
     id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     listing_id  UUID NOT NULL REFERENCES listings(id) ON DELETE CASCADE,
-    url         TEXT NOT NULL,
+    object_key  TEXT NOT NULL,
     media_type  TEXT NOT NULL CHECK (media_type IN ('photo', 'video')),
     sort_order  INT  NOT NULL DEFAULT 0
 );

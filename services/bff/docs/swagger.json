@@ -9,7 +9,7 @@
         "contact": {},
         "version": "1.0"
     },
-    "host": "grabit.localhost",
+    "host": "grabit.test",
     "basePath": "/api/v1",
     "paths": {
         "/mobile/notifications": {
@@ -5606,7 +5606,7 @@
                 },
                 "url": {
                     "type": "string",
-                    "example": "https://media.grabit.localhost/listings/abc.jpg"
+                    "example": "https://media.test/listings/abc.jpg"
                 }
             }
         },
@@ -6072,7 +6072,7 @@
                 },
                 "url": {
                     "type": "string",
-                    "example": "https://media.grabit.localhost/listings/abc.jpg"
+                    "example": "https://media.test/listings/abc.jpg"
                 }
             }
         },

@@ -49,8 +49,9 @@ type RentRepository interface {
 }
 
 type MediaStorage interface {
-	UploadMedia(ctx context.Context, listingID, mediaID uuid.UUID, contentType string, data []byte) (string, error)
-	DeleteMedia(ctx context.Context, objectName string) error
+	UploadMedia(ctx context.Context, listingID, mediaID uuid.UUID, data []byte) (string, error)
+	DeleteMedia(ctx context.Context, objectKey string) error
+	URL(objectKey string) string
 }
 
 type EventPublisher interface {
@@ -90,6 +91,7 @@ func (s *RentService) CreateListing(ctx context.Context, ownerID uuid.UUID, p po
 		return nil, fmt.Errorf("service.CreateListing: %w", err)
 	}
 	s.log.Info("listing created", "id", listing.ID, "owner_id", ownerID)
+	s.resolveListingMedia(listing)
 	return listing, nil
 }
 
@@ -110,7 +112,12 @@ func (s *RentService) UpdateListing(ctx context.Context, callerID uuid.UUID, lis
 			return nil, fmt.Errorf("service.UpdateListing attrs: %w", err)
 		}
 	}
-	return s.repo.GetListing(ctx, listingID)
+	listing, err := s.repo.GetListing(ctx, listingID)
+	if err != nil {
+		return nil, err
+	}
+	s.resolveListingMedia(listing)
+	return listing, nil
 }
 
 func (s *RentService) DeleteListing(ctx context.Context, callerID, listingID uuid.UUID) error {
@@ -125,15 +132,27 @@ func (s *RentService) DeleteListing(ctx context.Context, callerID, listingID uui
 }
 
 func (s *RentService) GetListing(ctx context.Context, listingID uuid.UUID) (*postgres.Listing, error) {
-	return s.repo.GetListing(ctx, listingID)
+	listing, err := s.repo.GetListing(ctx, listingID)
+	if err != nil {
+		return nil, err
+	}
+	s.resolveListingMedia(listing)
+	return listing, nil
 }
 
 func (s *RentService) SearchListings(ctx context.Context, p postgres.SearchListingsParams) ([]postgres.Listing, int64, error) {
-	return s.repo.SearchListings(ctx, p)
+	listings, total, err := s.repo.SearchListings(ctx, p)
+	if err != nil {
+		return nil, 0, err
+	}
+	for i := range listings {
+		s.resolveListingMedia(&listings[i])
+	}
+	return listings, total, nil
 }
 
 func (s *RentService) GetMyListings(ctx context.Context, ownerID uuid.UUID, status *string, page, pageSize int32) ([]postgres.Listing, int64, error) {
-	return s.repo.SearchListings(ctx, postgres.SearchListingsParams{
+	return s.SearchListings(ctx, postgres.SearchListingsParams{
 		OwnerID:  &ownerID,
 		Status:   status,
 		Page:     page,
@@ -164,14 +183,21 @@ func (s *RentService) setListingStatus(ctx context.Context, callerID, listingID 
 		return nil, err
 	}
 	existing.Status = newStatus
+	s.resolveListingMedia(existing)
 	return existing, nil
+}
+
+func (s *RentService) resolveListingMedia(l *postgres.Listing) {
+	for i := range l.Media {
+		l.Media[i].ObjectKey = s.storage.URL(l.Media[i].ObjectKey)
+	}
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // Media
 // ═══════════════════════════════════════════════════════════════════════════════
 
-func (s *RentService) UploadMedia(ctx context.Context, callerID, listingID uuid.UUID, contentType string, data []byte, sortOrder int32) (*postgres.ListingMedia, error) {
+func (s *RentService) UploadMedia(ctx context.Context, callerID, listingID uuid.UUID, data []byte, sortOrder int32) (*postgres.ListingMedia, error) {
 	existing, err := s.repo.GetListing(ctx, listingID)
 	if err != nil {
 		return nil, err
@@ -181,20 +207,22 @@ func (s *RentService) UploadMedia(ctx context.Context, callerID, listingID uuid.
 	}
 
 	mediaID := uuid.New()
-	url, err := s.storage.UploadMedia(ctx, listingID, mediaID, contentType, data)
+	objectKey, err := s.storage.UploadMedia(ctx, listingID, mediaID, data)
 	if err != nil {
 		return nil, fmt.Errorf("service.UploadMedia: upload: %w", err)
 	}
 
+	// тип определяется MinIO клиентом по magic bytes; .mp4 → video, остальное → photo
 	mediaType := "photo"
-	if contentType == "video/mp4" {
+	if len(objectKey) > 4 && objectKey[len(objectKey)-4:] == ".mp4" {
 		mediaType = "video"
 	}
 
-	m, err := s.repo.CreateMedia(ctx, listingID, url, mediaType, sortOrder)
+	m, err := s.repo.CreateMedia(ctx, listingID, objectKey, mediaType, sortOrder)
 	if err != nil {
 		return nil, fmt.Errorf("service.UploadMedia: db: %w", err)
 	}
+	m.ObjectKey = s.storage.URL(m.ObjectKey)
 	return m, nil
 }
 
@@ -209,6 +237,9 @@ func (s *RentService) DeleteMedia(ctx context.Context, callerID uuid.UUID, media
 	}
 	if listing.OwnerID != callerID {
 		return postgres.ErrForbidden
+	}
+	if err = s.storage.DeleteMedia(ctx, m.ObjectKey); err != nil {
+		return fmt.Errorf("service.DeleteMedia: storage: %w", err)
 	}
 	return s.repo.DeleteMedia(ctx, mediaID)
 }

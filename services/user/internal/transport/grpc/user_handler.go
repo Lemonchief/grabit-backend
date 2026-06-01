@@ -24,7 +24,7 @@ type UserServiceServer interface {
 	GetMe(ctx context.Context, keycloakID uuid.UUID) (*postgres.User, error)
 	GetUserProfile(ctx context.Context, username string) (*postgres.User, error)
 	GetUserProfileByID(ctx context.Context, id uuid.UUID) (*postgres.User, error)
-	UploadAvatar(ctx context.Context, keycloakID uuid.UUID, contentType string, data []byte) (*postgres.User, error)
+	UploadAvatar(ctx context.Context, keycloakID uuid.UUID, data []byte) (*postgres.User, error)
 	RemoveAvatar(ctx context.Context, keycloakID uuid.UUID) error
 	DeleteUser(ctx context.Context, keycloakID uuid.UUID) error
 	CheckUsername(ctx context.Context, username string) (bool, error)
@@ -205,13 +205,13 @@ func (h *UserHandler) UploadAvatar(ctx context.Context, req *pb.UploadAvatarRequ
 		return nil, status.Error(codes.InvalidArgument, "avatar exceeds 4MB limit")
 	}
 
-	user, err := h.svc.UploadAvatar(ctx, keycloakID, req.ContentType, req.Data)
+	user, err := h.svc.UploadAvatar(ctx, keycloakID, req.Data)
 	if err != nil {
 		h.log.Error("UploadAvatar failed", "error", err)
 		return nil, status.Error(codes.Internal, "internal error")
 	}
 
-	return &pb.UploadAvatarResponse{AvatarUrl: *user.AvatarURL}, nil
+	return &pb.UploadAvatarResponse{AvatarUrl: *user.AvatarKey}, nil
 }
 
 func (h *UserHandler) RemoveAvatar(ctx context.Context, _ *emptypb.Empty) (*emptypb.Empty, error) {
@@ -318,7 +318,7 @@ func toUserResponse(u *postgres.User) *pb.UserResponse {
 		resp.BirthDate = &s
 	}
 	resp.Phone = u.Phone
-	resp.AvatarUrl = u.AvatarURL
+	resp.AvatarUrl = u.AvatarKey
 	resp.Language = u.Language
 	return resp
 }
@@ -331,7 +331,7 @@ func toPublicUserResponse(u *postgres.User) *pb.PublicUserResponse {
 		AvgRatingAsRenter:   u.AvgRatingAsRenter,
 		ReviewCountAsRenter: u.ReviewCountAsRenter,
 		CreatedAt:           timestamppb.New(u.CreatedAt),
-		AvatarUrl:           u.AvatarURL,
+		AvatarUrl:           u.AvatarKey,
 	}
 	if u.Username != nil {
 		resp.Username = *u.Username

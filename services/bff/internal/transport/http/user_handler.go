@@ -23,7 +23,7 @@ type UserServiceClient interface {
 	UpdateProfile(ctx context.Context, accessToken string, req *pb.UpdateProfileRequest) (*pb.UserResponse, error)
 	UpdateLanguage(ctx context.Context, accessToken, language string) (*pb.UserResponse, error)
 	GetMe(ctx context.Context, accessToken string) (*pb.UserResponse, error)
-	UploadAvatar(ctx context.Context, accessToken, contentType string, data []byte) (string, error)
+	UploadAvatar(ctx context.Context, accessToken string, data []byte) (string, error)
 	RemoveAvatar(ctx context.Context, accessToken string) error
 	DeleteUser(ctx context.Context, accessToken string) error
 	GetUserProfile(ctx context.Context, username string) (*pb.PublicUserResponse, error)
@@ -335,7 +335,7 @@ func (h *UserHandler) UploadAvatar(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	file, header, err := r.FormFile("avatar")
+	file, _, err := r.FormFile("avatar")
 	if err != nil {
 		writeError(w, http.StatusBadRequest, "avatar field required")
 		return
@@ -352,7 +352,7 @@ func (h *UserHandler) UploadAvatar(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
 	defer cancel()
 
-	avatarURL, err := h.userSvc.UploadAvatar(ctx, h.accessToken(r), header.Header.Get("Content-Type"), data)
+	avatarURL, err := h.userSvc.UploadAvatar(ctx, h.accessToken(r), data)
 	if err != nil {
 		log.Error("UploadAvatar failed", "error", err)
 		writeGRPCError(w, err)

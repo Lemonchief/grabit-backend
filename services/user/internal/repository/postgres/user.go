@@ -22,7 +22,7 @@ type User struct {
 	BirthDate           *time.Time
 	Phone               *string
 	Language            string
-	AvatarURL           *string
+	AvatarKey           *string
 	AvgRatingAsOwner    float64
 	ReviewCountAsOwner  int32
 	AvgRatingAsRenter   float64
@@ -79,7 +79,7 @@ func (r *UserRepository) Upsert(ctx context.Context, keycloakID uuid.UUID, email
 		ON CONFLICT (keycloak_id) DO UPDATE
 			SET email = EXCLUDED.email, updated_at = NOW()
 		RETURNING id, keycloak_id, email, username, first_name, last_name,
-		          gender, birth_date, phone, language, avatar_url,
+		          gender, birth_date, phone, language, avatar_key,
 		          avg_rating_as_owner, review_count_as_owner,
 		          avg_rating_as_renter, review_count_as_renter,
 		          created_at, updated_at, deleted_at
@@ -101,7 +101,7 @@ func (r *UserRepository) GetByKeycloakID(ctx context.Context, keycloakID uuid.UU
 
 	query := `
 		SELECT id, keycloak_id, email, username, first_name, last_name,
-		       gender, birth_date, phone, language, avatar_url,
+		       gender, birth_date, phone, language, avatar_key,
 		       avg_rating_as_owner, review_count_as_owner,
 		       avg_rating_as_renter, review_count_as_renter,
 		       created_at, updated_at, deleted_at
@@ -118,7 +118,7 @@ func (r *UserRepository) GetByID(ctx context.Context, id uuid.UUID) (*User, erro
 
 	query := `
 		SELECT id, keycloak_id, email, username, first_name, last_name,
-		       gender, birth_date, phone, language, avatar_url,
+		       gender, birth_date, phone, language, avatar_key,
 		       avg_rating_as_owner, review_count_as_owner,
 		       avg_rating_as_renter, review_count_as_renter,
 		       created_at, updated_at, deleted_at
@@ -135,7 +135,7 @@ func (r *UserRepository) GetByUsername(ctx context.Context, username string) (*U
 
 	query := `
 		SELECT id, keycloak_id, email, username, first_name, last_name,
-		       gender, birth_date, phone, language, avatar_url,
+		       gender, birth_date, phone, language, avatar_key,
 		       avg_rating_as_owner, review_count_as_owner,
 		       avg_rating_as_renter, review_count_as_renter,
 		       created_at, updated_at, deleted_at
@@ -176,7 +176,7 @@ func (r *UserRepository) CompleteProfile(ctx context.Context, keycloakID uuid.UU
 		    updated_at = NOW()
 		WHERE keycloak_id = $7 AND deleted_at IS NULL
 		RETURNING id, keycloak_id, email, username, first_name, last_name,
-		          gender, birth_date, phone, language, avatar_url,
+		          gender, birth_date, phone, language, avatar_key,
 		          avg_rating_as_owner, review_count_as_owner,
 		          avg_rating_as_renter, review_count_as_renter,
 		          created_at, updated_at, deleted_at
@@ -202,7 +202,7 @@ func (r *UserRepository) UpdateProfile(ctx context.Context, keycloakID uuid.UUID
 		    updated_at = NOW()
 		WHERE keycloak_id = $6 AND deleted_at IS NULL
 		RETURNING id, keycloak_id, email, username, first_name, last_name,
-		          gender, birth_date, phone, language, avatar_url,
+		          gender, birth_date, phone, language, avatar_key,
 		          avg_rating_as_owner, review_count_as_owner,
 		          avg_rating_as_renter, review_count_as_renter,
 		          created_at, updated_at, deleted_at
@@ -213,29 +213,29 @@ func (r *UserRepository) UpdateProfile(ctx context.Context, keycloakID uuid.UUID
 	))
 }
 
-// UpdateAvatarURL обновляет URL аватара.
-func (r *UserRepository) UpdateAvatarURL(ctx context.Context, keycloakID uuid.UUID, avatarURL string) (*User, error) {
-	const op = "postgres.UserRepository.UpdateAvatarURL"
+// UpdateAvatarKey сохраняет objectKey аватара.
+func (r *UserRepository) UpdateAvatarKey(ctx context.Context, keycloakID uuid.UUID, avatarKey string) (*User, error) {
+	const op = "postgres.UserRepository.UpdateAvatarKey"
 
 	query := `
-		UPDATE users SET avatar_url = $1, updated_at = NOW()
+		UPDATE users SET avatar_key = $1, updated_at = NOW()
 		WHERE keycloak_id = $2 AND deleted_at IS NULL
 		RETURNING id, keycloak_id, email, username, first_name, last_name,
-		          gender, birth_date, phone, language, avatar_url,
+		          gender, birth_date, phone, language, avatar_key,
 		          avg_rating_as_owner, review_count_as_owner,
 		          avg_rating_as_renter, review_count_as_renter,
 		          created_at, updated_at, deleted_at
 	`
 
-	return r.scanUser(ctx, op, r.db.QueryRow(ctx, query, avatarURL, keycloakID))
+	return r.scanUser(ctx, op, r.db.QueryRow(ctx, query, avatarKey, keycloakID))
 }
 
-// RemoveAvatarURL обнуляет avatar_url.
-func (r *UserRepository) RemoveAvatarURL(ctx context.Context, keycloakID uuid.UUID) error {
-	const op = "postgres.UserRepository.RemoveAvatarURL"
+// RemoveAvatarKey обнуляет avatar_key.
+func (r *UserRepository) RemoveAvatarKey(ctx context.Context, keycloakID uuid.UUID) error {
+	const op = "postgres.UserRepository.RemoveAvatarKey"
 
 	_, err := r.db.Exec(ctx,
-		`UPDATE users SET avatar_url = NULL, updated_at = NOW() WHERE keycloak_id = $1 AND deleted_at IS NULL`,
+		`UPDATE users SET avatar_key = NULL, updated_at = NOW() WHERE keycloak_id = $1 AND deleted_at IS NULL`,
 		keycloakID,
 	)
 	if err != nil {
@@ -308,7 +308,7 @@ func (r *UserRepository) UpdateLanguage(ctx context.Context, keycloakID uuid.UUI
 		UPDATE users SET language = $1, updated_at = NOW()
 		WHERE keycloak_id = $2 AND deleted_at IS NULL
 		RETURNING id, keycloak_id, email, username, first_name, last_name,
-		          gender, birth_date, phone, language, avatar_url,
+		          gender, birth_date, phone, language, avatar_key,
 		          avg_rating_as_owner, review_count_as_owner,
 		          avg_rating_as_renter, review_count_as_renter,
 		          created_at, updated_at, deleted_at
@@ -324,7 +324,7 @@ func (r *UserRepository) scanUser(ctx context.Context, op string, row pgx.Row) (
 	err := row.Scan(
 		&u.ID, &u.KeycloakID, &u.Email,
 		&u.Username, &u.FirstName, &u.LastName,
-		&u.Gender, &u.BirthDate, &u.Phone, &u.Language, &u.AvatarURL,
+		&u.Gender, &u.BirthDate, &u.Phone, &u.Language, &u.AvatarKey,
 		&u.AvgRatingAsOwner, &u.ReviewCountAsOwner,
 		&u.AvgRatingAsRenter, &u.ReviewCountAsRenter,
 		&u.CreatedAt, &u.UpdatedAt, &u.DeletedAt,

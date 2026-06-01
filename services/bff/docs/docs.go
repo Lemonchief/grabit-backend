@@ -5609,7 +5609,7 @@ const docTemplate = `{
                 },
                 "url": {
                     "type": "string",
-                    "example": "https://media.grabit.localhost/listings/abc.jpg"
+                    "example": "https://media.test/listings/abc.jpg"
                 }
             }
         },
@@ -6075,7 +6075,7 @@ const docTemplate = `{
                 },
                 "url": {
                     "type": "string",
-                    "example": "https://media.grabit.localhost/listings/abc.jpg"
+                    "example": "https://media.test/listings/abc.jpg"
                 }
             }
         },
@@ -6176,7 +6176,7 @@ const docTemplate = `{
 // SwaggerInfo holds exported Swagger Info so clients can modify it
 var SwaggerInfo = &swag.Spec{
 	Version:          "1.0",
-	Host:             "grabit.localhost",
+	Host:             "grabit.test",
 	BasePath:         "/api/v1",
 	Schemes:          []string{"https"},
 	Title:            "GrabIt BFF API",

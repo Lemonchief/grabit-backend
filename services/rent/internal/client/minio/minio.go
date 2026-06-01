@@ -4,11 +4,19 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"net/http"
 
 	"github.com/google/uuid"
 	"github.com/minio/minio-go/v7"
 	"github.com/minio/minio-go/v7/pkg/credentials"
 )
+
+var allowedTypes = map[string]string{
+	"image/jpeg": ".jpg",
+	"image/png":  ".png",
+	"image/webp": ".webp",
+	"video/mp4":  ".mp4",
+}
 
 func publicReadPolicy(bucket string) string {
 	return fmt.Sprintf(`{
@@ -39,6 +47,11 @@ func New(endpoint, accessKey, secretKey, bucket, publicEndpoint string, useSSL b
 	return &Client{mc: mc, bucket: bucket, publicEndpoint: publicEndpoint}, nil
 }
 
+// URL строит публичный URL из objectKey: {publicEndpoint}/{bucket}/{objectKey}
+func (c *Client) URL(objectKey string) string {
+	return fmt.Sprintf("%s/%s/%s", c.publicEndpoint, c.bucket, objectKey)
+}
+
 // EnsureBucket создаёт bucket если его нет и выставляет публичную bucket policy.
 func (c *Client) EnsureBucket(ctx context.Context) error {
 	exists, err := c.mc.BucketExists(ctx, c.bucket)
@@ -56,44 +69,31 @@ func (c *Client) EnsureBucket(ctx context.Context) error {
 	return nil
 }
 
-// UploadMedia загружает медиафайл и возвращает публичный URL.
+// UploadMedia загружает медиафайл и возвращает objectKey.
+// Тип определяется по magic bytes, не по заголовку запроса.
 // Объект хранится по пути: {listingID}/{mediaID}.{ext}
-func (c *Client) UploadMedia(ctx context.Context, listingID, mediaID uuid.UUID, contentType string, data []byte) (string, error) {
-	ext := extensionFor(contentType)
-	objectName := fmt.Sprintf("%s/%s%s", listingID.String(), mediaID.String(), ext)
+func (c *Client) UploadMedia(ctx context.Context, listingID, mediaID uuid.UUID, data []byte) (string, error) {
+	contentType := http.DetectContentType(data)
+	ext, ok := allowedTypes[contentType]
+	if !ok {
+		return "", fmt.Errorf("unsupported media type: %s", contentType)
+	}
 
-	_, err := c.mc.PutObject(ctx, c.bucket, objectName,
+	objectKey := fmt.Sprintf("%s/%s%s", listingID.String(), mediaID.String(), ext)
+	_, err := c.mc.PutObject(ctx, c.bucket, objectKey,
 		bytes.NewReader(data), int64(len(data)),
 		minio.PutObjectOptions{ContentType: contentType},
 	)
 	if err != nil {
 		return "", fmt.Errorf("minio PutObject: %w", err)
 	}
-
-	url := fmt.Sprintf("%s/%s/%s", c.publicEndpoint, c.bucket, objectName)
-	return url, nil
+	return objectKey, nil
 }
 
-// DeleteMedia удаляет медиафайл по объектному имени.
-func (c *Client) DeleteMedia(ctx context.Context, objectName string) error {
-	if err := c.mc.RemoveObject(ctx, c.bucket, objectName, minio.RemoveObjectOptions{}); err != nil {
-		return fmt.Errorf("minio RemoveObject %s: %w", objectName, err)
+// DeleteMedia удаляет медиафайл по objectKey.
+func (c *Client) DeleteMedia(ctx context.Context, objectKey string) error {
+	if err := c.mc.RemoveObject(ctx, c.bucket, objectKey, minio.RemoveObjectOptions{}); err != nil {
+		return fmt.Errorf("minio RemoveObject %s: %w", objectKey, err)
 	}
 	return nil
-}
-
-var knownExtensions = map[string]string{
-	".jpg":  "image/jpeg",
-	".png":  "image/png",
-	".webp": "image/webp",
-	".mp4":  "video/mp4",
-}
-
-func extensionFor(contentType string) string {
-	for ext, ct := range knownExtensions {
-		if ct == contentType {
-			return ext
-		}
-	}
-	return ".jpg"
 }

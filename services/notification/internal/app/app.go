@@ -30,6 +30,7 @@ type App struct {
 	GRPCSrv    *grpcserver.Server
 	userClient *userclient.Client
 	cancel     context.CancelFunc
+	log        *slog.Logger
 }
 
 // vapidKeys implements transport.VAPIDKeyProvider.
@@ -119,12 +120,14 @@ func New(ctx context.Context, log *slog.Logger, cfg *config.Config) *App {
 	consumer := notifrabbitmq.NewConsumer(cfg.RabbitMQ.URL, cfg.RabbitMQ.ReconnectWait, log, svc)
 	go consumer.Run(consumerCtx)
 
-	return &App{GRPCSrv: grpcSrv, userClient: userClient, cancel: cancel}
+	return &App{GRPCSrv: grpcSrv, userClient: userClient, cancel: cancel, log: log}
 }
 
 func (a *App) Shutdown() {
 	a.cancel()
-	_ = a.userClient.Close()
+	if err := a.userClient.Close(); err != nil {
+		a.log.Error("failed to close user service client", "error", err)
+	}
 }
 
 func runMigrations(dsn string, log *slog.Logger) error {

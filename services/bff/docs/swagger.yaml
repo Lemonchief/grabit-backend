@@ -284,7 +284,7 @@ definitions:
         example: 1
         type: integer
       url:
-        example: https://media.grabit.localhost/listings/abc.jpg
+        example: https://media.test/listings/abc.jpg
         type: string
     type: object
   http.ListingResp:
@@ -617,7 +617,7 @@ definitions:
         example: 770e8400-e29b-41d4-a716-446655440000
         type: string
       url:
-        example: https://media.grabit.localhost/listings/abc.jpg
+        example: https://media.test/listings/abc.jpg
         type: string
     type: object
   http.UserProfileResp:
@@ -686,7 +686,7 @@ definitions:
         example: BEl62iUYgUivxIkv...
         type: string
     type: object
-host: grabit.localhost
+host: grabit.test
 info:
   contact: {}
   description: Auth gateway для платформы аренды GrabIt. Обрабатывает SSO через Keycloak

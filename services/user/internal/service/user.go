@@ -22,16 +22,17 @@ type UserRepository interface {
 	IsUsernameTaken(ctx context.Context, username string) (bool, error)
 	CompleteProfile(ctx context.Context, keycloakID uuid.UUID, p postgres.CompleteProfileParams) (*postgres.User, error)
 	UpdateProfile(ctx context.Context, keycloakID uuid.UUID, p postgres.UpdateProfileParams) (*postgres.User, error)
-	UpdateAvatarURL(ctx context.Context, keycloakID uuid.UUID, avatarURL string) (*postgres.User, error)
-	RemoveAvatarURL(ctx context.Context, keycloakID uuid.UUID) error
+	UpdateAvatarKey(ctx context.Context, keycloakID uuid.UUID, avatarKey string) (*postgres.User, error)
+	RemoveAvatarKey(ctx context.Context, keycloakID uuid.UUID) error
 	SoftDelete(ctx context.Context, keycloakID uuid.UUID) error
 	UpdateRating(ctx context.Context, userID uuid.UUID, role string, newAvg float64, newCount int32) error
 	DeleteIncompleteOlderThan(ctx context.Context, days int) (int64, error)
 }
 
 type AvatarStorage interface {
-	UploadAvatar(ctx context.Context, userID uuid.UUID, contentType string, data []byte) (string, error)
+	UploadAvatar(ctx context.Context, userID uuid.UUID, data []byte) (string, error)
 	DeleteAvatar(ctx context.Context, userID uuid.UUID) error
+	URL(objectKey string) string
 }
 
 // ─── Service ──────────────────────────────────────────────────────────────────
@@ -68,6 +69,7 @@ func (s *UserService) UpdateLanguage(ctx context.Context, keycloakID uuid.UUID, 
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
+	s.resolveAvatarURL(user)
 	return user, nil
 }
 
@@ -89,6 +91,7 @@ func (s *UserService) CompleteProfile(ctx context.Context, keycloakID uuid.UUID,
 	}
 
 	s.log.Info("profile completed", "user_id", user.ID, "username", p.Username)
+	s.resolveAvatarURL(user)
 	return user, nil
 }
 
@@ -100,6 +103,7 @@ func (s *UserService) UpdateProfile(ctx context.Context, keycloakID uuid.UUID, p
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
+	s.resolveAvatarURL(user)
 	return user, nil
 }
 
@@ -111,6 +115,7 @@ func (s *UserService) GetMe(ctx context.Context, keycloakID uuid.UUID) (*postgre
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
+	s.resolveAvatarURL(user)
 	return user, nil
 }
 
@@ -122,6 +127,7 @@ func (s *UserService) GetUserProfile(ctx context.Context, username string) (*pos
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
+	s.resolveAvatarURL(user)
 	return user, nil
 }
 
@@ -133,31 +139,40 @@ func (s *UserService) GetUserProfileByID(ctx context.Context, id uuid.UUID) (*po
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", op, err)
 	}
+	s.resolveAvatarURL(user)
 	return user, nil
 }
 
-// UploadAvatar загружает аватар в MinIO и сохраняет URL в БД.
-func (s *UserService) UploadAvatar(ctx context.Context, keycloakID uuid.UUID, contentType string, data []byte) (*postgres.User, error) {
+// UploadAvatar загружает аватар в MinIO и сохраняет objectKey в БД.
+func (s *UserService) UploadAvatar(ctx context.Context, keycloakID uuid.UUID, data []byte) (*postgres.User, error) {
 	const op = "service.UserService.UploadAvatar"
 
-	// Получаем internal UUID для MinIO ключа
 	existing, err := s.repo.GetByKeycloakID(ctx, keycloakID)
 	if err != nil {
 		return nil, fmt.Errorf("%s: get user: %w", op, err)
 	}
 
-	avatarURL, err := s.storage.UploadAvatar(ctx, existing.ID, contentType, data)
+	objectKey, err := s.storage.UploadAvatar(ctx, existing.ID, data)
 	if err != nil {
 		return nil, fmt.Errorf("%s: upload: %w", op, err)
 	}
 
-	user, err := s.repo.UpdateAvatarURL(ctx, keycloakID, avatarURL)
+	user, err := s.repo.UpdateAvatarKey(ctx, keycloakID, objectKey)
 	if err != nil {
-		return nil, fmt.Errorf("%s: update url: %w", op, err)
+		return nil, fmt.Errorf("%s: update key: %w", op, err)
 	}
 
-	s.log.Info("avatar uploaded", "user_id", existing.ID, "url", avatarURL)
+	s.log.Info("avatar uploaded", "user_id", existing.ID, "object_key", objectKey)
+	s.resolveAvatarURL(user)
 	return user, nil
+}
+
+// resolveAvatarURL заменяет AvatarKey на полный публичный URL.
+func (s *UserService) resolveAvatarURL(u *postgres.User) {
+	if u.AvatarKey != nil {
+		url := s.storage.URL(*u.AvatarKey)
+		u.AvatarKey = &url
+	}
 }
 
 // RemoveAvatar удаляет аватар из MinIO и обнуляет URL в БД.
@@ -173,7 +188,7 @@ func (s *UserService) RemoveAvatar(ctx context.Context, keycloakID uuid.UUID) er
 		return fmt.Errorf("%s: delete from minio: %w", op, err)
 	}
 
-	if err = s.repo.RemoveAvatarURL(ctx, keycloakID); err != nil {
+	if err = s.repo.RemoveAvatarKey(ctx, keycloakID); err != nil {
 		return fmt.Errorf("%s: update db: %w", op, err)
 	}
 	return nil

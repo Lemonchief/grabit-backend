@@ -11,7 +11,7 @@ CREATE TABLE users (
     birth_date      DATE,
     phone           TEXT,
     language        TEXT NOT NULL DEFAULT 'ru' CHECK (language IN ('en', 'ru')),
-    avatar_url      TEXT,
+    avatar_key      TEXT,
     -- profile_complete вычисляется в сервисном слое:
     --   username IS NOT NULL AND first_name IS NOT NULL AND last_name IS NOT NULL AND birth_date IS NOT NULL
     avg_rating_as_owner    NUMERIC(3,2) NOT NULL DEFAULT 0,

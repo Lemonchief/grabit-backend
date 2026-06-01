@@ -140,7 +140,7 @@ type GetCategoriesResp struct {
 
 type ListingMediaResp struct {
 	ID        string `json:"id"         example:"770e8400-e29b-41d4-a716-446655440000"`
-	URL       string `json:"url"        example:"https://media.grabit.localhost/listings/abc.jpg"`
+	URL       string `json:"url"        example:"https://media.test/listings/abc.jpg"`
 	MediaType string `json:"media_type" example:"photo"`
 	SortOrder int32  `json:"sort_order" example:"1"`
 }
@@ -180,7 +180,7 @@ type SearchListingsResp struct {
 
 type UploadMediaResp struct {
 	MediaID string `json:"media_id" example:"770e8400-e29b-41d4-a716-446655440000"`
-	URL     string `json:"url"      example:"https://media.grabit.localhost/listings/abc.jpg"`
+	URL     string `json:"url"      example:"https://media.test/listings/abc.jpg"`
 }
 
 type AvailableSlotsResp struct {
@@ -547,7 +547,7 @@ func (h *RentHandler) UploadListingMedia(w http.ResponseWriter, r *http.Request)
 		writeError(w, http.StatusBadRequest, "invalid multipart form")
 		return
 	}
-	file, header, err := r.FormFile("file")
+	file, _, err := r.FormFile("file")
 	if err != nil {
 		writeError(w, http.StatusBadRequest, "missing file")
 		return
@@ -560,15 +560,9 @@ func (h *RentHandler) UploadListingMedia(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	contentType := header.Header.Get("Content-Type")
-	if contentType == "" {
-		contentType = "image/jpeg"
-	}
-
 	pbReq := &pb.UploadListingMediaRequest{
-		ListingId:   listingID,
-		ContentType: contentType,
-		Data:        data,
+		ListingId: listingID,
+		Data:      data,
 	}
 
 	resp, err := h.rent.UploadListingMedia(r.Context(), token, pbReq)

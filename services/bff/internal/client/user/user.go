@@ -81,11 +81,10 @@ func (c *Client) GetUserProfile(ctx context.Context, username string) (*pb.Publi
 }
 
 // UploadAvatar загружает аватар.
-func (c *Client) UploadAvatar(ctx context.Context, accessToken, contentType string, data []byte) (string, error) {
+func (c *Client) UploadAvatar(ctx context.Context, accessToken string, data []byte) (string, error) {
 	ctx = withToken(ctx, accessToken)
 	resp, err := c.client.UploadAvatar(ctx, &pb.UploadAvatarRequest{
-		ContentType: contentType,
-		Data:        data,
+		Data: data,
 	})
 	if err != nil {
 		return "", fmt.Errorf("UserService.UploadAvatar: %w", err)

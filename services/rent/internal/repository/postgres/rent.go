@@ -58,7 +58,7 @@ type Listing struct {
 type ListingMedia struct {
 	ID        uuid.UUID
 	ListingID uuid.UUID
-	URL       string
+	ObjectKey string
 	MediaType string
 	SortOrder int32
 }
@@ -352,7 +352,7 @@ func (r *Repository) loadListingsBatch(ctx context.Context, listings []Listing) 
 	}
 
 	mediaRows, err := r.db.Query(ctx,
-		`SELECT id, listing_id, url, media_type, sort_order FROM listing_media
+		`SELECT id, listing_id, object_key, media_type, sort_order FROM listing_media
 		 WHERE listing_id = ANY($1) ORDER BY listing_id, sort_order`, ids)
 	if err != nil {
 		return fmt.Errorf("loadListingsBatch media: %w", err)
@@ -360,7 +360,7 @@ func (r *Repository) loadListingsBatch(ctx context.Context, listings []Listing) 
 	defer mediaRows.Close()
 	for mediaRows.Next() {
 		var m ListingMedia
-		if err = mediaRows.Scan(&m.ID, &m.ListingID, &m.URL, &m.MediaType, &m.SortOrder); err != nil {
+		if err = mediaRows.Scan(&m.ID, &m.ListingID, &m.ObjectKey, &m.MediaType, &m.SortOrder); err != nil {
 			return fmt.Errorf("loadListingsBatch media scan: %w", err)
 		}
 		if i, ok := idx[m.ListingID]; ok {
@@ -414,13 +414,13 @@ func (r *Repository) ReplaceAttributes(ctx context.Context, listingID uuid.UUID,
 // Media
 // ═══════════════════════════════════════════════════════════════════════════════
 
-func (r *Repository) CreateMedia(ctx context.Context, listingID uuid.UUID, url, mediaType string, sortOrder int32) (*ListingMedia, error) {
+func (r *Repository) CreateMedia(ctx context.Context, listingID uuid.UUID, objectKey, mediaType string, sortOrder int32) (*ListingMedia, error) {
 	var m ListingMedia
 	err := r.db.QueryRow(ctx,
-		`INSERT INTO listing_media (listing_id, url, media_type, sort_order) VALUES ($1,$2,$3,$4)
-		 RETURNING id, listing_id, url, media_type, sort_order`,
-		listingID, url, mediaType, sortOrder,
-	).Scan(&m.ID, &m.ListingID, &m.URL, &m.MediaType, &m.SortOrder)
+		`INSERT INTO listing_media (listing_id, object_key, media_type, sort_order) VALUES ($1,$2,$3,$4)
+		 RETURNING id, listing_id, object_key, media_type, sort_order`,
+		listingID, objectKey, mediaType, sortOrder,
+	).Scan(&m.ID, &m.ListingID, &m.ObjectKey, &m.MediaType, &m.SortOrder)
 	if err != nil {
 		return nil, fmt.Errorf("CreateMedia: %w", err)
 	}
@@ -430,9 +430,9 @@ func (r *Repository) CreateMedia(ctx context.Context, listingID uuid.UUID, url, 
 func (r *Repository) GetMedia(ctx context.Context, mediaID uuid.UUID) (*ListingMedia, error) {
 	var m ListingMedia
 	err := r.db.QueryRow(ctx,
-		`SELECT id, listing_id, url, media_type, sort_order FROM listing_media WHERE id = $1`,
+		`SELECT id, listing_id, object_key, media_type, sort_order FROM listing_media WHERE id = $1`,
 		mediaID,
-	).Scan(&m.ID, &m.ListingID, &m.URL, &m.MediaType, &m.SortOrder)
+	).Scan(&m.ID, &m.ListingID, &m.ObjectKey, &m.MediaType, &m.SortOrder)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -804,7 +804,7 @@ func (r *Repository) scanBooking(ctx context.Context, row pgx.Row) (*Booking, er
 func (r *Repository) loadListingRelations(ctx context.Context, l *Listing) error {
 	// Media
 	mediaRows, err := r.db.Query(ctx,
-		`SELECT id, listing_id, url, media_type, sort_order FROM listing_media
+		`SELECT id, listing_id, object_key, media_type, sort_order FROM listing_media
 		 WHERE listing_id = $1 ORDER BY sort_order`, l.ID)
 	if err != nil {
 		return fmt.Errorf("loadListingRelations media: %w", err)
@@ -812,7 +812,7 @@ func (r *Repository) loadListingRelations(ctx context.Context, l *Listing) error
 	defer mediaRows.Close()
 	for mediaRows.Next() {
 		var m ListingMedia
-		if err = mediaRows.Scan(&m.ID, &m.ListingID, &m.URL, &m.MediaType, &m.SortOrder); err != nil {
+		if err = mediaRows.Scan(&m.ID, &m.ListingID, &m.ObjectKey, &m.MediaType, &m.SortOrder); err != nil {
 			return fmt.Errorf("loadListingRelations media scan: %w", err)
 		}
 		l.Media = append(l.Media, m)

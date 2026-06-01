@@ -12,28 +12,21 @@ import (
 )
 
 type KeycloakClient struct {
-	configs     map[string]*oauth2.Config
-	publicHosts map[string]string // clientType → hostname used during login (e.g. "keycloak.localhost")
-	logoutURL   string            // http://keycloak:8080/realms/grabit/protocol/openid-connect/logout
+	configs    map[string]*oauth2.Config
+	publicHost string // hostname injected as X-Forwarded-Host on token endpoint calls
+	logoutURL  string // http://keycloak:8080/realms/grabit/protocol/openid-connect/logout
 }
 
-func NewKeycloakClient(cfg config.KeycloakConfig) *KeycloakClient {
+func NewKeycloakClient(cfg config.KeycloakConfig) (*KeycloakClient, error) {
 	tokenURL := cfg.InternalURL + "/protocol/openid-connect/token"
 	logoutURL := cfg.InternalURL + "/protocol/openid-connect/revoke"
 
-	mobileAuthBase := cfg.BaseURL
-	if cfg.MobileBaseURL != "" {
-		mobileAuthBase = cfg.MobileBaseURL
+	baseURL, err := url.Parse(cfg.BaseURL)
+	if err != nil {
+		return nil, fmt.Errorf("invalid keycloak base_url: %w", err)
 	}
 
-	// Extract hostnames so we can inject X-Forwarded-Host on token endpoint calls.
-	// Keycloak derives the issuer URL from the effective hostname of the incoming request.
-	// When BFF calls http://keycloak:8080 directly (no Traefik), Keycloak sees "keycloak:8080"
-	// as the hostname and expects iss=http://keycloak:8080/realms/grabit, but the token was
-	// issued via the public URL → invalid_grant.
-	// With KC_HOSTNAME_URL set (production), Keycloak ignores X-Forwarded-Host anyway.
-	webHost := hostFrom(cfg.BaseURL)
-	mobileHost := hostFrom(mobileAuthBase)
+	authURL := cfg.BaseURL + "/protocol/openid-connect/auth"
 
 	return &KeycloakClient{
 		configs: map[string]*oauth2.Config{
@@ -41,29 +34,20 @@ func NewKeycloakClient(cfg config.KeycloakConfig) *KeycloakClient {
 				ClientID:     cfg.Web.ClientID,
 				ClientSecret: cfg.Web.ClientSecret,
 				RedirectURL:  cfg.Web.RedirectURL,
-				Endpoint: oauth2.Endpoint{
-					AuthURL:  cfg.BaseURL + "/protocol/openid-connect/auth",
-					TokenURL: tokenURL,
-				},
-				Scopes: []string{"openid", "profile", "email"},
+				Endpoint:     oauth2.Endpoint{AuthURL: authURL, TokenURL: tokenURL},
+				Scopes:       []string{"openid", "profile", "email"},
 			},
 			"mobile": {
 				ClientID:     cfg.Mobile.ClientID,
 				ClientSecret: cfg.Mobile.ClientSecret,
 				RedirectURL:  cfg.Mobile.RedirectURL,
-				Endpoint: oauth2.Endpoint{
-					AuthURL:  mobileAuthBase + "/protocol/openid-connect/auth",
-					TokenURL: tokenURL,
-				},
-				Scopes: []string{"openid", "profile", "email", "offline_access"},
+				Endpoint:     oauth2.Endpoint{AuthURL: authURL, TokenURL: tokenURL},
+				Scopes:       []string{"openid", "profile", "email", "offline_access"},
 			},
 		},
-		publicHosts: map[string]string{
-			"web":    webHost,
-			"mobile": mobileHost,
-		},
-		logoutURL: logoutURL,
-	}
+		publicHost: baseURL.Host,
+		logoutURL:  logoutURL,
+	}, nil
 }
 
 func (k *KeycloakClient) cfg(clientType string) (*oauth2.Config, error) {
@@ -76,12 +60,11 @@ func (k *KeycloakClient) cfg(clientType string) (*oauth2.Config, error) {
 
 // ctxWithForwardedHost injects a custom HTTP client into ctx that adds X-Forwarded-Host
 // and X-Forwarded-Proto on every request to Keycloak's token endpoint.
-func (k *KeycloakClient) ctxWithForwardedHost(ctx context.Context, clientType string) context.Context {
-	host, ok := k.publicHosts[clientType]
-	if !ok || host == "" {
+func (k *KeycloakClient) ctxWithForwardedHost(ctx context.Context) context.Context {
+	if k.publicHost == "" {
 		return ctx
 	}
-	t := &forwardedHostTransport{base: http.DefaultTransport, host: host}
+	t := &forwardedHostTransport{base: http.DefaultTransport, host: k.publicHost}
 	return context.WithValue(ctx, oauth2.HTTPClient, &http.Client{Transport: t})
 }
 
@@ -100,7 +83,7 @@ func (k *KeycloakClient) ExchangeCode(ctx context.Context, code string, clientTy
 	if err != nil {
 		return nil, err
 	}
-	return c.Exchange(k.ctxWithForwardedHost(ctx, clientType), code)
+	return c.Exchange(k.ctxWithForwardedHost(ctx), code)
 }
 
 // RefreshToken получает новые токены, если Access истёк
@@ -109,7 +92,7 @@ func (k *KeycloakClient) RefreshToken(ctx context.Context, refreshToken string, 
 	if err != nil {
 		return nil, err
 	}
-	return c.TokenSource(k.ctxWithForwardedHost(ctx, clientType), &oauth2.Token{RefreshToken: refreshToken}).Token()
+	return c.TokenSource(k.ctxWithForwardedHost(ctx), &oauth2.Token{RefreshToken: refreshToken}).Token()
 }
 
 // LogoutSession завершает SSO-сессию Keycloak через backchannel logout.
@@ -151,12 +134,4 @@ func (t *forwardedHostTransport) RoundTrip(req *http.Request) (*http.Response, e
 	req.Header.Set("X-Forwarded-Host", t.host)
 	req.Header.Set("X-Forwarded-Proto", "https")
 	return t.base.RoundTrip(req)
-}
-
-func hostFrom(rawURL string) string {
-	u, err := url.Parse(rawURL)
-	if err != nil {
-		return ""
-	}
-	return u.Host
 }

@@ -77,10 +77,14 @@ func (p *Publisher) Close() {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if p.ch != nil {
-		p.ch.Close()
+		if err := p.ch.Close(); err != nil {
+			p.log.Error("failed to close rabbitmq channel", "error", err)
+		}
 	}
 	if p.conn != nil {
-		p.conn.Close()
+		if err := p.conn.Close(); err != nil {
+			p.log.Error("failed to close rabbitmq connection", "error", err)
+		}
 	}
 }
 

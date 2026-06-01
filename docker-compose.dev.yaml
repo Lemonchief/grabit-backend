@@ -41,12 +41,8 @@ services:
       - "traefik.enable=true"
       - "traefik.docker.network=proxy"
 
-      - "traefik.http.routers.bff.entrypoints=http"
-      - "traefik.http.routers.bff.rule=(Host(`grabit.localhost`) || Host(`grabit.test`)) && PathPrefix(`/api/v1`)"
-      - "traefik.http.routers.bff.middlewares=traefik-https-redirect@docker"
-
       - "traefik.http.routers.bff-secure.entrypoints=https"
-      - "traefik.http.routers.bff-secure.rule=(Host(`grabit.localhost`) || Host(`grabit.test`)) && PathPrefix(`/api/v1`)"
+      - "traefik.http.routers.bff-secure.rule=Host(`grabit.test`) && PathPrefix(`/api/v1`)"
       - "traefik.http.routers.bff-secure.tls=true"
       - "traefik.http.routers.bff-secure.service=bff-service"
 
@@ -129,7 +125,7 @@ services:
       - USER_SERVICE_ADDR=user:50051
       - SMTP_HOST=mailhog
       - SMTP_PORT=1025
-      - SMTP_FROM=noreply@grabit.localhost
+      - SMTP_FROM=noreply@grabit.test
       - VAPID_PUBLIC_KEY=${VAPID_PUBLIC_KEY}
       - VAPID_PRIVATE_KEY=${VAPID_PRIVATE_KEY}
       - VAPID_SUBJECT=${VAPID_SUBJECT}

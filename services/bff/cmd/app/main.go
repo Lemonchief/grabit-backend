@@ -1,7 +1,7 @@
 // @title           GrabIt BFF API
 // @version         1.0
 // @description     Auth gateway для платформы аренды GrabIt. Обрабатывает SSO через Keycloak и проксирует запросы к микросервисам.
-// @host            grabit.localhost
+// @host            grabit.test
 // @BasePath        /api/v1
 // @schemes         https
 

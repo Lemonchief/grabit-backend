@@ -49,13 +49,13 @@ type UserServiceConfig struct {
 type SMTPConfig struct {
 	Host string `yaml:"host" env:"SMTP_HOST" env-default:"mailhog"`
 	Port int    `yaml:"port" env:"SMTP_PORT" env-default:"1025"`
-	From string `yaml:"from" env:"SMTP_FROM" env-default:"noreply@grabit.localhost"`
+	From string `yaml:"from" env:"SMTP_FROM" env-default:"noreply@grabit.test"`
 }
 
 type VAPIDConfig struct {
 	PublicKey  string `yaml:"public_key" env:"VAPID_PUBLIC_KEY" env-required:"true"`
 	PrivateKey string `yaml:"private_key" env:"VAPID_PRIVATE_KEY" env-required:"true"`
-	Subject    string `yaml:"subject" env:"VAPID_SUBJECT" env-default:"mailto:noreply@grabit.localhost"`
+	Subject    string `yaml:"subject" env:"VAPID_SUBJECT" env-default:"mailto:noreply@grabit.test"`
 }
 
 type FirebaseConfig struct {

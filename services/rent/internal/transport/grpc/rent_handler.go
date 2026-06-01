@@ -27,7 +27,7 @@ type RentServiceServer interface {
 	GetMyListings(ctx context.Context, ownerID uuid.UUID, status *string, page, pageSize int32) ([]postgres.Listing, int64, error)
 	PauseListing(ctx context.Context, callerID, listingID uuid.UUID) (*postgres.Listing, error)
 	ResumeListing(ctx context.Context, callerID, listingID uuid.UUID) (*postgres.Listing, error)
-	UploadMedia(ctx context.Context, callerID, listingID uuid.UUID, contentType string, data []byte, sortOrder int32) (*postgres.ListingMedia, error)
+	UploadMedia(ctx context.Context, callerID, listingID uuid.UUID, data []byte, sortOrder int32) (*postgres.ListingMedia, error)
 	DeleteMedia(ctx context.Context, callerID, mediaID uuid.UUID) error
 	SetAvailability(ctx context.Context, callerID, listingID uuid.UUID, periods []postgres.AvailabilityPeriod) error
 	GetAvailableSlots(ctx context.Context, listingID uuid.UUID, date time.Time) ([]int32, error)
@@ -260,11 +260,11 @@ func (h *Handler) UploadListingMedia(ctx context.Context, req *pb.UploadListingM
 		return nil, status.Error(codes.InvalidArgument, "invalid listing_id")
 	}
 
-	m, err := h.svc.UploadMedia(ctx, callerID, listingID, req.ContentType, req.Data, derefInt32(req.SortOrder, 0))
+	m, err := h.svc.UploadMedia(ctx, callerID, listingID, req.Data, derefInt32(req.SortOrder, 0))
 	if err != nil {
 		return nil, h.mapErr("UploadListingMedia", err)
 	}
-	return &pb.UploadListingMediaResponse{MediaId: m.ID.String(), Url: m.URL}, nil
+	return &pb.UploadListingMediaResponse{MediaId: m.ID.String(), Url: m.ObjectKey}, nil
 }
 
 func (h *Handler) DeleteListingMedia(ctx context.Context, req *pb.DeleteListingMediaRequest) (*emptypb.Empty, error) {
@@ -586,7 +586,7 @@ func toListingPB(l *postgres.Listing) *pb.ListingResponse {
 	}
 	for _, m := range l.Media {
 		resp.Media = append(resp.Media, &pb.ListingMedia{
-			Id: m.ID.String(), Url: m.URL, MediaType: m.MediaType, SortOrder: m.SortOrder,
+			Id: m.ID.String(), Url: m.ObjectKey, MediaType: m.MediaType, SortOrder: m.SortOrder,
 		})
 	}
 	for _, a := range l.Attributes {
