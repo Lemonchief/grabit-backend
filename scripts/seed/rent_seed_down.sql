@@ -83,8 +83,8 @@ DELETE FROM listing_availability WHERE id IN (
     'f0000001-0000-0000-0000-000000000035'
 );
 
-DELETE FROM listing_media  WHERE listing_id IN (SELECT id FROM listings WHERE id LIKE 'c0000001-%');
-DELETE FROM listing_attributes WHERE listing_id IN (SELECT id FROM listings WHERE id LIKE 'c0000001-%');
+DELETE FROM listing_media  WHERE listing_id IN (SELECT id FROM listings WHERE id::text LIKE 'c0000001-%');
+DELETE FROM listing_attributes WHERE listing_id IN (SELECT id FROM listings WHERE id::text LIKE 'c0000001-%');
 
 DELETE FROM listings WHERE id IN (
     'c0000001-0000-0000-0000-000000000001',

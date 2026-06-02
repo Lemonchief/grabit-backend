@@ -353,10 +353,13 @@ VALUES
  0.00, 0);
 
 -- ─────────────────────────────────────────────────────────────────────────────
--- 2. LISTING MEDIA (2–3 фото на листинг, URL-заглушки через picsum.photos)
+-- 2. LISTING MEDIA (2–3 фото + видео у отдельных листингов)
+-- object_key: для реальных файлов MinIO — {listingID}/{mediaID}.ext
+--             для seed-заглушек — полный URL (picsum.photos / archive.org).
+--             URL() в minio.go возвращает полные URL как есть, минуя построение пути.
 -- ─────────────────────────────────────────────────────────────────────────────
 
-INSERT INTO listing_media (id, listing_id, url, media_type, sort_order) VALUES
+INSERT INTO listing_media (id, listing_id, object_key, media_type, sort_order) VALUES
 -- L01 Trek bike
 ('a1000001-0000-0000-0000-000000000001','c0000001-0000-0000-0000-000000000001','https://picsum.photos/seed/bike-trek-1/800/600','photo',1),
 ('a1000001-0000-0000-0000-000000000002','c0000001-0000-0000-0000-000000000001','https://picsum.photos/seed/bike-trek-2/800/600','photo',2),
@@ -468,7 +471,16 @@ INSERT INTO listing_media (id, listing_id, url, media_type, sort_order) VALUES
 ('a1000001-0000-0000-0000-000000000075','c0000001-0000-0000-0000-000000000034','https://picsum.photos/seed/dress-wedding-3/800/600','photo',3),
 -- L35 Tuxedo
 ('a1000001-0000-0000-0000-000000000076','c0000001-0000-0000-0000-000000000035','https://picsum.photos/seed/suit-tuxedo-1/800/600','photo',1),
-('a1000001-0000-0000-0000-000000000077','c0000001-0000-0000-0000-000000000035','https://picsum.photos/seed/suit-tuxedo-2/800/600','photo',2);
+('a1000001-0000-0000-0000-000000000077','c0000001-0000-0000-0000-000000000035','https://picsum.photos/seed/suit-tuxedo-2/800/600','photo',2),
+-- Видео (природа, archive.org — CC-лицензия, прямые MP4)
+-- sort_order для видео начинается с 1 независимо от фото
+('a1000001-0000-0000-0000-000000000078','c0000001-0000-0000-0000-000000000001','https://archive.org/download/NatureStockVideo/IMG_9483.mp4','video',1),
+('a1000001-0000-0000-0000-000000000079','c0000001-0000-0000-0000-000000000006','https://archive.org/download/NatureStockVideo/IMG_9500_.mp4','video',1),
+('a1000001-0000-0000-0000-000000000080','c0000001-0000-0000-0000-000000000008','https://archive.org/download/NatureStockVideo/IMG_9570.mp4','video',1),
+('a1000001-0000-0000-0000-000000000081','c0000001-0000-0000-0000-000000000013','https://archive.org/download/NatureStockVideo/IMG_9483.mp4','video',1),
+('a1000001-0000-0000-0000-000000000082','c0000001-0000-0000-0000-000000000018','https://archive.org/download/NatureStockVideo/IMG_9500_.mp4','video',1),
+('a1000001-0000-0000-0000-000000000083','c0000001-0000-0000-0000-000000000020','https://archive.org/download/NatureStockVideo/IMG_9570.mp4','video',1),
+('a1000001-0000-0000-0000-000000000084','c0000001-0000-0000-0000-000000000029','https://archive.org/download/NatureStockVideo/IMG_9483.mp4','video',1);
 
 -- ─────────────────────────────────────────────────────────────────────────────
 -- 3. LISTING ATTRIBUTES (3 атрибута на листинг)

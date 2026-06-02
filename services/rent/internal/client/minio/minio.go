@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"strings"
 
 	"github.com/google/uuid"
 	"github.com/minio/minio-go/v7"
@@ -47,8 +48,12 @@ func New(endpoint, accessKey, secretKey, bucket, publicEndpoint string, useSSL b
 	return &Client{mc: mc, bucket: bucket, publicEndpoint: publicEndpoint}, nil
 }
 
-// URL строит публичный URL из objectKey: {publicEndpoint}/{bucket}/{objectKey}
+// URL строит публичный URL из objectKey.
+// Если objectKey уже является полным URL (dev seed-заглушки), возвращает его как есть.
 func (c *Client) URL(objectKey string) string {
+	if strings.HasPrefix(objectKey, "https://") || strings.HasPrefix(objectKey, "http://") {
+		return objectKey
+	}
 	return fmt.Sprintf("%s/%s/%s", c.publicEndpoint, c.bucket, objectKey)
 }
 
