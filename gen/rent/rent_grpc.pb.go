@@ -20,30 +20,33 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	RentService_GetCategories_FullMethodName      = "/rent.v1.RentService/GetCategories"
-	RentService_CreateListing_FullMethodName      = "/rent.v1.RentService/CreateListing"
-	RentService_UpdateListing_FullMethodName      = "/rent.v1.RentService/UpdateListing"
-	RentService_DeleteListing_FullMethodName      = "/rent.v1.RentService/DeleteListing"
-	RentService_GetListing_FullMethodName         = "/rent.v1.RentService/GetListing"
-	RentService_SearchListings_FullMethodName     = "/rent.v1.RentService/SearchListings"
-	RentService_GetMyListings_FullMethodName      = "/rent.v1.RentService/GetMyListings"
-	RentService_PauseListing_FullMethodName       = "/rent.v1.RentService/PauseListing"
-	RentService_ResumeListing_FullMethodName      = "/rent.v1.RentService/ResumeListing"
-	RentService_UploadListingMedia_FullMethodName = "/rent.v1.RentService/UploadListingMedia"
-	RentService_DeleteListingMedia_FullMethodName = "/rent.v1.RentService/DeleteListingMedia"
-	RentService_SetAvailability_FullMethodName    = "/rent.v1.RentService/SetAvailability"
-	RentService_GetAvailableSlots_FullMethodName  = "/rent.v1.RentService/GetAvailableSlots"
-	RentService_CreateBooking_FullMethodName      = "/rent.v1.RentService/CreateBooking"
-	RentService_GetBooking_FullMethodName         = "/rent.v1.RentService/GetBooking"
-	RentService_GetMyBookings_FullMethodName      = "/rent.v1.RentService/GetMyBookings"
-	RentService_GetListingBookings_FullMethodName = "/rent.v1.RentService/GetListingBookings"
-	RentService_ApproveBooking_FullMethodName     = "/rent.v1.RentService/ApproveBooking"
-	RentService_RejectBooking_FullMethodName      = "/rent.v1.RentService/RejectBooking"
-	RentService_CancelBooking_FullMethodName      = "/rent.v1.RentService/CancelBooking"
-	RentService_ExtendBooking_FullMethodName      = "/rent.v1.RentService/ExtendBooking"
-	RentService_CreateReview_FullMethodName       = "/rent.v1.RentService/CreateReview"
-	RentService_GetListingReviews_FullMethodName  = "/rent.v1.RentService/GetListingReviews"
-	RentService_GetUserReviews_FullMethodName     = "/rent.v1.RentService/GetUserReviews"
+	RentService_GetCategories_FullMethodName             = "/rent.v1.RentService/GetCategories"
+	RentService_CreateListing_FullMethodName             = "/rent.v1.RentService/CreateListing"
+	RentService_UpdateListing_FullMethodName             = "/rent.v1.RentService/UpdateListing"
+	RentService_DeleteListing_FullMethodName             = "/rent.v1.RentService/DeleteListing"
+	RentService_GetListing_FullMethodName                = "/rent.v1.RentService/GetListing"
+	RentService_SearchListings_FullMethodName            = "/rent.v1.RentService/SearchListings"
+	RentService_GetMyListings_FullMethodName             = "/rent.v1.RentService/GetMyListings"
+	RentService_PauseListing_FullMethodName              = "/rent.v1.RentService/PauseListing"
+	RentService_ResumeListing_FullMethodName             = "/rent.v1.RentService/ResumeListing"
+	RentService_UploadListingPhoto_FullMethodName        = "/rent.v1.RentService/UploadListingPhoto"
+	RentService_GetListingVideoUploadURL_FullMethodName  = "/rent.v1.RentService/GetListingVideoUploadURL"
+	RentService_ConfirmListingVideoUpload_FullMethodName = "/rent.v1.RentService/ConfirmListingVideoUpload"
+	RentService_DeleteListingMedia_FullMethodName        = "/rent.v1.RentService/DeleteListingMedia"
+	RentService_ReorderListingMedia_FullMethodName       = "/rent.v1.RentService/ReorderListingMedia"
+	RentService_SetAvailability_FullMethodName           = "/rent.v1.RentService/SetAvailability"
+	RentService_GetAvailableSlots_FullMethodName         = "/rent.v1.RentService/GetAvailableSlots"
+	RentService_CreateBooking_FullMethodName             = "/rent.v1.RentService/CreateBooking"
+	RentService_GetBooking_FullMethodName                = "/rent.v1.RentService/GetBooking"
+	RentService_GetMyBookings_FullMethodName             = "/rent.v1.RentService/GetMyBookings"
+	RentService_GetListingBookings_FullMethodName        = "/rent.v1.RentService/GetListingBookings"
+	RentService_ApproveBooking_FullMethodName            = "/rent.v1.RentService/ApproveBooking"
+	RentService_RejectBooking_FullMethodName             = "/rent.v1.RentService/RejectBooking"
+	RentService_CancelBooking_FullMethodName             = "/rent.v1.RentService/CancelBooking"
+	RentService_ExtendBooking_FullMethodName             = "/rent.v1.RentService/ExtendBooking"
+	RentService_CreateReview_FullMethodName              = "/rent.v1.RentService/CreateReview"
+	RentService_GetListingReviews_FullMethodName         = "/rent.v1.RentService/GetListingReviews"
+	RentService_GetUserReviews_FullMethodName            = "/rent.v1.RentService/GetUserReviews"
 )
 
 // RentServiceClient is the client API for RentService service.
@@ -72,8 +75,11 @@ type RentServiceClient interface {
 	PauseListing(ctx context.Context, in *PauseListingRequest, opts ...grpc.CallOption) (*ListingResponse, error)
 	ResumeListing(ctx context.Context, in *ResumeListingRequest, opts ...grpc.CallOption) (*ListingResponse, error)
 	// === Медиа ===
-	UploadListingMedia(ctx context.Context, in *UploadListingMediaRequest, opts ...grpc.CallOption) (*UploadListingMediaResponse, error)
+	UploadListingPhoto(ctx context.Context, in *UploadListingPhotoRequest, opts ...grpc.CallOption) (*UploadListingMediaResponse, error)
+	GetListingVideoUploadURL(ctx context.Context, in *GetListingVideoUploadURLRequest, opts ...grpc.CallOption) (*GetListingVideoUploadURLResponse, error)
+	ConfirmListingVideoUpload(ctx context.Context, in *ConfirmListingVideoUploadRequest, opts ...grpc.CallOption) (*UploadListingMediaResponse, error)
 	DeleteListingMedia(ctx context.Context, in *DeleteListingMediaRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	ReorderListingMedia(ctx context.Context, in *ReorderListingMediaRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	// === Доступность ===
 	SetAvailability(ctx context.Context, in *SetAvailabilityRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	GetAvailableSlots(ctx context.Context, in *GetAvailableSlotsRequest, opts ...grpc.CallOption) (*GetAvailableSlotsResponse, error)
@@ -190,10 +196,30 @@ func (c *rentServiceClient) ResumeListing(ctx context.Context, in *ResumeListing
 	return out, nil
 }
 
-func (c *rentServiceClient) UploadListingMedia(ctx context.Context, in *UploadListingMediaRequest, opts ...grpc.CallOption) (*UploadListingMediaResponse, error) {
+func (c *rentServiceClient) UploadListingPhoto(ctx context.Context, in *UploadListingPhotoRequest, opts ...grpc.CallOption) (*UploadListingMediaResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(UploadListingMediaResponse)
-	err := c.cc.Invoke(ctx, RentService_UploadListingMedia_FullMethodName, in, out, cOpts...)
+	err := c.cc.Invoke(ctx, RentService_UploadListingPhoto_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *rentServiceClient) GetListingVideoUploadURL(ctx context.Context, in *GetListingVideoUploadURLRequest, opts ...grpc.CallOption) (*GetListingVideoUploadURLResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetListingVideoUploadURLResponse)
+	err := c.cc.Invoke(ctx, RentService_GetListingVideoUploadURL_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *rentServiceClient) ConfirmListingVideoUpload(ctx context.Context, in *ConfirmListingVideoUploadRequest, opts ...grpc.CallOption) (*UploadListingMediaResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UploadListingMediaResponse)
+	err := c.cc.Invoke(ctx, RentService_ConfirmListingVideoUpload_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -204,6 +230,16 @@ func (c *rentServiceClient) DeleteListingMedia(ctx context.Context, in *DeleteLi
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(emptypb.Empty)
 	err := c.cc.Invoke(ctx, RentService_DeleteListingMedia_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *rentServiceClient) ReorderListingMedia(ctx context.Context, in *ReorderListingMediaRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, RentService_ReorderListingMedia_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -366,8 +402,11 @@ type RentServiceServer interface {
 	PauseListing(context.Context, *PauseListingRequest) (*ListingResponse, error)
 	ResumeListing(context.Context, *ResumeListingRequest) (*ListingResponse, error)
 	// === Медиа ===
-	UploadListingMedia(context.Context, *UploadListingMediaRequest) (*UploadListingMediaResponse, error)
+	UploadListingPhoto(context.Context, *UploadListingPhotoRequest) (*UploadListingMediaResponse, error)
+	GetListingVideoUploadURL(context.Context, *GetListingVideoUploadURLRequest) (*GetListingVideoUploadURLResponse, error)
+	ConfirmListingVideoUpload(context.Context, *ConfirmListingVideoUploadRequest) (*UploadListingMediaResponse, error)
 	DeleteListingMedia(context.Context, *DeleteListingMediaRequest) (*emptypb.Empty, error)
+	ReorderListingMedia(context.Context, *ReorderListingMediaRequest) (*emptypb.Empty, error)
 	// === Доступность ===
 	SetAvailability(context.Context, *SetAvailabilityRequest) (*emptypb.Empty, error)
 	GetAvailableSlots(context.Context, *GetAvailableSlotsRequest) (*GetAvailableSlotsResponse, error)
@@ -421,11 +460,20 @@ func (UnimplementedRentServiceServer) PauseListing(context.Context, *PauseListin
 func (UnimplementedRentServiceServer) ResumeListing(context.Context, *ResumeListingRequest) (*ListingResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ResumeListing not implemented")
 }
-func (UnimplementedRentServiceServer) UploadListingMedia(context.Context, *UploadListingMediaRequest) (*UploadListingMediaResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method UploadListingMedia not implemented")
+func (UnimplementedRentServiceServer) UploadListingPhoto(context.Context, *UploadListingPhotoRequest) (*UploadListingMediaResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method UploadListingPhoto not implemented")
+}
+func (UnimplementedRentServiceServer) GetListingVideoUploadURL(context.Context, *GetListingVideoUploadURLRequest) (*GetListingVideoUploadURLResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetListingVideoUploadURL not implemented")
+}
+func (UnimplementedRentServiceServer) ConfirmListingVideoUpload(context.Context, *ConfirmListingVideoUploadRequest) (*UploadListingMediaResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ConfirmListingVideoUpload not implemented")
 }
 func (UnimplementedRentServiceServer) DeleteListingMedia(context.Context, *DeleteListingMediaRequest) (*emptypb.Empty, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method DeleteListingMedia not implemented")
+}
+func (UnimplementedRentServiceServer) ReorderListingMedia(context.Context, *ReorderListingMediaRequest) (*emptypb.Empty, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ReorderListingMedia not implemented")
 }
 func (UnimplementedRentServiceServer) SetAvailability(context.Context, *SetAvailabilityRequest) (*emptypb.Empty, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method SetAvailability not implemented")
@@ -649,20 +697,56 @@ func _RentService_ResumeListing_Handler(srv interface{}, ctx context.Context, de
 	return interceptor(ctx, in, info, handler)
 }
 
-func _RentService_UploadListingMedia_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(UploadListingMediaRequest)
+func _RentService_UploadListingPhoto_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UploadListingPhotoRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(RentServiceServer).UploadListingMedia(ctx, in)
+		return srv.(RentServiceServer).UploadListingPhoto(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: RentService_UploadListingMedia_FullMethodName,
+		FullMethod: RentService_UploadListingPhoto_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(RentServiceServer).UploadListingMedia(ctx, req.(*UploadListingMediaRequest))
+		return srv.(RentServiceServer).UploadListingPhoto(ctx, req.(*UploadListingPhotoRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _RentService_GetListingVideoUploadURL_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetListingVideoUploadURLRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RentServiceServer).GetListingVideoUploadURL(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: RentService_GetListingVideoUploadURL_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RentServiceServer).GetListingVideoUploadURL(ctx, req.(*GetListingVideoUploadURLRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _RentService_ConfirmListingVideoUpload_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ConfirmListingVideoUploadRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RentServiceServer).ConfirmListingVideoUpload(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: RentService_ConfirmListingVideoUpload_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RentServiceServer).ConfirmListingVideoUpload(ctx, req.(*ConfirmListingVideoUploadRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -681,6 +765,24 @@ func _RentService_DeleteListingMedia_Handler(srv interface{}, ctx context.Contex
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(RentServiceServer).DeleteListingMedia(ctx, req.(*DeleteListingMediaRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _RentService_ReorderListingMedia_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ReorderListingMediaRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RentServiceServer).ReorderListingMedia(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: RentService_ReorderListingMedia_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RentServiceServer).ReorderListingMedia(ctx, req.(*ReorderListingMediaRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -963,12 +1065,24 @@ var RentService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _RentService_ResumeListing_Handler,
 		},
 		{
-			MethodName: "UploadListingMedia",
-			Handler:    _RentService_UploadListingMedia_Handler,
+			MethodName: "UploadListingPhoto",
+			Handler:    _RentService_UploadListingPhoto_Handler,
+		},
+		{
+			MethodName: "GetListingVideoUploadURL",
+			Handler:    _RentService_GetListingVideoUploadURL_Handler,
+		},
+		{
+			MethodName: "ConfirmListingVideoUpload",
+			Handler:    _RentService_ConfirmListingVideoUpload_Handler,
 		},
 		{
 			MethodName: "DeleteListingMedia",
 			Handler:    _RentService_DeleteListingMedia_Handler,
+		},
+		{
+			MethodName: "ReorderListingMedia",
+			Handler:    _RentService_ReorderListingMedia_Handler,
 		},
 		{
 			MethodName: "SetAvailability",

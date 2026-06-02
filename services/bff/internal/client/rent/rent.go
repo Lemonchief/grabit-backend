@@ -130,10 +130,26 @@ func (c *Client) ResumeListing(ctx context.Context, token, listingID string) (*p
 	return resp, nil
 }
 
-func (c *Client) UploadListingMedia(ctx context.Context, token string, req *pb.UploadListingMediaRequest) (*pb.UploadListingMediaResponse, error) {
-	resp, err := c.client.UploadListingMedia(withToken(ctx, token), req)
+func (c *Client) UploadListingPhoto(ctx context.Context, token string, req *pb.UploadListingPhotoRequest) (*pb.UploadListingMediaResponse, error) {
+	resp, err := c.client.UploadListingPhoto(withToken(ctx, token), req)
 	if err != nil {
-		return nil, fmt.Errorf("RentService.UploadListingMedia: %w", err)
+		return nil, fmt.Errorf("RentService.UploadListingPhoto: %w", err)
+	}
+	return resp, nil
+}
+
+func (c *Client) GetListingVideoUploadURL(ctx context.Context, token, listingID string) (*pb.GetListingVideoUploadURLResponse, error) {
+	resp, err := c.client.GetListingVideoUploadURL(withToken(ctx, token), &pb.GetListingVideoUploadURLRequest{ListingId: listingID})
+	if err != nil {
+		return nil, fmt.Errorf("RentService.GetListingVideoUploadURL: %w", err)
+	}
+	return resp, nil
+}
+
+func (c *Client) ConfirmListingVideoUpload(ctx context.Context, token string, req *pb.ConfirmListingVideoUploadRequest) (*pb.UploadListingMediaResponse, error) {
+	resp, err := c.client.ConfirmListingVideoUpload(withToken(ctx, token), req)
+	if err != nil {
+		return nil, fmt.Errorf("RentService.ConfirmListingVideoUpload: %w", err)
 	}
 	return resp, nil
 }
@@ -142,6 +158,14 @@ func (c *Client) DeleteListingMedia(ctx context.Context, token, mediaID string) 
 	_, err := c.client.DeleteListingMedia(withToken(ctx, token), &pb.DeleteListingMediaRequest{MediaId: mediaID})
 	if err != nil {
 		return fmt.Errorf("RentService.DeleteListingMedia: %w", err)
+	}
+	return nil
+}
+
+func (c *Client) ReorderListingMedia(ctx context.Context, token string, req *pb.ReorderListingMediaRequest) error {
+	_, err := c.client.ReorderListingMedia(withToken(ctx, token), req)
+	if err != nil {
+		return fmt.Errorf("RentService.ReorderListingMedia: %w", err)
 	}
 	return nil
 }

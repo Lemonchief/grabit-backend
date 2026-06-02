@@ -71,7 +71,8 @@ CREATE TABLE listing_media (
     listing_id  UUID NOT NULL REFERENCES listings(id) ON DELETE CASCADE,
     object_key  TEXT NOT NULL,
     media_type  TEXT NOT NULL CHECK (media_type IN ('photo', 'video')),
-    sort_order  INT  NOT NULL DEFAULT 0
+    sort_order  INT  NOT NULL,
+    CONSTRAINT uq_media_sort_order UNIQUE (listing_id, media_type, sort_order)
 );
 
 CREATE INDEX idx_media_listing ON listing_media(listing_id);

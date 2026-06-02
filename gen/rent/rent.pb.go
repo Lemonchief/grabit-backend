@@ -1217,30 +1217,29 @@ func (x *ListingResponse) GetUpdatedAt() *timestamppb.Timestamp {
 	return nil
 }
 
-type UploadListingMediaRequest struct {
+type UploadListingPhotoRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	ListingId     string                 `protobuf:"bytes,1,opt,name=listing_id,json=listingId,proto3" json:"listing_id,omitempty"`
-	ContentType   string                 `protobuf:"bytes,2,opt,name=content_type,json=contentType,proto3" json:"content_type,omitempty"` // "image/jpeg"|"image/png"|"image/webp"|"video/mp4"
-	Data          []byte                 `protobuf:"bytes,3,opt,name=data,proto3" json:"data,omitempty"`
-	SortOrder     *int32                 `protobuf:"varint,4,opt,name=sort_order,json=sortOrder,proto3,oneof" json:"sort_order,omitempty"`
+	Data          []byte                 `protobuf:"bytes,2,opt,name=data,proto3" json:"data,omitempty"`
+	SortOrder     int32                  `protobuf:"varint,3,opt,name=sort_order,json=sortOrder,proto3" json:"sort_order,omitempty"` // 1..max_photos, определяется фронтом
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *UploadListingMediaRequest) Reset() {
-	*x = UploadListingMediaRequest{}
+func (x *UploadListingPhotoRequest) Reset() {
+	*x = UploadListingPhotoRequest{}
 	mi := &file_rent_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *UploadListingMediaRequest) String() string {
+func (x *UploadListingPhotoRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*UploadListingMediaRequest) ProtoMessage() {}
+func (*UploadListingPhotoRequest) ProtoMessage() {}
 
-func (x *UploadListingMediaRequest) ProtoReflect() protoreflect.Message {
+func (x *UploadListingPhotoRequest) ProtoReflect() protoreflect.Message {
 	mi := &file_rent_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -1252,35 +1251,184 @@ func (x *UploadListingMediaRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use UploadListingMediaRequest.ProtoReflect.Descriptor instead.
-func (*UploadListingMediaRequest) Descriptor() ([]byte, []int) {
+// Deprecated: Use UploadListingPhotoRequest.ProtoReflect.Descriptor instead.
+func (*UploadListingPhotoRequest) Descriptor() ([]byte, []int) {
 	return file_rent_proto_rawDescGZIP(), []int{16}
 }
 
-func (x *UploadListingMediaRequest) GetListingId() string {
+func (x *UploadListingPhotoRequest) GetListingId() string {
 	if x != nil {
 		return x.ListingId
 	}
 	return ""
 }
 
-func (x *UploadListingMediaRequest) GetContentType() string {
-	if x != nil {
-		return x.ContentType
-	}
-	return ""
-}
-
-func (x *UploadListingMediaRequest) GetData() []byte {
+func (x *UploadListingPhotoRequest) GetData() []byte {
 	if x != nil {
 		return x.Data
 	}
 	return nil
 }
 
-func (x *UploadListingMediaRequest) GetSortOrder() int32 {
-	if x != nil && x.SortOrder != nil {
-		return *x.SortOrder
+func (x *UploadListingPhotoRequest) GetSortOrder() int32 {
+	if x != nil {
+		return x.SortOrder
+	}
+	return 0
+}
+
+type GetListingVideoUploadURLRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ListingId     string                 `protobuf:"bytes,1,opt,name=listing_id,json=listingId,proto3" json:"listing_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetListingVideoUploadURLRequest) Reset() {
+	*x = GetListingVideoUploadURLRequest{}
+	mi := &file_rent_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetListingVideoUploadURLRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetListingVideoUploadURLRequest) ProtoMessage() {}
+
+func (x *GetListingVideoUploadURLRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_rent_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetListingVideoUploadURLRequest.ProtoReflect.Descriptor instead.
+func (*GetListingVideoUploadURLRequest) Descriptor() ([]byte, []int) {
+	return file_rent_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *GetListingVideoUploadURLRequest) GetListingId() string {
+	if x != nil {
+		return x.ListingId
+	}
+	return ""
+}
+
+type GetListingVideoUploadURLResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UploadUrl     string                 `protobuf:"bytes,1,opt,name=upload_url,json=uploadUrl,proto3" json:"upload_url,omitempty"` // presigned PUT URL (TTL 15 мин)
+	ObjectKey     string                 `protobuf:"bytes,2,opt,name=object_key,json=objectKey,proto3" json:"object_key,omitempty"` // "{listingID}/{mediaID}.mp4"
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetListingVideoUploadURLResponse) Reset() {
+	*x = GetListingVideoUploadURLResponse{}
+	mi := &file_rent_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetListingVideoUploadURLResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetListingVideoUploadURLResponse) ProtoMessage() {}
+
+func (x *GetListingVideoUploadURLResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_rent_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetListingVideoUploadURLResponse.ProtoReflect.Descriptor instead.
+func (*GetListingVideoUploadURLResponse) Descriptor() ([]byte, []int) {
+	return file_rent_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *GetListingVideoUploadURLResponse) GetUploadUrl() string {
+	if x != nil {
+		return x.UploadUrl
+	}
+	return ""
+}
+
+func (x *GetListingVideoUploadURLResponse) GetObjectKey() string {
+	if x != nil {
+		return x.ObjectKey
+	}
+	return ""
+}
+
+type ConfirmListingVideoUploadRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ListingId     string                 `protobuf:"bytes,1,opt,name=listing_id,json=listingId,proto3" json:"listing_id,omitempty"`
+	ObjectKey     string                 `protobuf:"bytes,2,opt,name=object_key,json=objectKey,proto3" json:"object_key,omitempty"`
+	SortOrder     int32                  `protobuf:"varint,3,opt,name=sort_order,json=sortOrder,proto3" json:"sort_order,omitempty"` // 1..max_videos, определяется фронтом
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ConfirmListingVideoUploadRequest) Reset() {
+	*x = ConfirmListingVideoUploadRequest{}
+	mi := &file_rent_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ConfirmListingVideoUploadRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ConfirmListingVideoUploadRequest) ProtoMessage() {}
+
+func (x *ConfirmListingVideoUploadRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_rent_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ConfirmListingVideoUploadRequest.ProtoReflect.Descriptor instead.
+func (*ConfirmListingVideoUploadRequest) Descriptor() ([]byte, []int) {
+	return file_rent_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *ConfirmListingVideoUploadRequest) GetListingId() string {
+	if x != nil {
+		return x.ListingId
+	}
+	return ""
+}
+
+func (x *ConfirmListingVideoUploadRequest) GetObjectKey() string {
+	if x != nil {
+		return x.ObjectKey
+	}
+	return ""
+}
+
+func (x *ConfirmListingVideoUploadRequest) GetSortOrder() int32 {
+	if x != nil {
+		return x.SortOrder
 	}
 	return 0
 }
@@ -1289,13 +1437,15 @@ type UploadListingMediaResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	MediaId       string                 `protobuf:"bytes,1,opt,name=media_id,json=mediaId,proto3" json:"media_id,omitempty"`
 	Url           string                 `protobuf:"bytes,2,opt,name=url,proto3" json:"url,omitempty"`
+	MediaType     string                 `protobuf:"bytes,3,opt,name=media_type,json=mediaType,proto3" json:"media_type,omitempty"` // "photo" | "video"
+	SortOrder     int32                  `protobuf:"varint,4,opt,name=sort_order,json=sortOrder,proto3" json:"sort_order,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *UploadListingMediaResponse) Reset() {
 	*x = UploadListingMediaResponse{}
-	mi := &file_rent_proto_msgTypes[17]
+	mi := &file_rent_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1307,7 +1457,7 @@ func (x *UploadListingMediaResponse) String() string {
 func (*UploadListingMediaResponse) ProtoMessage() {}
 
 func (x *UploadListingMediaResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_rent_proto_msgTypes[17]
+	mi := &file_rent_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1320,7 +1470,7 @@ func (x *UploadListingMediaResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UploadListingMediaResponse.ProtoReflect.Descriptor instead.
 func (*UploadListingMediaResponse) Descriptor() ([]byte, []int) {
-	return file_rent_proto_rawDescGZIP(), []int{17}
+	return file_rent_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *UploadListingMediaResponse) GetMediaId() string {
@@ -1337,6 +1487,20 @@ func (x *UploadListingMediaResponse) GetUrl() string {
 	return ""
 }
 
+func (x *UploadListingMediaResponse) GetMediaType() string {
+	if x != nil {
+		return x.MediaType
+	}
+	return ""
+}
+
+func (x *UploadListingMediaResponse) GetSortOrder() int32 {
+	if x != nil {
+		return x.SortOrder
+	}
+	return 0
+}
+
 type DeleteListingMediaRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	MediaId       string                 `protobuf:"bytes,1,opt,name=media_id,json=mediaId,proto3" json:"media_id,omitempty"`
@@ -1346,7 +1510,7 @@ type DeleteListingMediaRequest struct {
 
 func (x *DeleteListingMediaRequest) Reset() {
 	*x = DeleteListingMediaRequest{}
-	mi := &file_rent_proto_msgTypes[18]
+	mi := &file_rent_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1358,7 +1522,7 @@ func (x *DeleteListingMediaRequest) String() string {
 func (*DeleteListingMediaRequest) ProtoMessage() {}
 
 func (x *DeleteListingMediaRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rent_proto_msgTypes[18]
+	mi := &file_rent_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1371,7 +1535,7 @@ func (x *DeleteListingMediaRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteListingMediaRequest.ProtoReflect.Descriptor instead.
 func (*DeleteListingMediaRequest) Descriptor() ([]byte, []int) {
-	return file_rent_proto_rawDescGZIP(), []int{18}
+	return file_rent_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *DeleteListingMediaRequest) GetMediaId() string {
@@ -1379,6 +1543,118 @@ func (x *DeleteListingMediaRequest) GetMediaId() string {
 		return x.MediaId
 	}
 	return ""
+}
+
+type MediaReorderItem struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	MediaId       string                 `protobuf:"bytes,1,opt,name=media_id,json=mediaId,proto3" json:"media_id,omitempty"`
+	SortOrder     int32                  `protobuf:"varint,2,opt,name=sort_order,json=sortOrder,proto3" json:"sort_order,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MediaReorderItem) Reset() {
+	*x = MediaReorderItem{}
+	mi := &file_rent_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MediaReorderItem) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MediaReorderItem) ProtoMessage() {}
+
+func (x *MediaReorderItem) ProtoReflect() protoreflect.Message {
+	mi := &file_rent_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MediaReorderItem.ProtoReflect.Descriptor instead.
+func (*MediaReorderItem) Descriptor() ([]byte, []int) {
+	return file_rent_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *MediaReorderItem) GetMediaId() string {
+	if x != nil {
+		return x.MediaId
+	}
+	return ""
+}
+
+func (x *MediaReorderItem) GetSortOrder() int32 {
+	if x != nil {
+		return x.SortOrder
+	}
+	return 0
+}
+
+type ReorderListingMediaRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ListingId     string                 `protobuf:"bytes,1,opt,name=listing_id,json=listingId,proto3" json:"listing_id,omitempty"`
+	MediaType     string                 `protobuf:"bytes,2,opt,name=media_type,json=mediaType,proto3" json:"media_type,omitempty"` // "photo" | "video"
+	Items         []*MediaReorderItem    `protobuf:"bytes,3,rep,name=items,proto3" json:"items,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReorderListingMediaRequest) Reset() {
+	*x = ReorderListingMediaRequest{}
+	mi := &file_rent_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReorderListingMediaRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReorderListingMediaRequest) ProtoMessage() {}
+
+func (x *ReorderListingMediaRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_rent_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReorderListingMediaRequest.ProtoReflect.Descriptor instead.
+func (*ReorderListingMediaRequest) Descriptor() ([]byte, []int) {
+	return file_rent_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *ReorderListingMediaRequest) GetListingId() string {
+	if x != nil {
+		return x.ListingId
+	}
+	return ""
+}
+
+func (x *ReorderListingMediaRequest) GetMediaType() string {
+	if x != nil {
+		return x.MediaType
+	}
+	return ""
+}
+
+func (x *ReorderListingMediaRequest) GetItems() []*MediaReorderItem {
+	if x != nil {
+		return x.Items
+	}
+	return nil
 }
 
 // AvailabilityPeriod описывает доступность объявления на временной период.
@@ -1394,7 +1670,7 @@ type AvailabilityPeriod struct {
 
 func (x *AvailabilityPeriod) Reset() {
 	*x = AvailabilityPeriod{}
-	mi := &file_rent_proto_msgTypes[19]
+	mi := &file_rent_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1406,7 +1682,7 @@ func (x *AvailabilityPeriod) String() string {
 func (*AvailabilityPeriod) ProtoMessage() {}
 
 func (x *AvailabilityPeriod) ProtoReflect() protoreflect.Message {
-	mi := &file_rent_proto_msgTypes[19]
+	mi := &file_rent_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1419,7 +1695,7 @@ func (x *AvailabilityPeriod) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AvailabilityPeriod.ProtoReflect.Descriptor instead.
 func (*AvailabilityPeriod) Descriptor() ([]byte, []int) {
-	return file_rent_proto_rawDescGZIP(), []int{19}
+	return file_rent_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *AvailabilityPeriod) GetValidFrom() string {
@@ -1453,7 +1729,7 @@ type SetAvailabilityRequest struct {
 
 func (x *SetAvailabilityRequest) Reset() {
 	*x = SetAvailabilityRequest{}
-	mi := &file_rent_proto_msgTypes[20]
+	mi := &file_rent_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1465,7 +1741,7 @@ func (x *SetAvailabilityRequest) String() string {
 func (*SetAvailabilityRequest) ProtoMessage() {}
 
 func (x *SetAvailabilityRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rent_proto_msgTypes[20]
+	mi := &file_rent_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1478,7 +1754,7 @@ func (x *SetAvailabilityRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SetAvailabilityRequest.ProtoReflect.Descriptor instead.
 func (*SetAvailabilityRequest) Descriptor() ([]byte, []int) {
-	return file_rent_proto_rawDescGZIP(), []int{20}
+	return file_rent_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *SetAvailabilityRequest) GetListingId() string {
@@ -1505,7 +1781,7 @@ type GetAvailableSlotsRequest struct {
 
 func (x *GetAvailableSlotsRequest) Reset() {
 	*x = GetAvailableSlotsRequest{}
-	mi := &file_rent_proto_msgTypes[21]
+	mi := &file_rent_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1517,7 +1793,7 @@ func (x *GetAvailableSlotsRequest) String() string {
 func (*GetAvailableSlotsRequest) ProtoMessage() {}
 
 func (x *GetAvailableSlotsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rent_proto_msgTypes[21]
+	mi := &file_rent_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1530,7 +1806,7 @@ func (x *GetAvailableSlotsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetAvailableSlotsRequest.ProtoReflect.Descriptor instead.
 func (*GetAvailableSlotsRequest) Descriptor() ([]byte, []int) {
-	return file_rent_proto_rawDescGZIP(), []int{21}
+	return file_rent_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *GetAvailableSlotsRequest) GetListingId() string {
@@ -1557,7 +1833,7 @@ type GetAvailableSlotsResponse struct {
 
 func (x *GetAvailableSlotsResponse) Reset() {
 	*x = GetAvailableSlotsResponse{}
-	mi := &file_rent_proto_msgTypes[22]
+	mi := &file_rent_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1569,7 +1845,7 @@ func (x *GetAvailableSlotsResponse) String() string {
 func (*GetAvailableSlotsResponse) ProtoMessage() {}
 
 func (x *GetAvailableSlotsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_rent_proto_msgTypes[22]
+	mi := &file_rent_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1582,7 +1858,7 @@ func (x *GetAvailableSlotsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetAvailableSlotsResponse.ProtoReflect.Descriptor instead.
 func (*GetAvailableSlotsResponse) Descriptor() ([]byte, []int) {
-	return file_rent_proto_rawDescGZIP(), []int{22}
+	return file_rent_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *GetAvailableSlotsResponse) GetDate() string {
@@ -1611,7 +1887,7 @@ type CreateBookingRequest struct {
 
 func (x *CreateBookingRequest) Reset() {
 	*x = CreateBookingRequest{}
-	mi := &file_rent_proto_msgTypes[23]
+	mi := &file_rent_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1623,7 +1899,7 @@ func (x *CreateBookingRequest) String() string {
 func (*CreateBookingRequest) ProtoMessage() {}
 
 func (x *CreateBookingRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rent_proto_msgTypes[23]
+	mi := &file_rent_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1636,7 +1912,7 @@ func (x *CreateBookingRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateBookingRequest.ProtoReflect.Descriptor instead.
 func (*CreateBookingRequest) Descriptor() ([]byte, []int) {
-	return file_rent_proto_rawDescGZIP(), []int{23}
+	return file_rent_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *CreateBookingRequest) GetListingId() string {
@@ -1676,7 +1952,7 @@ type GetBookingRequest struct {
 
 func (x *GetBookingRequest) Reset() {
 	*x = GetBookingRequest{}
-	mi := &file_rent_proto_msgTypes[24]
+	mi := &file_rent_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1688,7 +1964,7 @@ func (x *GetBookingRequest) String() string {
 func (*GetBookingRequest) ProtoMessage() {}
 
 func (x *GetBookingRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rent_proto_msgTypes[24]
+	mi := &file_rent_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1701,7 +1977,7 @@ func (x *GetBookingRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetBookingRequest.ProtoReflect.Descriptor instead.
 func (*GetBookingRequest) Descriptor() ([]byte, []int) {
-	return file_rent_proto_rawDescGZIP(), []int{24}
+	return file_rent_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *GetBookingRequest) GetBookingId() string {
@@ -1722,7 +1998,7 @@ type GetMyBookingsRequest struct {
 
 func (x *GetMyBookingsRequest) Reset() {
 	*x = GetMyBookingsRequest{}
-	mi := &file_rent_proto_msgTypes[25]
+	mi := &file_rent_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1734,7 +2010,7 @@ func (x *GetMyBookingsRequest) String() string {
 func (*GetMyBookingsRequest) ProtoMessage() {}
 
 func (x *GetMyBookingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rent_proto_msgTypes[25]
+	mi := &file_rent_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1747,7 +2023,7 @@ func (x *GetMyBookingsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMyBookingsRequest.ProtoReflect.Descriptor instead.
 func (*GetMyBookingsRequest) Descriptor() ([]byte, []int) {
-	return file_rent_proto_rawDescGZIP(), []int{25}
+	return file_rent_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *GetMyBookingsRequest) GetStatus() string {
@@ -1783,7 +2059,7 @@ type GetListingBookingsRequest struct {
 
 func (x *GetListingBookingsRequest) Reset() {
 	*x = GetListingBookingsRequest{}
-	mi := &file_rent_proto_msgTypes[26]
+	mi := &file_rent_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1795,7 +2071,7 @@ func (x *GetListingBookingsRequest) String() string {
 func (*GetListingBookingsRequest) ProtoMessage() {}
 
 func (x *GetListingBookingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rent_proto_msgTypes[26]
+	mi := &file_rent_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1808,7 +2084,7 @@ func (x *GetListingBookingsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetListingBookingsRequest.ProtoReflect.Descriptor instead.
 func (*GetListingBookingsRequest) Descriptor() ([]byte, []int) {
-	return file_rent_proto_rawDescGZIP(), []int{26}
+	return file_rent_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *GetListingBookingsRequest) GetListingId() string {
@@ -1848,7 +2124,7 @@ type ApproveBookingRequest struct {
 
 func (x *ApproveBookingRequest) Reset() {
 	*x = ApproveBookingRequest{}
-	mi := &file_rent_proto_msgTypes[27]
+	mi := &file_rent_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1860,7 +2136,7 @@ func (x *ApproveBookingRequest) String() string {
 func (*ApproveBookingRequest) ProtoMessage() {}
 
 func (x *ApproveBookingRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rent_proto_msgTypes[27]
+	mi := &file_rent_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1873,7 +2149,7 @@ func (x *ApproveBookingRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApproveBookingRequest.ProtoReflect.Descriptor instead.
 func (*ApproveBookingRequest) Descriptor() ([]byte, []int) {
-	return file_rent_proto_rawDescGZIP(), []int{27}
+	return file_rent_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *ApproveBookingRequest) GetBookingId() string {
@@ -1893,7 +2169,7 @@ type RejectBookingRequest struct {
 
 func (x *RejectBookingRequest) Reset() {
 	*x = RejectBookingRequest{}
-	mi := &file_rent_proto_msgTypes[28]
+	mi := &file_rent_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1905,7 +2181,7 @@ func (x *RejectBookingRequest) String() string {
 func (*RejectBookingRequest) ProtoMessage() {}
 
 func (x *RejectBookingRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rent_proto_msgTypes[28]
+	mi := &file_rent_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1918,7 +2194,7 @@ func (x *RejectBookingRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RejectBookingRequest.ProtoReflect.Descriptor instead.
 func (*RejectBookingRequest) Descriptor() ([]byte, []int) {
-	return file_rent_proto_rawDescGZIP(), []int{28}
+	return file_rent_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *RejectBookingRequest) GetBookingId() string {
@@ -1945,7 +2221,7 @@ type CancelBookingRequest struct {
 
 func (x *CancelBookingRequest) Reset() {
 	*x = CancelBookingRequest{}
-	mi := &file_rent_proto_msgTypes[29]
+	mi := &file_rent_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1957,7 +2233,7 @@ func (x *CancelBookingRequest) String() string {
 func (*CancelBookingRequest) ProtoMessage() {}
 
 func (x *CancelBookingRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rent_proto_msgTypes[29]
+	mi := &file_rent_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1970,7 +2246,7 @@ func (x *CancelBookingRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CancelBookingRequest.ProtoReflect.Descriptor instead.
 func (*CancelBookingRequest) Descriptor() ([]byte, []int) {
-	return file_rent_proto_rawDescGZIP(), []int{29}
+	return file_rent_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *CancelBookingRequest) GetBookingId() string {
@@ -1997,7 +2273,7 @@ type ExtendBookingRequest struct {
 
 func (x *ExtendBookingRequest) Reset() {
 	*x = ExtendBookingRequest{}
-	mi := &file_rent_proto_msgTypes[30]
+	mi := &file_rent_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2009,7 +2285,7 @@ func (x *ExtendBookingRequest) String() string {
 func (*ExtendBookingRequest) ProtoMessage() {}
 
 func (x *ExtendBookingRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rent_proto_msgTypes[30]
+	mi := &file_rent_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2022,7 +2298,7 @@ func (x *ExtendBookingRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExtendBookingRequest.ProtoReflect.Descriptor instead.
 func (*ExtendBookingRequest) Descriptor() ([]byte, []int) {
-	return file_rent_proto_rawDescGZIP(), []int{30}
+	return file_rent_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *ExtendBookingRequest) GetBookingId() string {
@@ -2057,7 +2333,7 @@ type BookingResponse struct {
 
 func (x *BookingResponse) Reset() {
 	*x = BookingResponse{}
-	mi := &file_rent_proto_msgTypes[31]
+	mi := &file_rent_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2069,7 +2345,7 @@ func (x *BookingResponse) String() string {
 func (*BookingResponse) ProtoMessage() {}
 
 func (x *BookingResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_rent_proto_msgTypes[31]
+	mi := &file_rent_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2082,7 +2358,7 @@ func (x *BookingResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BookingResponse.ProtoReflect.Descriptor instead.
 func (*BookingResponse) Descriptor() ([]byte, []int) {
-	return file_rent_proto_rawDescGZIP(), []int{31}
+	return file_rent_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *BookingResponse) GetBookingId() string {
@@ -2167,7 +2443,7 @@ type GetBookingsResponse struct {
 
 func (x *GetBookingsResponse) Reset() {
 	*x = GetBookingsResponse{}
-	mi := &file_rent_proto_msgTypes[32]
+	mi := &file_rent_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2179,7 +2455,7 @@ func (x *GetBookingsResponse) String() string {
 func (*GetBookingsResponse) ProtoMessage() {}
 
 func (x *GetBookingsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_rent_proto_msgTypes[32]
+	mi := &file_rent_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2192,7 +2468,7 @@ func (x *GetBookingsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetBookingsResponse.ProtoReflect.Descriptor instead.
 func (*GetBookingsResponse) Descriptor() ([]byte, []int) {
-	return file_rent_proto_rawDescGZIP(), []int{32}
+	return file_rent_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *GetBookingsResponse) GetItems() []*BookingResponse {
@@ -2235,7 +2511,7 @@ type CreateReviewRequest struct {
 
 func (x *CreateReviewRequest) Reset() {
 	*x = CreateReviewRequest{}
-	mi := &file_rent_proto_msgTypes[33]
+	mi := &file_rent_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2247,7 +2523,7 @@ func (x *CreateReviewRequest) String() string {
 func (*CreateReviewRequest) ProtoMessage() {}
 
 func (x *CreateReviewRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rent_proto_msgTypes[33]
+	mi := &file_rent_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2260,7 +2536,7 @@ func (x *CreateReviewRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateReviewRequest.ProtoReflect.Descriptor instead.
 func (*CreateReviewRequest) Descriptor() ([]byte, []int) {
-	return file_rent_proto_rawDescGZIP(), []int{33}
+	return file_rent_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *CreateReviewRequest) GetBookingId() string {
@@ -2302,7 +2578,7 @@ type GetListingReviewsRequest struct {
 
 func (x *GetListingReviewsRequest) Reset() {
 	*x = GetListingReviewsRequest{}
-	mi := &file_rent_proto_msgTypes[34]
+	mi := &file_rent_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2314,7 +2590,7 @@ func (x *GetListingReviewsRequest) String() string {
 func (*GetListingReviewsRequest) ProtoMessage() {}
 
 func (x *GetListingReviewsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rent_proto_msgTypes[34]
+	mi := &file_rent_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2327,7 +2603,7 @@ func (x *GetListingReviewsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetListingReviewsRequest.ProtoReflect.Descriptor instead.
 func (*GetListingReviewsRequest) Descriptor() ([]byte, []int) {
-	return file_rent_proto_rawDescGZIP(), []int{34}
+	return file_rent_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *GetListingReviewsRequest) GetListingId() string {
@@ -2362,7 +2638,7 @@ type GetUserReviewsRequest struct {
 
 func (x *GetUserReviewsRequest) Reset() {
 	*x = GetUserReviewsRequest{}
-	mi := &file_rent_proto_msgTypes[35]
+	mi := &file_rent_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2374,7 +2650,7 @@ func (x *GetUserReviewsRequest) String() string {
 func (*GetUserReviewsRequest) ProtoMessage() {}
 
 func (x *GetUserReviewsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rent_proto_msgTypes[35]
+	mi := &file_rent_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2387,7 +2663,7 @@ func (x *GetUserReviewsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetUserReviewsRequest.ProtoReflect.Descriptor instead.
 func (*GetUserReviewsRequest) Descriptor() ([]byte, []int) {
-	return file_rent_proto_rawDescGZIP(), []int{35}
+	return file_rent_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *GetUserReviewsRequest) GetUserId() string {
@@ -2428,7 +2704,7 @@ type ReviewResponse struct {
 
 func (x *ReviewResponse) Reset() {
 	*x = ReviewResponse{}
-	mi := &file_rent_proto_msgTypes[36]
+	mi := &file_rent_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2440,7 +2716,7 @@ func (x *ReviewResponse) String() string {
 func (*ReviewResponse) ProtoMessage() {}
 
 func (x *ReviewResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_rent_proto_msgTypes[36]
+	mi := &file_rent_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2453,7 +2729,7 @@ func (x *ReviewResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReviewResponse.ProtoReflect.Descriptor instead.
 func (*ReviewResponse) Descriptor() ([]byte, []int) {
-	return file_rent_proto_rawDescGZIP(), []int{36}
+	return file_rent_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *ReviewResponse) GetReviewId() string {
@@ -2531,7 +2807,7 @@ type GetReviewsResponse struct {
 
 func (x *GetReviewsResponse) Reset() {
 	*x = GetReviewsResponse{}
-	mi := &file_rent_proto_msgTypes[37]
+	mi := &file_rent_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2543,7 +2819,7 @@ func (x *GetReviewsResponse) String() string {
 func (*GetReviewsResponse) ProtoMessage() {}
 
 func (x *GetReviewsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_rent_proto_msgTypes[37]
+	mi := &file_rent_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2556,7 +2832,7 @@ func (x *GetReviewsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetReviewsResponse.ProtoReflect.Descriptor instead.
 func (*GetReviewsResponse) Descriptor() ([]byte, []int) {
-	return file_rent_proto_rawDescGZIP(), []int{37}
+	return file_rent_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *GetReviewsResponse) GetItems() []*ReviewResponse {
@@ -2753,20 +3029,47 @@ const file_rent_proto_rawDesc = "" +
 	"\x04_latB\x06\n" +
 	"\x04_lonB\n" +
 	"\n" +
-	"\b_address\"\xa4\x01\n" +
-	"\x19UploadListingMediaRequest\x12\x1d\n" +
+	"\b_address\"m\n" +
+	"\x19UploadListingPhotoRequest\x12\x1d\n" +
 	"\n" +
-	"listing_id\x18\x01 \x01(\tR\tlistingId\x12!\n" +
-	"\fcontent_type\x18\x02 \x01(\tR\vcontentType\x12\x12\n" +
-	"\x04data\x18\x03 \x01(\fR\x04data\x12\"\n" +
+	"listing_id\x18\x01 \x01(\tR\tlistingId\x12\x12\n" +
+	"\x04data\x18\x02 \x01(\fR\x04data\x12\x1d\n" +
 	"\n" +
-	"sort_order\x18\x04 \x01(\x05H\x00R\tsortOrder\x88\x01\x01B\r\n" +
-	"\v_sort_order\"I\n" +
+	"sort_order\x18\x03 \x01(\x05R\tsortOrder\"@\n" +
+	"\x1fGetListingVideoUploadURLRequest\x12\x1d\n" +
+	"\n" +
+	"listing_id\x18\x01 \x01(\tR\tlistingId\"`\n" +
+	" GetListingVideoUploadURLResponse\x12\x1d\n" +
+	"\n" +
+	"upload_url\x18\x01 \x01(\tR\tuploadUrl\x12\x1d\n" +
+	"\n" +
+	"object_key\x18\x02 \x01(\tR\tobjectKey\"\x7f\n" +
+	" ConfirmListingVideoUploadRequest\x12\x1d\n" +
+	"\n" +
+	"listing_id\x18\x01 \x01(\tR\tlistingId\x12\x1d\n" +
+	"\n" +
+	"object_key\x18\x02 \x01(\tR\tobjectKey\x12\x1d\n" +
+	"\n" +
+	"sort_order\x18\x03 \x01(\x05R\tsortOrder\"\x87\x01\n" +
 	"\x1aUploadListingMediaResponse\x12\x19\n" +
 	"\bmedia_id\x18\x01 \x01(\tR\amediaId\x12\x10\n" +
-	"\x03url\x18\x02 \x01(\tR\x03url\"6\n" +
+	"\x03url\x18\x02 \x01(\tR\x03url\x12\x1d\n" +
+	"\n" +
+	"media_type\x18\x03 \x01(\tR\tmediaType\x12\x1d\n" +
+	"\n" +
+	"sort_order\x18\x04 \x01(\x05R\tsortOrder\"6\n" +
 	"\x19DeleteListingMediaRequest\x12\x19\n" +
-	"\bmedia_id\x18\x01 \x01(\tR\amediaId\"\xfc\x01\n" +
+	"\bmedia_id\x18\x01 \x01(\tR\amediaId\"L\n" +
+	"\x10MediaReorderItem\x12\x19\n" +
+	"\bmedia_id\x18\x01 \x01(\tR\amediaId\x12\x1d\n" +
+	"\n" +
+	"sort_order\x18\x02 \x01(\x05R\tsortOrder\"\x8b\x01\n" +
+	"\x1aReorderListingMediaRequest\x12\x1d\n" +
+	"\n" +
+	"listing_id\x18\x01 \x01(\tR\tlistingId\x12\x1d\n" +
+	"\n" +
+	"media_type\x18\x02 \x01(\tR\tmediaType\x12/\n" +
+	"\x05items\x18\x03 \x03(\v2\x19.rent.v1.MediaReorderItemR\x05items\"\xfc\x01\n" +
 	"\x12AvailabilityPeriod\x12\x1d\n" +
 	"\n" +
 	"valid_from\x18\x01 \x01(\tR\tvalidFrom\x12\x1f\n" +
@@ -2888,7 +3191,7 @@ const file_rent_proto_rawDesc = "" +
 	"\x05items\x18\x01 \x03(\v2\x17.rent.v1.ReviewResponseR\x05items\x12\x14\n" +
 	"\x05total\x18\x02 \x01(\x03R\x05total\x12\x12\n" +
 	"\x04page\x18\x03 \x01(\x05R\x04page\x12\x1b\n" +
-	"\tpage_size\x18\x04 \x01(\x05R\bpageSize2\xd5\x0e\n" +
+	"\tpage_size\x18\x04 \x01(\x05R\bpageSize2\x87\x11\n" +
 	"\vRentService\x12N\n" +
 	"\rGetCategories\x12\x1d.rent.v1.GetCategoriesRequest\x1a\x1e.rent.v1.GetCategoriesResponse\x12H\n" +
 	"\rCreateListing\x12\x1d.rent.v1.CreateListingRequest\x1a\x18.rent.v1.ListingResponse\x12H\n" +
@@ -2900,8 +3203,11 @@ const file_rent_proto_rawDesc = "" +
 	"\rGetMyListings\x12\x1d.rent.v1.GetMyListingsRequest\x1a\x1f.rent.v1.SearchListingsResponse\x12F\n" +
 	"\fPauseListing\x12\x1c.rent.v1.PauseListingRequest\x1a\x18.rent.v1.ListingResponse\x12H\n" +
 	"\rResumeListing\x12\x1d.rent.v1.ResumeListingRequest\x1a\x18.rent.v1.ListingResponse\x12]\n" +
-	"\x12UploadListingMedia\x12\".rent.v1.UploadListingMediaRequest\x1a#.rent.v1.UploadListingMediaResponse\x12P\n" +
-	"\x12DeleteListingMedia\x12\".rent.v1.DeleteListingMediaRequest\x1a\x16.google.protobuf.Empty\x12J\n" +
+	"\x12UploadListingPhoto\x12\".rent.v1.UploadListingPhotoRequest\x1a#.rent.v1.UploadListingMediaResponse\x12o\n" +
+	"\x18GetListingVideoUploadURL\x12(.rent.v1.GetListingVideoUploadURLRequest\x1a).rent.v1.GetListingVideoUploadURLResponse\x12k\n" +
+	"\x19ConfirmListingVideoUpload\x12).rent.v1.ConfirmListingVideoUploadRequest\x1a#.rent.v1.UploadListingMediaResponse\x12P\n" +
+	"\x12DeleteListingMedia\x12\".rent.v1.DeleteListingMediaRequest\x1a\x16.google.protobuf.Empty\x12R\n" +
+	"\x13ReorderListingMedia\x12#.rent.v1.ReorderListingMediaRequest\x1a\x16.google.protobuf.Empty\x12J\n" +
 	"\x0fSetAvailability\x12\x1f.rent.v1.SetAvailabilityRequest\x1a\x16.google.protobuf.Empty\x12Z\n" +
 	"\x11GetAvailableSlots\x12!.rent.v1.GetAvailableSlotsRequest\x1a\".rent.v1.GetAvailableSlotsResponse\x12H\n" +
 	"\rCreateBooking\x12\x1d.rent.v1.CreateBookingRequest\x1a\x18.rent.v1.BookingResponse\x12B\n" +
@@ -2929,49 +3235,54 @@ func file_rent_proto_rawDescGZIP() []byte {
 	return file_rent_proto_rawDescData
 }
 
-var file_rent_proto_msgTypes = make([]protoimpl.MessageInfo, 39)
+var file_rent_proto_msgTypes = make([]protoimpl.MessageInfo, 44)
 var file_rent_proto_goTypes = []any{
-	(*GetCategoriesRequest)(nil),       // 0: rent.v1.GetCategoriesRequest
-	(*GetCategoriesResponse)(nil),      // 1: rent.v1.GetCategoriesResponse
-	(*CategoryResponse)(nil),           // 2: rent.v1.CategoryResponse
-	(*ListingAttribute)(nil),           // 3: rent.v1.ListingAttribute
-	(*ListingMedia)(nil),               // 4: rent.v1.ListingMedia
-	(*HourList)(nil),                   // 5: rent.v1.HourList
-	(*CreateListingRequest)(nil),       // 6: rent.v1.CreateListingRequest
-	(*UpdateListingRequest)(nil),       // 7: rent.v1.UpdateListingRequest
-	(*DeleteListingRequest)(nil),       // 8: rent.v1.DeleteListingRequest
-	(*GetListingRequest)(nil),          // 9: rent.v1.GetListingRequest
-	(*SearchListingsRequest)(nil),      // 10: rent.v1.SearchListingsRequest
-	(*SearchListingsResponse)(nil),     // 11: rent.v1.SearchListingsResponse
-	(*GetMyListingsRequest)(nil),       // 12: rent.v1.GetMyListingsRequest
-	(*PauseListingRequest)(nil),        // 13: rent.v1.PauseListingRequest
-	(*ResumeListingRequest)(nil),       // 14: rent.v1.ResumeListingRequest
-	(*ListingResponse)(nil),            // 15: rent.v1.ListingResponse
-	(*UploadListingMediaRequest)(nil),  // 16: rent.v1.UploadListingMediaRequest
-	(*UploadListingMediaResponse)(nil), // 17: rent.v1.UploadListingMediaResponse
-	(*DeleteListingMediaRequest)(nil),  // 18: rent.v1.DeleteListingMediaRequest
-	(*AvailabilityPeriod)(nil),         // 19: rent.v1.AvailabilityPeriod
-	(*SetAvailabilityRequest)(nil),     // 20: rent.v1.SetAvailabilityRequest
-	(*GetAvailableSlotsRequest)(nil),   // 21: rent.v1.GetAvailableSlotsRequest
-	(*GetAvailableSlotsResponse)(nil),  // 22: rent.v1.GetAvailableSlotsResponse
-	(*CreateBookingRequest)(nil),       // 23: rent.v1.CreateBookingRequest
-	(*GetBookingRequest)(nil),          // 24: rent.v1.GetBookingRequest
-	(*GetMyBookingsRequest)(nil),       // 25: rent.v1.GetMyBookingsRequest
-	(*GetListingBookingsRequest)(nil),  // 26: rent.v1.GetListingBookingsRequest
-	(*ApproveBookingRequest)(nil),      // 27: rent.v1.ApproveBookingRequest
-	(*RejectBookingRequest)(nil),       // 28: rent.v1.RejectBookingRequest
-	(*CancelBookingRequest)(nil),       // 29: rent.v1.CancelBookingRequest
-	(*ExtendBookingRequest)(nil),       // 30: rent.v1.ExtendBookingRequest
-	(*BookingResponse)(nil),            // 31: rent.v1.BookingResponse
-	(*GetBookingsResponse)(nil),        // 32: rent.v1.GetBookingsResponse
-	(*CreateReviewRequest)(nil),        // 33: rent.v1.CreateReviewRequest
-	(*GetListingReviewsRequest)(nil),   // 34: rent.v1.GetListingReviewsRequest
-	(*GetUserReviewsRequest)(nil),      // 35: rent.v1.GetUserReviewsRequest
-	(*ReviewResponse)(nil),             // 36: rent.v1.ReviewResponse
-	(*GetReviewsResponse)(nil),         // 37: rent.v1.GetReviewsResponse
-	nil,                                // 38: rent.v1.AvailabilityPeriod.WeekdayHoursEntry
-	(*timestamppb.Timestamp)(nil),      // 39: google.protobuf.Timestamp
-	(*emptypb.Empty)(nil),              // 40: google.protobuf.Empty
+	(*GetCategoriesRequest)(nil),             // 0: rent.v1.GetCategoriesRequest
+	(*GetCategoriesResponse)(nil),            // 1: rent.v1.GetCategoriesResponse
+	(*CategoryResponse)(nil),                 // 2: rent.v1.CategoryResponse
+	(*ListingAttribute)(nil),                 // 3: rent.v1.ListingAttribute
+	(*ListingMedia)(nil),                     // 4: rent.v1.ListingMedia
+	(*HourList)(nil),                         // 5: rent.v1.HourList
+	(*CreateListingRequest)(nil),             // 6: rent.v1.CreateListingRequest
+	(*UpdateListingRequest)(nil),             // 7: rent.v1.UpdateListingRequest
+	(*DeleteListingRequest)(nil),             // 8: rent.v1.DeleteListingRequest
+	(*GetListingRequest)(nil),                // 9: rent.v1.GetListingRequest
+	(*SearchListingsRequest)(nil),            // 10: rent.v1.SearchListingsRequest
+	(*SearchListingsResponse)(nil),           // 11: rent.v1.SearchListingsResponse
+	(*GetMyListingsRequest)(nil),             // 12: rent.v1.GetMyListingsRequest
+	(*PauseListingRequest)(nil),              // 13: rent.v1.PauseListingRequest
+	(*ResumeListingRequest)(nil),             // 14: rent.v1.ResumeListingRequest
+	(*ListingResponse)(nil),                  // 15: rent.v1.ListingResponse
+	(*UploadListingPhotoRequest)(nil),        // 16: rent.v1.UploadListingPhotoRequest
+	(*GetListingVideoUploadURLRequest)(nil),  // 17: rent.v1.GetListingVideoUploadURLRequest
+	(*GetListingVideoUploadURLResponse)(nil), // 18: rent.v1.GetListingVideoUploadURLResponse
+	(*ConfirmListingVideoUploadRequest)(nil), // 19: rent.v1.ConfirmListingVideoUploadRequest
+	(*UploadListingMediaResponse)(nil),       // 20: rent.v1.UploadListingMediaResponse
+	(*DeleteListingMediaRequest)(nil),        // 21: rent.v1.DeleteListingMediaRequest
+	(*MediaReorderItem)(nil),                 // 22: rent.v1.MediaReorderItem
+	(*ReorderListingMediaRequest)(nil),       // 23: rent.v1.ReorderListingMediaRequest
+	(*AvailabilityPeriod)(nil),               // 24: rent.v1.AvailabilityPeriod
+	(*SetAvailabilityRequest)(nil),           // 25: rent.v1.SetAvailabilityRequest
+	(*GetAvailableSlotsRequest)(nil),         // 26: rent.v1.GetAvailableSlotsRequest
+	(*GetAvailableSlotsResponse)(nil),        // 27: rent.v1.GetAvailableSlotsResponse
+	(*CreateBookingRequest)(nil),             // 28: rent.v1.CreateBookingRequest
+	(*GetBookingRequest)(nil),                // 29: rent.v1.GetBookingRequest
+	(*GetMyBookingsRequest)(nil),             // 30: rent.v1.GetMyBookingsRequest
+	(*GetListingBookingsRequest)(nil),        // 31: rent.v1.GetListingBookingsRequest
+	(*ApproveBookingRequest)(nil),            // 32: rent.v1.ApproveBookingRequest
+	(*RejectBookingRequest)(nil),             // 33: rent.v1.RejectBookingRequest
+	(*CancelBookingRequest)(nil),             // 34: rent.v1.CancelBookingRequest
+	(*ExtendBookingRequest)(nil),             // 35: rent.v1.ExtendBookingRequest
+	(*BookingResponse)(nil),                  // 36: rent.v1.BookingResponse
+	(*GetBookingsResponse)(nil),              // 37: rent.v1.GetBookingsResponse
+	(*CreateReviewRequest)(nil),              // 38: rent.v1.CreateReviewRequest
+	(*GetListingReviewsRequest)(nil),         // 39: rent.v1.GetListingReviewsRequest
+	(*GetUserReviewsRequest)(nil),            // 40: rent.v1.GetUserReviewsRequest
+	(*ReviewResponse)(nil),                   // 41: rent.v1.ReviewResponse
+	(*GetReviewsResponse)(nil),               // 42: rent.v1.GetReviewsResponse
+	nil,                                      // 43: rent.v1.AvailabilityPeriod.WeekdayHoursEntry
+	(*timestamppb.Timestamp)(nil),            // 44: google.protobuf.Timestamp
+	(*emptypb.Empty)(nil),                    // 45: google.protobuf.Empty
 }
 var file_rent_proto_depIdxs = []int32{
 	2,  // 0: rent.v1.GetCategoriesResponse.categories:type_name -> rent.v1.CategoryResponse
@@ -2980,69 +3291,76 @@ var file_rent_proto_depIdxs = []int32{
 	15, // 3: rent.v1.SearchListingsResponse.items:type_name -> rent.v1.ListingResponse
 	4,  // 4: rent.v1.ListingResponse.media:type_name -> rent.v1.ListingMedia
 	3,  // 5: rent.v1.ListingResponse.attributes:type_name -> rent.v1.ListingAttribute
-	39, // 6: rent.v1.ListingResponse.created_at:type_name -> google.protobuf.Timestamp
-	39, // 7: rent.v1.ListingResponse.updated_at:type_name -> google.protobuf.Timestamp
-	38, // 8: rent.v1.AvailabilityPeriod.weekday_hours:type_name -> rent.v1.AvailabilityPeriod.WeekdayHoursEntry
-	19, // 9: rent.v1.SetAvailabilityRequest.periods:type_name -> rent.v1.AvailabilityPeriod
-	39, // 10: rent.v1.BookingResponse.created_at:type_name -> google.protobuf.Timestamp
-	39, // 11: rent.v1.BookingResponse.updated_at:type_name -> google.protobuf.Timestamp
-	31, // 12: rent.v1.GetBookingsResponse.items:type_name -> rent.v1.BookingResponse
-	39, // 13: rent.v1.ReviewResponse.created_at:type_name -> google.protobuf.Timestamp
-	36, // 14: rent.v1.GetReviewsResponse.items:type_name -> rent.v1.ReviewResponse
-	5,  // 15: rent.v1.AvailabilityPeriod.WeekdayHoursEntry.value:type_name -> rent.v1.HourList
-	0,  // 16: rent.v1.RentService.GetCategories:input_type -> rent.v1.GetCategoriesRequest
-	6,  // 17: rent.v1.RentService.CreateListing:input_type -> rent.v1.CreateListingRequest
-	7,  // 18: rent.v1.RentService.UpdateListing:input_type -> rent.v1.UpdateListingRequest
-	8,  // 19: rent.v1.RentService.DeleteListing:input_type -> rent.v1.DeleteListingRequest
-	9,  // 20: rent.v1.RentService.GetListing:input_type -> rent.v1.GetListingRequest
-	10, // 21: rent.v1.RentService.SearchListings:input_type -> rent.v1.SearchListingsRequest
-	12, // 22: rent.v1.RentService.GetMyListings:input_type -> rent.v1.GetMyListingsRequest
-	13, // 23: rent.v1.RentService.PauseListing:input_type -> rent.v1.PauseListingRequest
-	14, // 24: rent.v1.RentService.ResumeListing:input_type -> rent.v1.ResumeListingRequest
-	16, // 25: rent.v1.RentService.UploadListingMedia:input_type -> rent.v1.UploadListingMediaRequest
-	18, // 26: rent.v1.RentService.DeleteListingMedia:input_type -> rent.v1.DeleteListingMediaRequest
-	20, // 27: rent.v1.RentService.SetAvailability:input_type -> rent.v1.SetAvailabilityRequest
-	21, // 28: rent.v1.RentService.GetAvailableSlots:input_type -> rent.v1.GetAvailableSlotsRequest
-	23, // 29: rent.v1.RentService.CreateBooking:input_type -> rent.v1.CreateBookingRequest
-	24, // 30: rent.v1.RentService.GetBooking:input_type -> rent.v1.GetBookingRequest
-	25, // 31: rent.v1.RentService.GetMyBookings:input_type -> rent.v1.GetMyBookingsRequest
-	26, // 32: rent.v1.RentService.GetListingBookings:input_type -> rent.v1.GetListingBookingsRequest
-	27, // 33: rent.v1.RentService.ApproveBooking:input_type -> rent.v1.ApproveBookingRequest
-	28, // 34: rent.v1.RentService.RejectBooking:input_type -> rent.v1.RejectBookingRequest
-	29, // 35: rent.v1.RentService.CancelBooking:input_type -> rent.v1.CancelBookingRequest
-	30, // 36: rent.v1.RentService.ExtendBooking:input_type -> rent.v1.ExtendBookingRequest
-	33, // 37: rent.v1.RentService.CreateReview:input_type -> rent.v1.CreateReviewRequest
-	34, // 38: rent.v1.RentService.GetListingReviews:input_type -> rent.v1.GetListingReviewsRequest
-	35, // 39: rent.v1.RentService.GetUserReviews:input_type -> rent.v1.GetUserReviewsRequest
-	1,  // 40: rent.v1.RentService.GetCategories:output_type -> rent.v1.GetCategoriesResponse
-	15, // 41: rent.v1.RentService.CreateListing:output_type -> rent.v1.ListingResponse
-	15, // 42: rent.v1.RentService.UpdateListing:output_type -> rent.v1.ListingResponse
-	40, // 43: rent.v1.RentService.DeleteListing:output_type -> google.protobuf.Empty
-	15, // 44: rent.v1.RentService.GetListing:output_type -> rent.v1.ListingResponse
-	11, // 45: rent.v1.RentService.SearchListings:output_type -> rent.v1.SearchListingsResponse
-	11, // 46: rent.v1.RentService.GetMyListings:output_type -> rent.v1.SearchListingsResponse
-	15, // 47: rent.v1.RentService.PauseListing:output_type -> rent.v1.ListingResponse
-	15, // 48: rent.v1.RentService.ResumeListing:output_type -> rent.v1.ListingResponse
-	17, // 49: rent.v1.RentService.UploadListingMedia:output_type -> rent.v1.UploadListingMediaResponse
-	40, // 50: rent.v1.RentService.DeleteListingMedia:output_type -> google.protobuf.Empty
-	40, // 51: rent.v1.RentService.SetAvailability:output_type -> google.protobuf.Empty
-	22, // 52: rent.v1.RentService.GetAvailableSlots:output_type -> rent.v1.GetAvailableSlotsResponse
-	31, // 53: rent.v1.RentService.CreateBooking:output_type -> rent.v1.BookingResponse
-	31, // 54: rent.v1.RentService.GetBooking:output_type -> rent.v1.BookingResponse
-	32, // 55: rent.v1.RentService.GetMyBookings:output_type -> rent.v1.GetBookingsResponse
-	32, // 56: rent.v1.RentService.GetListingBookings:output_type -> rent.v1.GetBookingsResponse
-	31, // 57: rent.v1.RentService.ApproveBooking:output_type -> rent.v1.BookingResponse
-	31, // 58: rent.v1.RentService.RejectBooking:output_type -> rent.v1.BookingResponse
-	31, // 59: rent.v1.RentService.CancelBooking:output_type -> rent.v1.BookingResponse
-	31, // 60: rent.v1.RentService.ExtendBooking:output_type -> rent.v1.BookingResponse
-	36, // 61: rent.v1.RentService.CreateReview:output_type -> rent.v1.ReviewResponse
-	37, // 62: rent.v1.RentService.GetListingReviews:output_type -> rent.v1.GetReviewsResponse
-	37, // 63: rent.v1.RentService.GetUserReviews:output_type -> rent.v1.GetReviewsResponse
-	40, // [40:64] is the sub-list for method output_type
-	16, // [16:40] is the sub-list for method input_type
-	16, // [16:16] is the sub-list for extension type_name
-	16, // [16:16] is the sub-list for extension extendee
-	0,  // [0:16] is the sub-list for field type_name
+	44, // 6: rent.v1.ListingResponse.created_at:type_name -> google.protobuf.Timestamp
+	44, // 7: rent.v1.ListingResponse.updated_at:type_name -> google.protobuf.Timestamp
+	22, // 8: rent.v1.ReorderListingMediaRequest.items:type_name -> rent.v1.MediaReorderItem
+	43, // 9: rent.v1.AvailabilityPeriod.weekday_hours:type_name -> rent.v1.AvailabilityPeriod.WeekdayHoursEntry
+	24, // 10: rent.v1.SetAvailabilityRequest.periods:type_name -> rent.v1.AvailabilityPeriod
+	44, // 11: rent.v1.BookingResponse.created_at:type_name -> google.protobuf.Timestamp
+	44, // 12: rent.v1.BookingResponse.updated_at:type_name -> google.protobuf.Timestamp
+	36, // 13: rent.v1.GetBookingsResponse.items:type_name -> rent.v1.BookingResponse
+	44, // 14: rent.v1.ReviewResponse.created_at:type_name -> google.protobuf.Timestamp
+	41, // 15: rent.v1.GetReviewsResponse.items:type_name -> rent.v1.ReviewResponse
+	5,  // 16: rent.v1.AvailabilityPeriod.WeekdayHoursEntry.value:type_name -> rent.v1.HourList
+	0,  // 17: rent.v1.RentService.GetCategories:input_type -> rent.v1.GetCategoriesRequest
+	6,  // 18: rent.v1.RentService.CreateListing:input_type -> rent.v1.CreateListingRequest
+	7,  // 19: rent.v1.RentService.UpdateListing:input_type -> rent.v1.UpdateListingRequest
+	8,  // 20: rent.v1.RentService.DeleteListing:input_type -> rent.v1.DeleteListingRequest
+	9,  // 21: rent.v1.RentService.GetListing:input_type -> rent.v1.GetListingRequest
+	10, // 22: rent.v1.RentService.SearchListings:input_type -> rent.v1.SearchListingsRequest
+	12, // 23: rent.v1.RentService.GetMyListings:input_type -> rent.v1.GetMyListingsRequest
+	13, // 24: rent.v1.RentService.PauseListing:input_type -> rent.v1.PauseListingRequest
+	14, // 25: rent.v1.RentService.ResumeListing:input_type -> rent.v1.ResumeListingRequest
+	16, // 26: rent.v1.RentService.UploadListingPhoto:input_type -> rent.v1.UploadListingPhotoRequest
+	17, // 27: rent.v1.RentService.GetListingVideoUploadURL:input_type -> rent.v1.GetListingVideoUploadURLRequest
+	19, // 28: rent.v1.RentService.ConfirmListingVideoUpload:input_type -> rent.v1.ConfirmListingVideoUploadRequest
+	21, // 29: rent.v1.RentService.DeleteListingMedia:input_type -> rent.v1.DeleteListingMediaRequest
+	23, // 30: rent.v1.RentService.ReorderListingMedia:input_type -> rent.v1.ReorderListingMediaRequest
+	25, // 31: rent.v1.RentService.SetAvailability:input_type -> rent.v1.SetAvailabilityRequest
+	26, // 32: rent.v1.RentService.GetAvailableSlots:input_type -> rent.v1.GetAvailableSlotsRequest
+	28, // 33: rent.v1.RentService.CreateBooking:input_type -> rent.v1.CreateBookingRequest
+	29, // 34: rent.v1.RentService.GetBooking:input_type -> rent.v1.GetBookingRequest
+	30, // 35: rent.v1.RentService.GetMyBookings:input_type -> rent.v1.GetMyBookingsRequest
+	31, // 36: rent.v1.RentService.GetListingBookings:input_type -> rent.v1.GetListingBookingsRequest
+	32, // 37: rent.v1.RentService.ApproveBooking:input_type -> rent.v1.ApproveBookingRequest
+	33, // 38: rent.v1.RentService.RejectBooking:input_type -> rent.v1.RejectBookingRequest
+	34, // 39: rent.v1.RentService.CancelBooking:input_type -> rent.v1.CancelBookingRequest
+	35, // 40: rent.v1.RentService.ExtendBooking:input_type -> rent.v1.ExtendBookingRequest
+	38, // 41: rent.v1.RentService.CreateReview:input_type -> rent.v1.CreateReviewRequest
+	39, // 42: rent.v1.RentService.GetListingReviews:input_type -> rent.v1.GetListingReviewsRequest
+	40, // 43: rent.v1.RentService.GetUserReviews:input_type -> rent.v1.GetUserReviewsRequest
+	1,  // 44: rent.v1.RentService.GetCategories:output_type -> rent.v1.GetCategoriesResponse
+	15, // 45: rent.v1.RentService.CreateListing:output_type -> rent.v1.ListingResponse
+	15, // 46: rent.v1.RentService.UpdateListing:output_type -> rent.v1.ListingResponse
+	45, // 47: rent.v1.RentService.DeleteListing:output_type -> google.protobuf.Empty
+	15, // 48: rent.v1.RentService.GetListing:output_type -> rent.v1.ListingResponse
+	11, // 49: rent.v1.RentService.SearchListings:output_type -> rent.v1.SearchListingsResponse
+	11, // 50: rent.v1.RentService.GetMyListings:output_type -> rent.v1.SearchListingsResponse
+	15, // 51: rent.v1.RentService.PauseListing:output_type -> rent.v1.ListingResponse
+	15, // 52: rent.v1.RentService.ResumeListing:output_type -> rent.v1.ListingResponse
+	20, // 53: rent.v1.RentService.UploadListingPhoto:output_type -> rent.v1.UploadListingMediaResponse
+	18, // 54: rent.v1.RentService.GetListingVideoUploadURL:output_type -> rent.v1.GetListingVideoUploadURLResponse
+	20, // 55: rent.v1.RentService.ConfirmListingVideoUpload:output_type -> rent.v1.UploadListingMediaResponse
+	45, // 56: rent.v1.RentService.DeleteListingMedia:output_type -> google.protobuf.Empty
+	45, // 57: rent.v1.RentService.ReorderListingMedia:output_type -> google.protobuf.Empty
+	45, // 58: rent.v1.RentService.SetAvailability:output_type -> google.protobuf.Empty
+	27, // 59: rent.v1.RentService.GetAvailableSlots:output_type -> rent.v1.GetAvailableSlotsResponse
+	36, // 60: rent.v1.RentService.CreateBooking:output_type -> rent.v1.BookingResponse
+	36, // 61: rent.v1.RentService.GetBooking:output_type -> rent.v1.BookingResponse
+	37, // 62: rent.v1.RentService.GetMyBookings:output_type -> rent.v1.GetBookingsResponse
+	37, // 63: rent.v1.RentService.GetListingBookings:output_type -> rent.v1.GetBookingsResponse
+	36, // 64: rent.v1.RentService.ApproveBooking:output_type -> rent.v1.BookingResponse
+	36, // 65: rent.v1.RentService.RejectBooking:output_type -> rent.v1.BookingResponse
+	36, // 66: rent.v1.RentService.CancelBooking:output_type -> rent.v1.BookingResponse
+	36, // 67: rent.v1.RentService.ExtendBooking:output_type -> rent.v1.BookingResponse
+	41, // 68: rent.v1.RentService.CreateReview:output_type -> rent.v1.ReviewResponse
+	42, // 69: rent.v1.RentService.GetListingReviews:output_type -> rent.v1.GetReviewsResponse
+	42, // 70: rent.v1.RentService.GetUserReviews:output_type -> rent.v1.GetReviewsResponse
+	44, // [44:71] is the sub-list for method output_type
+	17, // [17:44] is the sub-list for method input_type
+	17, // [17:17] is the sub-list for extension type_name
+	17, // [17:17] is the sub-list for extension extendee
+	0,  // [0:17] is the sub-list for field type_name
 }
 
 func init() { file_rent_proto_init() }
@@ -3057,20 +3375,19 @@ func file_rent_proto_init() {
 	file_rent_proto_msgTypes[10].OneofWrappers = []any{}
 	file_rent_proto_msgTypes[12].OneofWrappers = []any{}
 	file_rent_proto_msgTypes[15].OneofWrappers = []any{}
-	file_rent_proto_msgTypes[16].OneofWrappers = []any{}
-	file_rent_proto_msgTypes[25].OneofWrappers = []any{}
-	file_rent_proto_msgTypes[26].OneofWrappers = []any{}
-	file_rent_proto_msgTypes[28].OneofWrappers = []any{}
-	file_rent_proto_msgTypes[29].OneofWrappers = []any{}
+	file_rent_proto_msgTypes[30].OneofWrappers = []any{}
+	file_rent_proto_msgTypes[31].OneofWrappers = []any{}
 	file_rent_proto_msgTypes[33].OneofWrappers = []any{}
-	file_rent_proto_msgTypes[36].OneofWrappers = []any{}
+	file_rent_proto_msgTypes[34].OneofWrappers = []any{}
+	file_rent_proto_msgTypes[38].OneofWrappers = []any{}
+	file_rent_proto_msgTypes[41].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_rent_proto_rawDesc), len(file_rent_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   39,
+			NumMessages:   44,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -16,6 +16,12 @@ type Config struct {
 	Minio       MinioConfig    `yaml:"minio"`
 	RabbitMQ    RabbitMQConfig `yaml:"rabbitmq"`
 	Keycloak    KeycloakConfig `yaml:"keycloak"`
+	Media       MediaConfig    `yaml:"media"`
+}
+
+type MediaConfig struct {
+	MaxPhotos int `yaml:"max_photos" env-default:"10"`
+	MaxVideos int `yaml:"max_videos" env-default:"1"`
 }
 
 type GRPCConfig struct {

@@ -123,6 +123,15 @@ definitions:
         example: alex_92
         type: string
     type: object
+  http.ConfirmVideoUploadReq:
+    properties:
+      object_key:
+        example: 550e8400-e29b-41d4-a716-446655440000/abc123-def456.mp4
+        type: string
+      sort_order:
+        example: 1
+        type: integer
+    type: object
   http.CreateBookingReq:
     properties:
       end_time:
@@ -354,6 +363,15 @@ definitions:
         items:
           type: string
         type: array
+    type: object
+  http.MediaReorderItemReq:
+    properties:
+      media_id:
+        example: 770e8400-e29b-41d4-a716-446655440000
+        type: string
+      sort_order:
+        example: 1
+        type: integer
     type: object
   http.NotificationItemResp:
     properties:
@@ -616,8 +634,14 @@ definitions:
       media_id:
         example: 770e8400-e29b-41d4-a716-446655440000
         type: string
+      media_type:
+        example: photo
+        type: string
+      sort_order:
+        example: 1
+        type: integer
       url:
-        example: https://media.test/listings/abc.jpg
+        example: https://media.test/listing-media/abc.jpg
         type: string
     type: object
   http.UserProfileResp:
@@ -684,6 +708,15 @@ definitions:
     properties:
       public_key:
         example: BEl62iUYgUivxIkv...
+        type: string
+    type: object
+  http.VideoUploadURLResp:
+    properties:
+      object_key:
+        example: 550e8400-e29b-41d4-a716-446655440000/abc123-def456.mp4
+        type: string
+      upload_url:
+        example: https://media.test/listing-media/550e8400.../abc123.mp4?X-Amz-Signature=...
         type: string
     type: object
 host: grabit.test
@@ -1567,50 +1600,6 @@ paths:
       summary: Бронирования по объявлению
       tags:
       - Rent/Bookings
-  /mobile/rent/listings/{id}/media:
-    post:
-      consumes:
-      - multipart/form-data
-      parameters:
-      - description: ID объявления
-        in: path
-        name: id
-        required: true
-        type: string
-      - description: Файл (фото или видео)
-        in: formData
-        name: file
-        required: true
-        type: file
-      produces:
-      - application/json
-      responses:
-        "201":
-          description: Created
-          schema:
-            allOf:
-            - $ref: '#/definitions/http.APIResponse'
-            - properties:
-                data:
-                  $ref: '#/definitions/http.UploadMediaResp'
-              type: object
-        "400":
-          description: Bad Request
-          schema:
-            $ref: '#/definitions/http.ErrorResponse'
-        "401":
-          description: Unauthorized
-          schema:
-            $ref: '#/definitions/http.ErrorResponse'
-        "404":
-          description: Not Found
-          schema:
-            $ref: '#/definitions/http.ErrorResponse'
-      security:
-      - BearerAuth: []
-      summary: Загрузить медиафайл
-      tags:
-      - Rent/Media
   /mobile/rent/listings/{id}/media/{mediaID}:
     delete:
       parameters:
@@ -1646,6 +1635,239 @@ paths:
       security:
       - BearerAuth: []
       summary: Удалить медиафайл
+      tags:
+      - Rent/Media
+  /mobile/rent/listings/{id}/media/photo:
+    post:
+      consumes:
+      - multipart/form-data
+      parameters:
+      - description: ID объявления
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Файл (JPEG/PNG/WebP, макс 20MB)
+        in: formData
+        name: file
+        required: true
+        type: file
+      - description: Порядковый номер (1..max_photos)
+        in: formData
+        name: sort_order
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/http.UploadMediaResp'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Загрузить фото объявления
+      tags:
+      - Rent/Media
+  /mobile/rent/listings/{id}/media/photo/reorder:
+    put:
+      consumes:
+      - application/json
+      description: |-
+        Полностью переопределяет sort_order для всех фотографий объявления.
+        Необходимо передать все фотографии листинга с новыми sort_order.
+      parameters:
+      - description: ID объявления
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Новый порядок фотографий
+        in: body
+        name: body
+        required: true
+        schema:
+          items:
+            $ref: '#/definitions/http.MediaReorderItemReq'
+          type: array
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Изменить порядок фотографий
+      tags:
+      - Rent/Media
+  /mobile/rent/listings/{id}/media/video/confirm:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: ID объявления
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: object_key из шага upload-url и sort_order
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/http.ConfirmVideoUploadReq'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/http.UploadMediaResp'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Подтвердить загрузку видео в MinIO
+      tags:
+      - Rent/Media
+  /mobile/rent/listings/{id}/media/video/reorder:
+    put:
+      consumes:
+      - application/json
+      description: |-
+        Полностью переопределяет sort_order для всех видео объявления.
+        Необходимо передать все видео листинга с новыми sort_order.
+      parameters:
+      - description: ID объявления
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Новый порядок видео
+        in: body
+        name: body
+        required: true
+        schema:
+          items:
+            $ref: '#/definitions/http.MediaReorderItemReq'
+          type: array
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Изменить порядок видео
+      tags:
+      - Rent/Media
+  /mobile/rent/listings/{id}/media/video/upload-url:
+    post:
+      parameters:
+      - description: ID объявления
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/http.VideoUploadURLResp'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Получить presigned URL для загрузки видео
       tags:
       - Rent/Media
   /mobile/rent/listings/{id}/pause:
@@ -3155,50 +3377,6 @@ paths:
       summary: Бронирования по объявлению
       tags:
       - Rent/Bookings
-  /web/rent/listings/{id}/media:
-    post:
-      consumes:
-      - multipart/form-data
-      parameters:
-      - description: ID объявления
-        in: path
-        name: id
-        required: true
-        type: string
-      - description: Файл (фото или видео)
-        in: formData
-        name: file
-        required: true
-        type: file
-      produces:
-      - application/json
-      responses:
-        "201":
-          description: Created
-          schema:
-            allOf:
-            - $ref: '#/definitions/http.APIResponse'
-            - properties:
-                data:
-                  $ref: '#/definitions/http.UploadMediaResp'
-              type: object
-        "400":
-          description: Bad Request
-          schema:
-            $ref: '#/definitions/http.ErrorResponse'
-        "401":
-          description: Unauthorized
-          schema:
-            $ref: '#/definitions/http.ErrorResponse'
-        "404":
-          description: Not Found
-          schema:
-            $ref: '#/definitions/http.ErrorResponse'
-      security:
-      - BearerAuth: []
-      summary: Загрузить медиафайл
-      tags:
-      - Rent/Media
   /web/rent/listings/{id}/media/{mediaID}:
     delete:
       parameters:
@@ -3234,6 +3412,239 @@ paths:
       security:
       - BearerAuth: []
       summary: Удалить медиафайл
+      tags:
+      - Rent/Media
+  /web/rent/listings/{id}/media/photo:
+    post:
+      consumes:
+      - multipart/form-data
+      parameters:
+      - description: ID объявления
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Файл (JPEG/PNG/WebP, макс 20MB)
+        in: formData
+        name: file
+        required: true
+        type: file
+      - description: Порядковый номер (1..max_photos)
+        in: formData
+        name: sort_order
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/http.UploadMediaResp'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Загрузить фото объявления
+      tags:
+      - Rent/Media
+  /web/rent/listings/{id}/media/photo/reorder:
+    put:
+      consumes:
+      - application/json
+      description: |-
+        Полностью переопределяет sort_order для всех фотографий объявления.
+        Необходимо передать все фотографии листинга с новыми sort_order.
+      parameters:
+      - description: ID объявления
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Новый порядок фотографий
+        in: body
+        name: body
+        required: true
+        schema:
+          items:
+            $ref: '#/definitions/http.MediaReorderItemReq'
+          type: array
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Изменить порядок фотографий
+      tags:
+      - Rent/Media
+  /web/rent/listings/{id}/media/video/confirm:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: ID объявления
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: object_key из шага upload-url и sort_order
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/http.ConfirmVideoUploadReq'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/http.UploadMediaResp'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Подтвердить загрузку видео в MinIO
+      tags:
+      - Rent/Media
+  /web/rent/listings/{id}/media/video/reorder:
+    put:
+      consumes:
+      - application/json
+      description: |-
+        Полностью переопределяет sort_order для всех видео объявления.
+        Необходимо передать все видео листинга с новыми sort_order.
+      parameters:
+      - description: ID объявления
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Новый порядок видео
+        in: body
+        name: body
+        required: true
+        schema:
+          items:
+            $ref: '#/definitions/http.MediaReorderItemReq'
+          type: array
+      produces:
+      - application/json
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Изменить порядок видео
+      tags:
+      - Rent/Media
+  /web/rent/listings/{id}/media/video/upload-url:
+    post:
+      parameters:
+      - description: ID объявления
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/http.VideoUploadURLResp'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Получить presigned URL для загрузки видео
       tags:
       - Rent/Media
   /web/rent/listings/{id}/pause:

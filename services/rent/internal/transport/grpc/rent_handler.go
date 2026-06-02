@@ -9,6 +9,7 @@ import (
 
 	pb "github.com/GrabIt-org/grabit-backend/gen/rent"
 	"github.com/GrabIt-org/grabit-backend/services/rent/internal/repository/postgres"
+	"github.com/GrabIt-org/grabit-backend/services/rent/internal/service"
 	"github.com/google/uuid"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -27,8 +28,11 @@ type RentServiceServer interface {
 	GetMyListings(ctx context.Context, ownerID uuid.UUID, status *string, page, pageSize int32) ([]postgres.Listing, int64, error)
 	PauseListing(ctx context.Context, callerID, listingID uuid.UUID) (*postgres.Listing, error)
 	ResumeListing(ctx context.Context, callerID, listingID uuid.UUID) (*postgres.Listing, error)
-	UploadMedia(ctx context.Context, callerID, listingID uuid.UUID, data []byte, sortOrder int32) (*postgres.ListingMedia, error)
+	UploadPhoto(ctx context.Context, callerID, listingID uuid.UUID, data []byte, sortOrder int32) (*postgres.ListingMedia, error)
+	GetVideoUploadURL(ctx context.Context, callerID, listingID uuid.UUID) (*service.VideoUploadURL, error)
+	ConfirmVideoUpload(ctx context.Context, callerID, listingID uuid.UUID, objectKey string, sortOrder int32) (*postgres.ListingMedia, error)
 	DeleteMedia(ctx context.Context, callerID, mediaID uuid.UUID) error
+	ReorderMedia(ctx context.Context, callerID, listingID uuid.UUID, mediaType string, items []postgres.ReorderItem) error
 	SetAvailability(ctx context.Context, callerID, listingID uuid.UUID, periods []postgres.AvailabilityPeriod) error
 	GetAvailableSlots(ctx context.Context, listingID uuid.UUID, date time.Time) ([]int32, error)
 	CreateBooking(ctx context.Context, renterID, listingID uuid.UUID, quantity int32, start, end time.Time) (*postgres.Booking, error)
@@ -250,7 +254,7 @@ func (h *Handler) ResumeListing(ctx context.Context, req *pb.ResumeListingReques
 // Media
 // ═══════════════════════════════════════════════════════════════════════════════
 
-func (h *Handler) UploadListingMedia(ctx context.Context, req *pb.UploadListingMediaRequest) (*pb.UploadListingMediaResponse, error) {
+func (h *Handler) UploadListingPhoto(ctx context.Context, req *pb.UploadListingPhotoRequest) (*pb.UploadListingMediaResponse, error) {
 	callerID, err := h.requireAuth(ctx)
 	if err != nil {
 		return nil, err
@@ -259,12 +263,43 @@ func (h *Handler) UploadListingMedia(ctx context.Context, req *pb.UploadListingM
 	if err != nil {
 		return nil, status.Error(codes.InvalidArgument, "invalid listing_id")
 	}
-
-	m, err := h.svc.UploadMedia(ctx, callerID, listingID, req.Data, derefInt32(req.SortOrder, 0))
+	m, err := h.svc.UploadPhoto(ctx, callerID, listingID, req.Data, req.SortOrder)
 	if err != nil {
-		return nil, h.mapErr("UploadListingMedia", err)
+		return nil, h.mapErr("UploadListingPhoto", err)
 	}
-	return &pb.UploadListingMediaResponse{MediaId: m.ID.String(), Url: m.ObjectKey}, nil
+	return &pb.UploadListingMediaResponse{MediaId: m.ID.String(), Url: m.ObjectKey, MediaType: m.MediaType, SortOrder: m.SortOrder}, nil
+}
+
+func (h *Handler) GetListingVideoUploadURL(ctx context.Context, req *pb.GetListingVideoUploadURLRequest) (*pb.GetListingVideoUploadURLResponse, error) {
+	callerID, err := h.requireAuth(ctx)
+	if err != nil {
+		return nil, err
+	}
+	listingID, err := uuid.Parse(req.ListingId)
+	if err != nil {
+		return nil, status.Error(codes.InvalidArgument, "invalid listing_id")
+	}
+	result, err := h.svc.GetVideoUploadURL(ctx, callerID, listingID)
+	if err != nil {
+		return nil, h.mapErr("GetListingVideoUploadURL", err)
+	}
+	return &pb.GetListingVideoUploadURLResponse{UploadUrl: result.UploadURL, ObjectKey: result.ObjectKey}, nil
+}
+
+func (h *Handler) ConfirmListingVideoUpload(ctx context.Context, req *pb.ConfirmListingVideoUploadRequest) (*pb.UploadListingMediaResponse, error) {
+	callerID, err := h.requireAuth(ctx)
+	if err != nil {
+		return nil, err
+	}
+	listingID, err := uuid.Parse(req.ListingId)
+	if err != nil {
+		return nil, status.Error(codes.InvalidArgument, "invalid listing_id")
+	}
+	m, err := h.svc.ConfirmVideoUpload(ctx, callerID, listingID, req.ObjectKey, req.SortOrder)
+	if err != nil {
+		return nil, h.mapErr("ConfirmListingVideoUpload", err)
+	}
+	return &pb.UploadListingMediaResponse{MediaId: m.ID.String(), Url: m.ObjectKey, MediaType: m.MediaType, SortOrder: m.SortOrder}, nil
 }
 
 func (h *Handler) DeleteListingMedia(ctx context.Context, req *pb.DeleteListingMediaRequest) (*emptypb.Empty, error) {
@@ -278,6 +313,32 @@ func (h *Handler) DeleteListingMedia(ctx context.Context, req *pb.DeleteListingM
 	}
 	if err = h.svc.DeleteMedia(ctx, callerID, mediaID); err != nil {
 		return nil, h.mapErr("DeleteListingMedia", err)
+	}
+	return &emptypb.Empty{}, nil
+}
+
+func (h *Handler) ReorderListingMedia(ctx context.Context, req *pb.ReorderListingMediaRequest) (*emptypb.Empty, error) {
+	callerID, err := h.requireAuth(ctx)
+	if err != nil {
+		return nil, err
+	}
+	listingID, err := uuid.Parse(req.ListingId)
+	if err != nil {
+		return nil, status.Error(codes.InvalidArgument, "invalid listing_id")
+	}
+	if req.MediaType != "photo" && req.MediaType != "video" {
+		return nil, status.Error(codes.InvalidArgument, "media_type must be photo or video")
+	}
+	items := make([]postgres.ReorderItem, 0, len(req.Items))
+	for _, it := range req.Items {
+		mediaID, parseErr := uuid.Parse(it.MediaId)
+		if parseErr != nil {
+			return nil, status.Error(codes.InvalidArgument, "invalid media_id in items")
+		}
+		items = append(items, postgres.ReorderItem{MediaID: mediaID, SortOrder: it.SortOrder})
+	}
+	if err = h.svc.ReorderMedia(ctx, callerID, listingID, req.MediaType, items); err != nil {
+		return nil, h.mapErr("ReorderListingMedia", err)
 	}
 	return &emptypb.Empty{}, nil
 }
@@ -543,6 +604,14 @@ func (h *Handler) mapErr(op string, err error) error {
 		return status.Error(codes.FailedPrecondition, err.Error())
 	case errors.Is(err, postgres.ErrAlreadyReviewed):
 		return status.Error(codes.AlreadyExists, "review already exists")
+	case errors.Is(err, postgres.ErrMediaLimitReached):
+		return status.Error(codes.FailedPrecondition, err.Error())
+	case errors.Is(err, postgres.ErrInvalidSortOrder):
+		return status.Error(codes.InvalidArgument, err.Error())
+	case errors.Is(err, postgres.ErrDuplicateSortOrder):
+		return status.Error(codes.AlreadyExists, err.Error())
+	case errors.Is(err, postgres.ErrUnsupportedFileType):
+		return status.Error(codes.InvalidArgument, err.Error())
 	default:
 		return h.internalErr(op, err)
 	}

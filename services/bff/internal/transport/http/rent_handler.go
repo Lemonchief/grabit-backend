@@ -32,8 +32,11 @@ type RentClient interface {
 	GetMyListings(ctx context.Context, token string, req *pb.GetMyListingsRequest) (*pb.SearchListingsResponse, error)
 	PauseListing(ctx context.Context, token, listingID string) (*pb.ListingResponse, error)
 	ResumeListing(ctx context.Context, token, listingID string) (*pb.ListingResponse, error)
-	UploadListingMedia(ctx context.Context, token string, req *pb.UploadListingMediaRequest) (*pb.UploadListingMediaResponse, error)
+	UploadListingPhoto(ctx context.Context, token string, req *pb.UploadListingPhotoRequest) (*pb.UploadListingMediaResponse, error)
+	GetListingVideoUploadURL(ctx context.Context, token, listingID string) (*pb.GetListingVideoUploadURLResponse, error)
+	ConfirmListingVideoUpload(ctx context.Context, token string, req *pb.ConfirmListingVideoUploadRequest) (*pb.UploadListingMediaResponse, error)
 	DeleteListingMedia(ctx context.Context, token, mediaID string) error
+	ReorderListingMedia(ctx context.Context, token string, req *pb.ReorderListingMediaRequest) error
 	SetAvailability(ctx context.Context, token string, req *pb.SetAvailabilityRequest) error
 	CreateBooking(ctx context.Context, token string, req *pb.CreateBookingRequest) (*pb.BookingResponse, error)
 	GetBooking(ctx context.Context, token, bookingID string) (*pb.BookingResponse, error)
@@ -179,8 +182,25 @@ type SearchListingsResp struct {
 }
 
 type UploadMediaResp struct {
-	MediaID string `json:"media_id" example:"770e8400-e29b-41d4-a716-446655440000"`
-	URL     string `json:"url"      example:"https://media.test/listings/abc.jpg"`
+	MediaID   string `json:"media_id"   example:"770e8400-e29b-41d4-a716-446655440000"`
+	URL       string `json:"url"        example:"https://media.test/listing-media/abc.jpg"`
+	MediaType string `json:"media_type" example:"photo"`
+	SortOrder int32  `json:"sort_order" example:"1"`
+}
+
+type VideoUploadURLResp struct {
+	UploadURL string `json:"upload_url" example:"https://media.test/listing-media/550e8400.../abc123.mp4?X-Amz-Signature=..."`
+	ObjectKey string `json:"object_key" example:"550e8400-e29b-41d4-a716-446655440000/abc123-def456.mp4"`
+}
+
+type ConfirmVideoUploadReq struct {
+	ObjectKey string `json:"object_key" example:"550e8400-e29b-41d4-a716-446655440000/abc123-def456.mp4"`
+	SortOrder int32  `json:"sort_order" example:"1"`
+}
+
+type MediaReorderItemReq struct {
+	MediaID   string `json:"media_id"   example:"770e8400-e29b-41d4-a716-446655440000"`
+	SortOrder int32  `json:"sort_order" example:"1"`
 }
 
 type AvailableSlotsResp struct {
@@ -525,28 +545,40 @@ func (h *RentHandler) ResumeListing(w http.ResponseWriter, r *http.Request) {
 
 // ─── Media ────────────────────────────────────────────────────────────────────
 
-// UploadListingMedia godoc
-// @Summary      Загрузить медиафайл
+// UploadListingPhoto godoc
+// @Summary      Загрузить фото объявления
 // @Tags         Rent/Media
 // @Security     BearerAuth
 // @Accept       multipart/form-data
 // @Produce      json
-// @Param        id    path      string  true   "ID объявления"
-// @Param        file  formData  file    true   "Файл (фото или видео)"
+// @Param        id          path      string  true  "ID объявления"
+// @Param        file        formData  file    true  "Файл (JPEG/PNG/WebP, макс 20MB)"
+// @Param        sort_order  formData  int     true  "Порядковый номер (1..max_photos)"
 // @Success      201  {object}  APIResponse{data=UploadMediaResp}
 // @Failure      400  {object}  ErrorResponse
 // @Failure      401  {object}  ErrorResponse
 // @Failure      404  {object}  ErrorResponse
-// @Router       /web/rent/listings/{id}/media [post]
-// @Router       /mobile/rent/listings/{id}/media [post]
-func (h *RentHandler) UploadListingMedia(w http.ResponseWriter, r *http.Request) {
+// @Failure      409  {object}  ErrorResponse
+// @Router       /web/rent/listings/{id}/media/photo [post]
+// @Router       /mobile/rent/listings/{id}/media/photo [post]
+func (h *RentHandler) UploadListingPhoto(w http.ResponseWriter, r *http.Request) {
 	token := tokenFromRequest(r)
 	listingID := r.PathValue("id")
 
-	if err := r.ParseMultipartForm(10 << 20); err != nil {
-		writeError(w, http.StatusBadRequest, "invalid multipart form")
+	const maxSize = 20 << 20 // 20 MB
+	r.Body = http.MaxBytesReader(w, r.Body, maxSize)
+	if err := r.ParseMultipartForm(maxSize); err != nil {
+		writeError(w, http.StatusBadRequest, "file too large or invalid form (max 20MB)")
 		return
 	}
+
+	sortOrderStr := r.FormValue("sort_order")
+	sortOrderInt, err := strconv.Atoi(sortOrderStr)
+	if err != nil || sortOrderInt < 1 {
+		writeError(w, http.StatusBadRequest, "sort_order must be a positive integer")
+		return
+	}
+
 	file, _, err := r.FormFile("file")
 	if err != nil {
 		writeError(w, http.StatusBadRequest, "missing file")
@@ -556,21 +588,81 @@ func (h *RentHandler) UploadListingMedia(w http.ResponseWriter, r *http.Request)
 
 	data, err := io.ReadAll(file)
 	if err != nil {
-		writeError(w, http.StatusBadRequest, "failed to read file")
+		writeError(w, http.StatusInternalServerError, "failed to read file")
 		return
 	}
 
-	pbReq := &pb.UploadListingMediaRequest{
+	resp, err := h.rent.UploadListingPhoto(r.Context(), token, &pb.UploadListingPhotoRequest{
 		ListingId: listingID,
 		Data:      data,
-	}
-
-	resp, err := h.rent.UploadListingMedia(r.Context(), token, pbReq)
+		SortOrder: int32(sortOrderInt),
+	})
 	if err != nil {
 		writeRentGRPCError(w, err)
 		return
 	}
-	writeSuccess(w, http.StatusCreated, UploadMediaResp{MediaID: resp.MediaId, URL: resp.Url})
+	writeSuccess(w, http.StatusCreated, UploadMediaResp{MediaID: resp.MediaId, URL: resp.Url, MediaType: resp.MediaType, SortOrder: resp.SortOrder})
+}
+
+// GetListingVideoUploadURL godoc
+// @Summary      Получить presigned URL для загрузки видео
+// @Tags         Rent/Media
+// @Security     BearerAuth
+// @Produce      json
+// @Param        id  path  string  true  "ID объявления"
+// @Success      200  {object}  APIResponse{data=VideoUploadURLResp}
+// @Failure      400  {object}  ErrorResponse
+// @Failure      401  {object}  ErrorResponse
+// @Failure      404  {object}  ErrorResponse
+// @Router       /web/rent/listings/{id}/media/video/upload-url [post]
+// @Router       /mobile/rent/listings/{id}/media/video/upload-url [post]
+func (h *RentHandler) GetListingVideoUploadURL(w http.ResponseWriter, r *http.Request) {
+	token := tokenFromRequest(r)
+	listingID := r.PathValue("id")
+
+	resp, err := h.rent.GetListingVideoUploadURL(r.Context(), token, listingID)
+	if err != nil {
+		writeRentGRPCError(w, err)
+		return
+	}
+	writeSuccess(w, http.StatusOK, VideoUploadURLResp{UploadURL: resp.UploadUrl, ObjectKey: resp.ObjectKey})
+}
+
+// ConfirmListingVideoUpload godoc
+// @Summary      Подтвердить загрузку видео в MinIO
+// @Tags         Rent/Media
+// @Security     BearerAuth
+// @Accept       json
+// @Produce      json
+// @Param        id    path  string  true  "ID объявления"
+// @Param        body  body  ConfirmVideoUploadReq  true  "object_key из шага upload-url и sort_order"
+// @Success      201  {object}  APIResponse{data=UploadMediaResp}
+// @Failure      400  {object}  ErrorResponse
+// @Failure      401  {object}  ErrorResponse
+// @Failure      404  {object}  ErrorResponse
+// @Failure      409  {object}  ErrorResponse
+// @Router       /web/rent/listings/{id}/media/video/confirm [post]
+// @Router       /mobile/rent/listings/{id}/media/video/confirm [post]
+func (h *RentHandler) ConfirmListingVideoUpload(w http.ResponseWriter, r *http.Request) {
+	token := tokenFromRequest(r)
+	listingID := r.PathValue("id")
+
+	var body ConfirmVideoUploadReq
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.ObjectKey == "" {
+		writeError(w, http.StatusBadRequest, "object_key and sort_order required")
+		return
+	}
+
+	resp, err := h.rent.ConfirmListingVideoUpload(r.Context(), token, &pb.ConfirmListingVideoUploadRequest{
+		ListingId: listingID,
+		ObjectKey: body.ObjectKey,
+		SortOrder: body.SortOrder,
+	})
+	if err != nil {
+		writeRentGRPCError(w, err)
+		return
+	}
+	writeSuccess(w, http.StatusCreated, UploadMediaResp{MediaID: resp.MediaId, URL: resp.Url, MediaType: resp.MediaType, SortOrder: resp.SortOrder})
 }
 
 // DeleteListingMedia godoc
@@ -594,6 +686,74 @@ func (h *RentHandler) DeleteListingMedia(w http.ResponseWriter, r *http.Request)
 		return
 	}
 	writeSuccess(w, http.StatusOK, nil)
+}
+
+// ReorderListingPhotos godoc
+// @Summary      Изменить порядок фотографий
+// @Description  Полностью переопределяет sort_order для всех фотографий объявления.
+// @Description  Необходимо передать все фотографии листинга с новыми sort_order.
+// @Tags         Rent/Media
+// @Security     BearerAuth
+// @Accept       json
+// @Produce      json
+// @Param        id    path  string                 true  "ID объявления"
+// @Param        body  body  []MediaReorderItemReq  true  "Новый порядок фотографий"
+// @Success      204
+// @Failure      400  {object}  ErrorResponse
+// @Failure      401  {object}  ErrorResponse
+// @Failure      403  {object}  ErrorResponse
+// @Failure      404  {object}  ErrorResponse
+// @Router       /web/rent/listings/{id}/media/photo/reorder [put]
+// @Router       /mobile/rent/listings/{id}/media/photo/reorder [put]
+func (h *RentHandler) ReorderListingPhotos(w http.ResponseWriter, r *http.Request) {
+	h.reorderListingMedia(w, r, "photo")
+}
+
+// ReorderListingVideos godoc
+// @Summary      Изменить порядок видео
+// @Description  Полностью переопределяет sort_order для всех видео объявления.
+// @Description  Необходимо передать все видео листинга с новыми sort_order.
+// @Tags         Rent/Media
+// @Security     BearerAuth
+// @Accept       json
+// @Produce      json
+// @Param        id    path  string                 true  "ID объявления"
+// @Param        body  body  []MediaReorderItemReq  true  "Новый порядок видео"
+// @Success      204
+// @Failure      400  {object}  ErrorResponse
+// @Failure      401  {object}  ErrorResponse
+// @Failure      403  {object}  ErrorResponse
+// @Failure      404  {object}  ErrorResponse
+// @Router       /web/rent/listings/{id}/media/video/reorder [put]
+// @Router       /mobile/rent/listings/{id}/media/video/reorder [put]
+func (h *RentHandler) ReorderListingVideos(w http.ResponseWriter, r *http.Request) {
+	h.reorderListingMedia(w, r, "video")
+}
+
+func (h *RentHandler) reorderListingMedia(w http.ResponseWriter, r *http.Request, mediaType string) {
+	token := tokenFromRequest(r)
+	listingID := r.PathValue("id")
+
+	var items []MediaReorderItemReq
+	if err := json.NewDecoder(r.Body).Decode(&items); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid request body")
+		return
+	}
+
+	pbItems := make([]*pb.MediaReorderItem, 0, len(items))
+	for _, it := range items {
+		pbItems = append(pbItems, &pb.MediaReorderItem{MediaId: it.MediaID, SortOrder: it.SortOrder})
+	}
+
+	if err := h.rent.ReorderListingMedia(r.Context(), token, &pb.ReorderListingMediaRequest{
+		ListingId: listingID,
+		MediaType: mediaType,
+		Items:     pbItems,
+	}); err != nil {
+		writeRentGRPCError(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 // ─── Availability ─────────────────────────────────────────────────────────────
@@ -1143,7 +1303,7 @@ func writeRentGRPCError(w http.ResponseWriter, err error) {
 	case codes.NotFound:
 		writeError(w, http.StatusNotFound, "not found")
 	case codes.AlreadyExists:
-		writeError(w, http.StatusConflict, "already exists")
+		writeError(w, http.StatusConflict, st.Message())
 	case codes.PermissionDenied:
 		writeError(w, http.StatusForbidden, "forbidden")
 	case codes.Unauthenticated:

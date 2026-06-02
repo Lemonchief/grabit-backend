@@ -80,7 +80,7 @@ func New(ctx context.Context, log *slog.Logger, cfg *config.Config) *App {
 
 	// ── 6. Repository & Service ──────────────────────────────────────────────
 	repo := postgres.New(pool)
-	rentSvc := service.New(log, repo, minioClient, pub)
+	rentSvc := service.New(log, repo, minioClient, pub, cfg.Media)
 
 	// ── 7. gRPC handler + server ─────────────────────────────────────────────
 	handler := transport.NewHandler(log, rentSvc)

@@ -31,8 +31,11 @@ service RentService {
   rpc ResumeListing(ResumeListingRequest)   returns (ListingResponse);
 
   // === Медиа ===
-  rpc UploadListingMedia(UploadListingMediaRequest) returns (UploadListingMediaResponse);
-  rpc DeleteListingMedia(DeleteListingMediaRequest) returns (google.protobuf.Empty);
+  rpc UploadListingPhoto(UploadListingPhotoRequest)             returns (UploadListingMediaResponse);
+  rpc GetListingVideoUploadURL(GetListingVideoUploadURLRequest) returns (GetListingVideoUploadURLResponse);
+  rpc ConfirmListingVideoUpload(ConfirmListingVideoUploadRequest) returns (UploadListingMediaResponse);
+  rpc DeleteListingMedia(DeleteListingMediaRequest)             returns (google.protobuf.Empty);
+  rpc ReorderListingMedia(ReorderListingMediaRequest)           returns (google.protobuf.Empty);
 
   // === Доступность ===
   rpc SetAvailability(SetAvailabilityRequest)     returns (google.protobuf.Empty);
@@ -184,20 +187,47 @@ message ListingResponse {
 
 // ─── Медиа ───────────────────────────────────────────────────────────────────
 
-message UploadListingMediaRequest {
-  string         listing_id   = 1;
-  string         content_type = 2; // "image/jpeg"|"image/png"|"image/webp"|"video/mp4"
-  bytes          data         = 3;
-  optional int32 sort_order   = 4;
+message UploadListingPhotoRequest {
+  string listing_id = 1;
+  bytes  data       = 2;
+  int32  sort_order = 3; // 1..max_photos, определяется фронтом
+}
+
+message GetListingVideoUploadURLRequest {
+  string listing_id = 1;
+}
+
+message GetListingVideoUploadURLResponse {
+  string upload_url  = 1; // presigned PUT URL (TTL 15 мин)
+  string object_key  = 2; // "{listingID}/{mediaID}.mp4"
+}
+
+message ConfirmListingVideoUploadRequest {
+  string listing_id  = 1;
+  string object_key  = 2;
+  int32  sort_order  = 3; // 1..max_videos, определяется фронтом
 }
 
 message UploadListingMediaResponse {
-  string media_id = 1;
-  string url      = 2;
+  string media_id   = 1;
+  string url        = 2;
+  string media_type = 3; // "photo" | "video"
+  int32  sort_order = 4;
 }
 
 message DeleteListingMediaRequest {
   string media_id = 1;
+}
+
+message MediaReorderItem {
+  string media_id   = 1;
+  int32  sort_order = 2;
+}
+
+message ReorderListingMediaRequest {
+  string listing_id = 1;
+  string media_type = 2; // "photo" | "video"
+  repeated MediaReorderItem items = 3;
 }
 
 // ─── Доступность ─────────────────────────────────────────────────────────────

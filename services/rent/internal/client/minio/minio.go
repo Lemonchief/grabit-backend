@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/minio/minio-go/v7"
@@ -16,7 +17,6 @@ var allowedTypes = map[string]string{
 	"image/jpeg": ".jpg",
 	"image/png":  ".png",
 	"image/webp": ".webp",
-	"video/mp4":  ".mp4",
 }
 
 func publicReadPolicy(bucket string) string {
@@ -101,4 +101,26 @@ func (c *Client) DeleteMedia(ctx context.Context, objectKey string) error {
 		return fmt.Errorf("minio RemoveObject %s: %w", objectKey, err)
 	}
 	return nil
+}
+
+// GenerateVideoUploadURL возвращает presigned PUT URL для прямой загрузки видео в MinIO (TTL 15 мин).
+func (c *Client) GenerateVideoUploadURL(ctx context.Context, objectKey string) (string, error) {
+	u, err := c.mc.PresignedPutObject(ctx, c.bucket, objectKey, 15*time.Minute)
+	if err != nil {
+		return "", fmt.Errorf("minio PresignedPutObject: %w", err)
+	}
+	return u.String(), nil
+}
+
+// ObjectExists проверяет наличие объекта в MinIO через StatObject.
+func (c *Client) ObjectExists(ctx context.Context, objectKey string) (bool, error) {
+	_, err := c.mc.StatObject(ctx, c.bucket, objectKey, minio.StatObjectOptions{})
+	if err != nil {
+		errResp := minio.ToErrorResponse(err)
+		if errResp.Code == "NoSuchKey" {
+			return false, nil
+		}
+		return false, fmt.Errorf("minio StatObject %s: %w", objectKey, err)
+	}
+	return true, nil
 }

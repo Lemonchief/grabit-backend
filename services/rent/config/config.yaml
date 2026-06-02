@@ -23,3 +23,7 @@ rabbitmq:
 keycloak:
   jwks_url: "http://keycloak:8080/realms/grabit/protocol/openid-connect/certs"
   jwks_refresh_ttl: 1h
+
+media:
+  max_photos: 10
+  max_videos: 1

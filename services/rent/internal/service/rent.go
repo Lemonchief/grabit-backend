@@ -1,13 +1,18 @@
 package service
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"log/slog"
+	"net/http"
+	"strings"
 	"time"
 
 	"github.com/GrabIt-org/grabit-backend/services/rent/internal/client/rabbitmq"
+	"github.com/GrabIt-org/grabit-backend/services/rent/internal/config"
 	"github.com/GrabIt-org/grabit-backend/services/rent/internal/repository/postgres"
+	"github.com/disintegration/imaging"
 	"github.com/google/uuid"
 )
 
@@ -29,6 +34,9 @@ type RentRepository interface {
 	CreateMedia(ctx context.Context, listingID uuid.UUID, url, mediaType string, sortOrder int32) (*postgres.ListingMedia, error)
 	GetMedia(ctx context.Context, mediaID uuid.UUID) (*postgres.ListingMedia, error)
 	DeleteMedia(ctx context.Context, mediaID uuid.UUID) error
+	CountMediaByType(ctx context.Context, listingID uuid.UUID, mediaType string) (int, error)
+	GetMediaByListingID(ctx context.Context, listingID uuid.UUID) ([]*postgres.ListingMedia, error)
+	ReorderMedia(ctx context.Context, listingID uuid.UUID, mediaType string, items []postgres.ReorderItem) error
 
 	// Availability
 	ReplaceAvailability(ctx context.Context, listingID uuid.UUID, periods []postgres.AvailabilityPeriod) error
@@ -52,6 +60,8 @@ type MediaStorage interface {
 	UploadMedia(ctx context.Context, listingID, mediaID uuid.UUID, data []byte) (string, error)
 	DeleteMedia(ctx context.Context, objectKey string) error
 	URL(objectKey string) string
+	GenerateVideoUploadURL(ctx context.Context, objectKey string) (string, error)
+	ObjectExists(ctx context.Context, objectKey string) (bool, error)
 }
 
 type EventPublisher interface {
@@ -66,10 +76,11 @@ type RentService struct {
 	repo      RentRepository
 	storage   MediaStorage
 	publisher EventPublisher
+	mediaCfg  config.MediaConfig
 }
 
-func New(log *slog.Logger, repo RentRepository, storage MediaStorage, publisher EventPublisher) *RentService {
-	return &RentService{log: log, repo: repo, storage: storage, publisher: publisher}
+func New(log *slog.Logger, repo RentRepository, storage MediaStorage, publisher EventPublisher, mediaCfg config.MediaConfig) *RentService {
+	return &RentService{log: log, repo: repo, storage: storage, publisher: publisher, mediaCfg: mediaCfg}
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -128,6 +139,15 @@ func (s *RentService) DeleteListing(ctx context.Context, callerID, listingID uui
 	if existing.OwnerID != callerID {
 		return postgres.ErrForbidden
 	}
+
+	if media, err := s.repo.GetMediaByListingID(ctx, listingID); err == nil {
+		for _, m := range media {
+			if delErr := s.storage.DeleteMedia(ctx, m.ObjectKey); delErr != nil {
+				s.log.Warn("DeleteListing: storage cleanup failed", "key", m.ObjectKey, "err", delErr)
+			}
+		}
+	}
+
 	return s.repo.SetListingStatus(ctx, listingID, "deleted")
 }
 
@@ -197,7 +217,13 @@ func (s *RentService) resolveListingMedia(l *postgres.Listing) {
 // Media
 // ═══════════════════════════════════════════════════════════════════════════════
 
-func (s *RentService) UploadMedia(ctx context.Context, callerID, listingID uuid.UUID, data []byte, sortOrder int32) (*postgres.ListingMedia, error) {
+// VideoUploadURL содержит presigned URL и objectKey для прямой загрузки видео в MinIO.
+type VideoUploadURL struct {
+	UploadURL string
+	ObjectKey string
+}
+
+func (s *RentService) UploadPhoto(ctx context.Context, callerID, listingID uuid.UUID, data []byte, sortOrder int32) (*postgres.ListingMedia, error) {
 	existing, err := s.repo.GetListing(ctx, listingID)
 	if err != nil {
 		return nil, err
@@ -206,24 +232,115 @@ func (s *RentService) UploadMedia(ctx context.Context, callerID, listingID uuid.
 		return nil, postgres.ErrForbidden
 	}
 
+	count, err := s.repo.CountMediaByType(ctx, listingID, "photo")
+	if err != nil {
+		return nil, fmt.Errorf("service.UploadPhoto: count: %w", err)
+	}
+	if count >= s.mediaCfg.MaxPhotos {
+		return nil, postgres.ErrMediaLimitReached
+	}
+
+	if sortOrder < 1 || int(sortOrder) > s.mediaCfg.MaxPhotos {
+		return nil, postgres.ErrInvalidSortOrder
+	}
+
+	ct := http.DetectContentType(data)
+	switch ct {
+	case "image/jpeg", "image/png", "image/webp":
+	default:
+		return nil, postgres.ErrUnsupportedFileType
+	}
+
+	compressed, err := compressPhoto(data)
+	if err != nil {
+		return nil, fmt.Errorf("service.UploadPhoto: compress: %w", err)
+	}
+
 	mediaID := uuid.New()
-	objectKey, err := s.storage.UploadMedia(ctx, listingID, mediaID, data)
+	objectKey, err := s.storage.UploadMedia(ctx, listingID, mediaID, compressed)
 	if err != nil {
-		return nil, fmt.Errorf("service.UploadMedia: upload: %w", err)
+		return nil, fmt.Errorf("service.UploadPhoto: upload: %w", err)
 	}
 
-	// тип определяется MinIO клиентом по magic bytes; .mp4 → video, остальное → photo
-	mediaType := "photo"
-	if len(objectKey) > 4 && objectKey[len(objectKey)-4:] == ".mp4" {
-		mediaType = "video"
-	}
-
-	m, err := s.repo.CreateMedia(ctx, listingID, objectKey, mediaType, sortOrder)
+	m, err := s.repo.CreateMedia(ctx, listingID, objectKey, "photo", sortOrder)
 	if err != nil {
-		return nil, fmt.Errorf("service.UploadMedia: db: %w", err)
+		return nil, fmt.Errorf("service.UploadPhoto: db: %w", err)
 	}
 	m.ObjectKey = s.storage.URL(m.ObjectKey)
 	return m, nil
+}
+
+func (s *RentService) GetVideoUploadURL(ctx context.Context, callerID, listingID uuid.UUID) (*VideoUploadURL, error) {
+	existing, err := s.repo.GetListing(ctx, listingID)
+	if err != nil {
+		return nil, err
+	}
+	if existing.OwnerID != callerID {
+		return nil, postgres.ErrForbidden
+	}
+
+	count, err := s.repo.CountMediaByType(ctx, listingID, "video")
+	if err != nil {
+		return nil, fmt.Errorf("service.GetVideoUploadURL: count: %w", err)
+	}
+	if count >= s.mediaCfg.MaxVideos {
+		return nil, postgres.ErrMediaLimitReached
+	}
+
+	mediaID := uuid.New()
+	objectKey := listingID.String() + "/" + mediaID.String() + ".mp4"
+
+	uploadURL, err := s.storage.GenerateVideoUploadURL(ctx, objectKey)
+	if err != nil {
+		return nil, fmt.Errorf("service.GetVideoUploadURL: presign: %w", err)
+	}
+	return &VideoUploadURL{UploadURL: uploadURL, ObjectKey: objectKey}, nil
+}
+
+func (s *RentService) ConfirmVideoUpload(ctx context.Context, callerID, listingID uuid.UUID, objectKey string, sortOrder int32) (*postgres.ListingMedia, error) {
+	existing, err := s.repo.GetListing(ctx, listingID)
+	if err != nil {
+		return nil, err
+	}
+	if existing.OwnerID != callerID {
+		return nil, postgres.ErrForbidden
+	}
+
+	if !strings.HasPrefix(objectKey, listingID.String()+"/") {
+		return nil, postgres.ErrForbidden
+	}
+
+	if sortOrder < 1 || int(sortOrder) > s.mediaCfg.MaxVideos {
+		return nil, postgres.ErrInvalidSortOrder
+	}
+
+	exists, err := s.storage.ObjectExists(ctx, objectKey)
+	if err != nil {
+		return nil, fmt.Errorf("service.ConfirmVideoUpload: stat: %w", err)
+	}
+	if !exists {
+		return nil, postgres.ErrNotFound
+	}
+
+	m, err := s.repo.CreateMedia(ctx, listingID, objectKey, "video", sortOrder)
+	if err != nil {
+		return nil, fmt.Errorf("service.ConfirmVideoUpload: db: %w", err)
+	}
+	m.ObjectKey = s.storage.URL(m.ObjectKey)
+	return m, nil
+}
+
+func compressPhoto(data []byte) ([]byte, error) {
+	img, err := imaging.Decode(bytes.NewReader(data), imaging.AutoOrientation(true))
+	if err != nil {
+		return nil, fmt.Errorf("compressPhoto decode: %w", err)
+	}
+	img = imaging.Fit(img, 2048, 2048, imaging.Lanczos)
+	var buf bytes.Buffer
+	if err = imaging.Encode(&buf, img, imaging.JPEG, imaging.JPEGQuality(85)); err != nil {
+		return nil, fmt.Errorf("compressPhoto encode: %w", err)
+	}
+	return buf.Bytes(), nil
 }
 
 func (s *RentService) DeleteMedia(ctx context.Context, callerID uuid.UUID, mediaID uuid.UUID) error {
@@ -242,6 +359,45 @@ func (s *RentService) DeleteMedia(ctx context.Context, callerID uuid.UUID, media
 		return fmt.Errorf("service.DeleteMedia: storage: %w", err)
 	}
 	return s.repo.DeleteMedia(ctx, mediaID)
+}
+
+func (s *RentService) ReorderMedia(ctx context.Context, callerID, listingID uuid.UUID, mediaType string, items []postgres.ReorderItem) error {
+	existing, err := s.repo.GetListing(ctx, listingID)
+	if err != nil {
+		return err
+	}
+	if existing.OwnerID != callerID {
+		return postgres.ErrForbidden
+	}
+	if len(items) == 0 {
+		return nil
+	}
+
+	maxOrder := int32(s.mediaCfg.MaxPhotos)
+	if mediaType == "video" {
+		maxOrder = int32(s.mediaCfg.MaxVideos)
+	}
+
+	seen := make(map[int32]struct{}, len(items))
+	for _, item := range items {
+		if item.SortOrder < 1 || item.SortOrder > maxOrder {
+			return postgres.ErrInvalidSortOrder
+		}
+		if _, dup := seen[item.SortOrder]; dup {
+			return postgres.ErrDuplicateSortOrder
+		}
+		seen[item.SortOrder] = struct{}{}
+	}
+
+	count, err := s.repo.CountMediaByType(ctx, listingID, mediaType)
+	if err != nil {
+		return fmt.Errorf("service.ReorderMedia: %w", err)
+	}
+	if count != len(items) {
+		return postgres.ErrMediaLimitReached
+	}
+
+	return s.repo.ReorderMedia(ctx, listingID, mediaType, items)
 }
 
 func (s *RentService) ReplaceAttributes(ctx context.Context, listingID uuid.UUID, attrs []postgres.ListingAttribute) error {

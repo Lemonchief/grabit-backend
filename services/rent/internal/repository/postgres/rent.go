@@ -10,17 +10,22 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 // ─── Sentinel errors ──────────────────────────────────────────────────────────
 
 var (
-	ErrNotFound        = errors.New("not found")
-	ErrConflict        = errors.New("booking conflict")
-	ErrForbidden       = errors.New("forbidden")
-	ErrInvalidState    = errors.New("invalid state transition")
-	ErrAlreadyReviewed = errors.New("review already exists")
+	ErrNotFound            = errors.New("not found")
+	ErrConflict            = errors.New("booking conflict")
+	ErrForbidden           = errors.New("forbidden")
+	ErrInvalidState        = errors.New("invalid state transition")
+	ErrAlreadyReviewed     = errors.New("review already exists")
+	ErrMediaLimitReached   = errors.New("media limit reached")
+	ErrInvalidSortOrder    = errors.New("invalid sort_order")
+	ErrDuplicateSortOrder  = errors.New("sort_order already taken")
+	ErrUnsupportedFileType = errors.New("unsupported file type: only JPEG, PNG, WebP allowed")
 )
 
 // ─── Models ───────────────────────────────────────────────────────────────────
@@ -422,9 +427,46 @@ func (r *Repository) CreateMedia(ctx context.Context, listingID uuid.UUID, objec
 		listingID, objectKey, mediaType, sortOrder,
 	).Scan(&m.ID, &m.ListingID, &m.ObjectKey, &m.MediaType, &m.SortOrder)
 	if err != nil {
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+			return nil, ErrDuplicateSortOrder
+		}
 		return nil, fmt.Errorf("CreateMedia: %w", err)
 	}
 	return &m, nil
+}
+
+func (r *Repository) CountMediaByType(ctx context.Context, listingID uuid.UUID, mediaType string) (int, error) {
+	var count int
+	err := r.db.QueryRow(ctx,
+		`SELECT COUNT(*) FROM listing_media WHERE listing_id = $1 AND media_type = $2`,
+		listingID, mediaType,
+	).Scan(&count)
+	if err != nil {
+		return 0, fmt.Errorf("CountMediaByType: %w", err)
+	}
+	return count, nil
+}
+
+func (r *Repository) GetMediaByListingID(ctx context.Context, listingID uuid.UUID) ([]*ListingMedia, error) {
+	rows, err := r.db.Query(ctx,
+		`SELECT id, listing_id, object_key, media_type, sort_order FROM listing_media WHERE listing_id = $1`,
+		listingID,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("GetMediaByListingID: %w", err)
+	}
+	defer rows.Close()
+
+	var media []*ListingMedia
+	for rows.Next() {
+		var m ListingMedia
+		if err = rows.Scan(&m.ID, &m.ListingID, &m.ObjectKey, &m.MediaType, &m.SortOrder); err != nil {
+			return nil, fmt.Errorf("GetMediaByListingID scan: %w", err)
+		}
+		media = append(media, &m)
+	}
+	return media, rows.Err()
 }
 
 func (r *Repository) GetMedia(ctx context.Context, mediaID uuid.UUID) (*ListingMedia, error) {
@@ -451,6 +493,59 @@ func (r *Repository) DeleteMedia(ctx context.Context, mediaID uuid.UUID) error {
 		return ErrNotFound
 	}
 	return nil
+}
+
+type ReorderItem struct {
+	MediaID   uuid.UUID
+	SortOrder int32
+}
+
+func (r *Repository) ReorderMedia(ctx context.Context, listingID uuid.UUID, mediaType string, items []ReorderItem) error {
+	ids := make([]uuid.UUID, len(items))
+	newOrders := make([]int32, len(items))
+	for i, item := range items {
+		ids[i] = item.MediaID
+		newOrders[i] = item.SortOrder
+	}
+
+	tx, err := r.db.Begin(ctx)
+	if err != nil {
+		return fmt.Errorf("ReorderMedia begin tx: %w", err)
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
+
+	// Проверяем что все media_id принадлежат этому листингу и типу
+	var count int
+	if err = tx.QueryRow(ctx,
+		`SELECT COUNT(*) FROM listing_media WHERE id = ANY($1) AND listing_id = $2 AND media_type = $3`,
+		ids, listingID, mediaType,
+	).Scan(&count); err != nil {
+		return fmt.Errorf("ReorderMedia count: %w", err)
+	}
+	if count != len(items) {
+		return ErrForbidden
+	}
+
+	// Фаза 1: временно сдвигаем sort_order в отрицательную зону, чтобы избежать
+	// конфликтов UNIQUE при перестановке (e.g. 1↔2 без промежуточного состояния).
+	if _, err = tx.Exec(ctx,
+		`UPDATE listing_media SET sort_order = -(sort_order + 10000) WHERE id = ANY($1)`,
+		ids,
+	); err != nil {
+		return fmt.Errorf("ReorderMedia phase1: %w", err)
+	}
+
+	// Фаза 2: выставляем финальные значения
+	if _, err = tx.Exec(ctx,
+		`UPDATE listing_media SET sort_order = new_vals.sort_order
+		 FROM (SELECT unnest($1::uuid[]) AS id, unnest($2::int[]) AS sort_order) AS new_vals
+		 WHERE listing_media.id = new_vals.id`,
+		ids, newOrders,
+	); err != nil {
+		return fmt.Errorf("ReorderMedia phase2: %w", err)
+	}
+
+	return tx.Commit(ctx)
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
