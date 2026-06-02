@@ -355,6 +355,40 @@ definitions:
         example: "2024-01-20T14:00:00Z"
         type: string
     type: object
+  http.ListingSummaryResp:
+    properties:
+      address:
+        example: Москва, ул. Арбат, 1
+        type: string
+      avg_rating:
+        example: 4.8
+        type: number
+      created_at:
+        example: "2024-01-15T10:30:00Z"
+        type: string
+      listing_id:
+        example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+      media:
+        items:
+          $ref: '#/definitions/http.ListingMediaResp'
+        type: array
+      owner_id:
+        example: 660e8400-e29b-41d4-a716-446655440001
+        type: string
+      price_per_hour:
+        example: 150
+        type: number
+      review_count:
+        example: 12
+        type: integer
+      status:
+        example: active
+        type: string
+      title:
+        example: Велосипед Trek
+        type: string
+    type: object
   http.MarkAsReadReq:
     properties:
       notification_ids:
@@ -528,7 +562,7 @@ definitions:
     properties:
       items:
         items:
-          $ref: '#/definitions/http.ListingResp'
+          $ref: '#/definitions/http.ListingSummaryResp'
         type: array
       page:
         example: 1
@@ -1835,6 +1869,13 @@ paths:
       - Rent/Media
   /mobile/rent/listings/{id}/media/video/upload-url:
     post:
+      description: |-
+        Шаг 1 из 3 при загрузке видео. Возвращает одноразовый presigned PUT URL (TTL 15 мин) и object_key.
+
+        Полный флоу загрузки видео:
+        1. POST .../media/video/upload-url → получить { upload_url, object_key }
+        2. PUT {upload_url} с телом файла и заголовком Content-Type: video/mp4 — напрямую в MinIO, без авторизации (подпись вшита в URL)
+        3. POST .../media/video/confirm с { object_key, sort_order } → получить запись медиа
       parameters:
       - description: ID объявления
         in: path
@@ -3612,6 +3653,13 @@ paths:
       - Rent/Media
   /web/rent/listings/{id}/media/video/upload-url:
     post:
+      description: |-
+        Шаг 1 из 3 при загрузке видео. Возвращает одноразовый presigned PUT URL (TTL 15 мин) и object_key.
+
+        Полный флоу загрузки видео:
+        1. POST .../media/video/upload-url → получить { upload_url, object_key }
+        2. PUT {upload_url} с телом файла и заголовком Content-Type: video/mp4 — напрямую в MinIO, без авторизации (подпись вшита в URL)
+        3. POST .../media/video/confirm с { object_key, sort_order } → получить запись медиа
       parameters:
       - description: ID объявления
         in: path

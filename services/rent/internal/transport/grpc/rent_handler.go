@@ -194,7 +194,7 @@ func (h *Handler) SearchListings(ctx context.Context, req *pb.SearchListingsRequ
 		return nil, h.internalErr("SearchListings", err)
 	}
 	return &pb.SearchListingsResponse{
-		Items:    toListingsPB(listings),
+		Items:    toListingsSummaryPB(listings),
 		Total:    total,
 		Page:     req.Page,
 		PageSize: req.PageSize,
@@ -211,7 +211,7 @@ func (h *Handler) GetMyListings(ctx context.Context, req *pb.GetMyListingsReques
 		return nil, h.internalErr("GetMyListings", err)
 	}
 	return &pb.SearchListingsResponse{
-		Items:    toListingsPB(listings),
+		Items:    toListingsSummaryPB(listings),
 		Total:    total,
 		Page:     req.Page,
 		PageSize: req.PageSize,
@@ -668,6 +668,34 @@ func toListingsPB(listings []postgres.Listing) []*pb.ListingResponse {
 	result := make([]*pb.ListingResponse, 0, len(listings))
 	for i := range listings {
 		result = append(result, toListingPB(&listings[i]))
+	}
+	return result
+}
+
+func toListingSummaryPB(l *postgres.Listing) *pb.ListingSummaryResponse {
+	resp := &pb.ListingSummaryResponse{
+		ListingId:    l.ID.String(),
+		OwnerId:      l.OwnerID.String(),
+		Title:        l.Title,
+		PricePerHour: l.PricePerHour,
+		Address:      l.Address,
+		Status:       l.Status,
+		AvgRating:    l.AvgRating,
+		ReviewCount:  l.ReviewCount,
+		CreatedAt:    timestamppb.New(l.CreatedAt),
+	}
+	for _, m := range l.Media {
+		resp.Media = append(resp.Media, &pb.ListingMedia{
+			Id: m.ID.String(), Url: m.ObjectKey, MediaType: m.MediaType, SortOrder: m.SortOrder,
+		})
+	}
+	return resp
+}
+
+func toListingsSummaryPB(listings []postgres.Listing) []*pb.ListingSummaryResponse {
+	result := make([]*pb.ListingSummaryResponse, 0, len(listings))
+	for i := range listings {
+		result = append(result, toListingSummaryPB(&listings[i]))
 	}
 	return result
 }

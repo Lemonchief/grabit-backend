@@ -337,10 +337,49 @@ func (r *Repository) SearchListings(ctx context.Context, p SearchListingsParams)
 	if err = rows.Err(); err != nil {
 		return nil, 0, err
 	}
-	if err = r.loadListingsBatch(ctx, listings); err != nil {
+	if err = r.loadListingsBatchSummary(ctx, listings); err != nil {
 		return nil, 0, err
 	}
 	return listings, total, nil
+}
+
+// loadListingsBatchSummary загружает только фото (max 5 на объявление) без атрибутов — для списочных эндпоинтов.
+func (r *Repository) loadListingsBatchSummary(ctx context.Context, listings []Listing) error {
+	if len(listings) == 0 {
+		return nil
+	}
+
+	ids := make([]uuid.UUID, len(listings))
+	idx := make(map[uuid.UUID]int, len(listings))
+	for i := range listings {
+		ids[i] = listings[i].ID
+		idx[listings[i].ID] = i
+	}
+
+	rows, err := r.db.Query(ctx, `
+		SELECT id, listing_id, object_key, media_type, sort_order
+		FROM (
+			SELECT id, listing_id, object_key, media_type, sort_order,
+			       ROW_NUMBER() OVER (PARTITION BY listing_id ORDER BY sort_order) AS rn
+			FROM listing_media
+			WHERE listing_id = ANY($1) AND media_type = 'photo'
+		) sub
+		WHERE rn <= 5
+		ORDER BY listing_id, sort_order`, ids)
+	if err != nil {
+		return fmt.Errorf("loadListingsBatchSummary: %w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var m ListingMedia
+		if err = rows.Scan(&m.ID, &m.ListingID, &m.ObjectKey, &m.MediaType, &m.SortOrder); err != nil {
+			return fmt.Errorf("loadListingsBatchSummary scan: %w", err)
+		}
+		if i, ok := idx[m.ListingID]; ok {
+			listings[i].Media = append(listings[i].Media, m)
+		}
+	}
+	return rows.Err()
 }
 
 // loadListingsBatch загружает media и attributes для среза объявлений двумя запросами вместо N*2.

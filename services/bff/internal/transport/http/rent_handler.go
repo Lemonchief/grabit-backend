@@ -174,11 +174,24 @@ type ListingResp struct {
 	UpdatedAt    string                 `json:"updated_at"          example:"2024-01-20T14:00:00Z"`
 }
 
+type ListingSummaryResp struct {
+	ListingID    string             `json:"listing_id"          example:"550e8400-e29b-41d4-a716-446655440000"`
+	OwnerID      string             `json:"owner_id"            example:"660e8400-e29b-41d4-a716-446655440001"`
+	Title        string             `json:"title"               example:"Велосипед Trek"`
+	PricePerHour float64            `json:"price_per_hour"      example:"150.00"`
+	Address      *string            `json:"address,omitempty"   example:"Москва, ул. Арбат, 1"`
+	Status       string             `json:"status"              example:"active"`
+	AvgRating    float64            `json:"avg_rating"          example:"4.8"`
+	ReviewCount  int32              `json:"review_count"        example:"12"`
+	Media        []ListingMediaResp `json:"media"`
+	CreatedAt    string             `json:"created_at"          example:"2024-01-15T10:30:00Z"`
+}
+
 type SearchListingsResp struct {
-	Items    []ListingResp `json:"items"`
-	Total    int64         `json:"total"     example:"42"`
-	Page     int32         `json:"page"      example:"1"`
-	PageSize int32         `json:"page_size" example:"20"`
+	Items    []ListingSummaryResp `json:"items"`
+	Total    int64                `json:"total"     example:"42"`
+	Page     int32                `json:"page"      example:"1"`
+	PageSize int32                `json:"page_size" example:"20"`
 }
 
 type UploadMediaResp struct {
@@ -606,6 +619,12 @@ func (h *RentHandler) UploadListingPhoto(w http.ResponseWriter, r *http.Request)
 
 // GetListingVideoUploadURL godoc
 // @Summary      Получить presigned URL для загрузки видео
+// @Description  Шаг 1 из 3 при загрузке видео. Возвращает одноразовый presigned PUT URL (TTL 15 мин) и object_key.
+// @Description
+// @Description  Полный флоу загрузки видео:
+// @Description  1. POST .../media/video/upload-url → получить { upload_url, object_key }
+// @Description  2. PUT {upload_url} с телом файла и заголовком Content-Type: video/mp4 — напрямую в MinIO, без авторизации (подпись вшита в URL)
+// @Description  3. POST .../media/video/confirm с { object_key, sort_order } → получить запись медиа
 // @Tags         Rent/Media
 // @Security     BearerAuth
 // @Produce      json
@@ -1220,10 +1239,27 @@ func toSearchListingsResp(resp *pb.SearchListingsResponse) SearchListingsResp {
 		Total:    resp.Total,
 		Page:     resp.Page,
 		PageSize: resp.PageSize,
-		Items:    make([]ListingResp, 0, len(resp.Items)),
+		Items:    make([]ListingSummaryResp, 0, len(resp.Items)),
 	}
 	for _, l := range resp.Items {
-		r.Items = append(r.Items, toListingResp(l))
+		item := ListingSummaryResp{
+			ListingID:    l.ListingId,
+			OwnerID:      l.OwnerId,
+			Title:        l.Title,
+			PricePerHour: l.PricePerHour,
+			Address:      l.Address,
+			Status:       l.Status,
+			AvgRating:    l.AvgRating,
+			ReviewCount:  l.ReviewCount,
+			Media:        make([]ListingMediaResp, 0, len(l.Media)),
+		}
+		if l.CreatedAt != nil {
+			item.CreatedAt = l.CreatedAt.AsTime().Format(time.RFC3339)
+		}
+		for _, m := range l.Media {
+			item.Media = append(item.Media, ListingMediaResp{ID: m.Id, URL: m.Url, MediaType: m.MediaType, SortOrder: m.SortOrder})
+		}
+		r.Items = append(r.Items, item)
 	}
 	return r
 }

@@ -148,8 +148,21 @@ message SearchListingsRequest {
   optional string owner_id    = 13; // internal user UUID — фильтр по владельцу
 }
 
+message ListingSummaryResponse {
+  string listing_id     = 1;
+  string owner_id       = 2;
+  string title          = 3;
+  double price_per_hour = 4;
+  optional string address = 5;
+  string status         = 6;
+  double avg_rating     = 7;
+  int32  review_count   = 8;
+  repeated ListingMedia media = 9; // только фото, максимум 5
+  google.protobuf.Timestamp created_at = 10;
+}
+
 message SearchListingsResponse {
-  repeated ListingResponse items = 1;
+  repeated ListingSummaryResponse items = 1;
   int64 total     = 2;
   int32 page      = 3;
   int32 page_size = 4;
