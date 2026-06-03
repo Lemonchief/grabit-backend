@@ -42,14 +42,15 @@ service RentService {
   rpc GetAvailableSlots(GetAvailableSlotsRequest) returns (GetAvailableSlotsResponse);
 
   // === Бронирования ===
-  rpc CreateBooking(CreateBookingRequest)           returns (BookingResponse);
-  rpc GetBooking(GetBookingRequest)                 returns (BookingResponse);
-  rpc GetMyBookings(GetMyBookingsRequest)           returns (GetBookingsResponse);
-  rpc GetListingBookings(GetListingBookingsRequest) returns (GetBookingsResponse);
-  rpc ApproveBooking(ApproveBookingRequest)         returns (BookingResponse);
-  rpc RejectBooking(RejectBookingRequest)           returns (BookingResponse);
-  rpc CancelBooking(CancelBookingRequest)           returns (BookingResponse);
-  rpc ExtendBooking(ExtendBookingRequest)           returns (BookingResponse);
+  rpc CreateBooking(CreateBookingRequest)             returns (BookingResponse);
+  rpc GetBooking(GetBookingRequest)                   returns (BookingResponse);
+  rpc GetRenterBookings(GetRenterBookingsRequest)     returns (GetBookingsResponse);
+  rpc GetOwnerBookings(GetOwnerBookingsRequest)       returns (GetBookingsResponse);
+  rpc GetListingBookings(GetListingBookingsRequest)   returns (GetBookingsResponse);
+  rpc ApproveBooking(ApproveBookingRequest)           returns (BookingResponse);
+  rpc RejectBooking(RejectBookingRequest)             returns (BookingResponse);
+  rpc CancelBooking(CancelBookingRequest)             returns (BookingResponse);
+  rpc ExtendBooking(ExtendBookingRequest)             returns (BookingResponse);
 
   // === Отзывы ===
   rpc CreateReview(CreateReviewRequest)             returns (ReviewResponse);
@@ -283,7 +284,13 @@ message CreateBookingRequest {
 
 message GetBookingRequest { string booking_id = 1; }
 
-message GetMyBookingsRequest {
+message GetRenterBookingsRequest {
+  optional string status = 1;
+  int32 page      = 2;
+  int32 page_size = 3;
+}
+
+message GetOwnerBookingsRequest {
   optional string status = 1;
   int32 page      = 2;
   int32 page_size = 3;
@@ -326,8 +333,35 @@ message BookingResponse {
   google.protobuf.Timestamp updated_at = 10;
 }
 
+// BookingListingInfo — краткая информация об объявлении внутри списка бронирований.
+message BookingListingInfo {
+  string listing_id     = 1;
+  string owner_id       = 2;
+  string title          = 3;
+  double price_per_hour = 4;
+  optional string address   = 5;
+  string status             = 6;
+  double avg_rating         = 7;
+  int32  review_count       = 8;
+  optional string cover_url = 9;  // URL первого фото; null если фото нет
+}
+
+// BookingListItem — элемент списка бронирований с вложенным объявлением.
+message BookingListItem {
+  string booking_id  = 1;
+  string renter_id   = 2;
+  int32  quantity    = 3;
+  string start_time  = 4;  // RFC3339
+  string end_time    = 5;  // RFC3339
+  string status      = 6;
+  double total_price = 7;
+  google.protobuf.Timestamp created_at = 8;
+  google.protobuf.Timestamp updated_at = 9;
+  BookingListingInfo listing = 10;
+}
+
 message GetBookingsResponse {
-  repeated BookingResponse items = 1;
+  repeated BookingListItem items = 1;
   int64 total     = 2;
   int32 page      = 3;
   int32 page_size = 4;

@@ -458,7 +458,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/mobile/rent/bookings/my": {
+        "/mobile/rent/bookings/as-owner": {
             "get": {
                 "security": [
                     {
@@ -471,7 +471,69 @@ const docTemplate = `{
                 "tags": [
                     "Rent/Bookings"
                 ],
-                "summary": "Мои бронирования",
+                "summary": "Бронирования моих объявлений",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Фильтр по статусу",
+                        "name": "status",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Страница",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Размер страницы",
+                        "name": "page_size",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/http.APIResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/http.GetBookingsResp"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/http.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/mobile/rent/bookings/as-renter": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Rent/Bookings"
+                ],
+                "summary": "Мои бронирования как арендатора",
                 "parameters": [
                     {
                         "type": "string",
@@ -1507,7 +1569,7 @@ const docTemplate = `{
                 "tags": [
                     "Rent/Bookings"
                 ],
-                "summary": "Бронирования по объявлению",
+                "summary": "Бронирования конкретного объявления",
                 "parameters": [
                     {
                         "type": "string",
@@ -3444,7 +3506,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/web/rent/bookings/my": {
+        "/web/rent/bookings/as-owner": {
             "get": {
                 "security": [
                     {
@@ -3457,7 +3519,69 @@ const docTemplate = `{
                 "tags": [
                     "Rent/Bookings"
                 ],
-                "summary": "Мои бронирования",
+                "summary": "Бронирования моих объявлений",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Фильтр по статусу",
+                        "name": "status",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Страница",
+                        "name": "page",
+                        "in": "query"
+                    },
+                    {
+                        "type": "integer",
+                        "description": "Размер страницы",
+                        "name": "page_size",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/http.APIResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/http.GetBookingsResp"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/http.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/web/rent/bookings/as-renter": {
+            "get": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Rent/Bookings"
+                ],
+                "summary": "Мои бронирования как арендатора",
                 "parameters": [
                     {
                         "type": "string",
@@ -4493,7 +4617,7 @@ const docTemplate = `{
                 "tags": [
                     "Rent/Bookings"
                 ],
-                "summary": "Бронирования по объявлению",
+                "summary": "Бронирования конкретного объявления",
                 "parameters": [
                     {
                         "type": "string",
@@ -5984,6 +6108,91 @@ const docTemplate = `{
                 }
             }
         },
+        "http.BookingListItemResp": {
+            "type": "object",
+            "properties": {
+                "booking_id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440000"
+                },
+                "created_at": {
+                    "type": "string",
+                    "example": "2026-05-20T08:00:00Z"
+                },
+                "end_time": {
+                    "type": "string",
+                    "example": "2026-06-15T12:00:00Z"
+                },
+                "listing": {
+                    "$ref": "#/definitions/http.BookingListingInfoResp"
+                },
+                "quantity": {
+                    "type": "integer",
+                    "example": 1
+                },
+                "renter_id": {
+                    "type": "string",
+                    "example": "660e8400-e29b-41d4-a716-446655440002"
+                },
+                "start_time": {
+                    "type": "string",
+                    "example": "2026-06-15T10:00:00Z"
+                },
+                "status": {
+                    "type": "string",
+                    "example": "pending"
+                },
+                "total_price": {
+                    "type": "number",
+                    "example": 300
+                },
+                "updated_at": {
+                    "type": "string",
+                    "example": "2026-05-20T08:00:00Z"
+                }
+            }
+        },
+        "http.BookingListingInfoResp": {
+            "type": "object",
+            "properties": {
+                "address": {
+                    "type": "string",
+                    "example": "Москва, ул. Арбат, 1"
+                },
+                "avg_rating": {
+                    "type": "number",
+                    "example": 4.8
+                },
+                "cover_url": {
+                    "type": "string",
+                    "example": "https://media.test/listing-media/abc.jpg"
+                },
+                "listing_id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440001"
+                },
+                "owner_id": {
+                    "type": "string",
+                    "example": "660e8400-e29b-41d4-a716-446655440002"
+                },
+                "price_per_hour": {
+                    "type": "number",
+                    "example": 150
+                },
+                "review_count": {
+                    "type": "integer",
+                    "example": 12
+                },
+                "status": {
+                    "type": "string",
+                    "example": "active"
+                },
+                "title": {
+                    "type": "string",
+                    "example": "Велосипед горный Trek"
+                }
+            }
+        },
         "http.BookingResp": {
             "type": "object",
             "properties": {
@@ -6242,7 +6451,7 @@ const docTemplate = `{
                 "items": {
                     "type": "array",
                     "items": {
-                        "$ref": "#/definitions/http.BookingResp"
+                        "$ref": "#/definitions/http.BookingListItemResp"
                     }
                 },
                 "page": {

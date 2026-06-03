@@ -37,8 +37,9 @@ type RentServiceServer interface {
 	GetAvailableSlots(ctx context.Context, listingID uuid.UUID, date time.Time) ([]int32, error)
 	CreateBooking(ctx context.Context, renterID, listingID uuid.UUID, quantity int32, start, end time.Time) (*postgres.Booking, error)
 	GetBooking(ctx context.Context, callerID, bookingID uuid.UUID) (*postgres.Booking, error)
-	GetMyBookings(ctx context.Context, renterID uuid.UUID, status *string, page, pageSize int32) ([]postgres.Booking, int64, error)
-	GetListingBookings(ctx context.Context, callerID, listingID uuid.UUID, status *string, page, pageSize int32) ([]postgres.Booking, int64, error)
+	GetRenterBookings(ctx context.Context, renterID uuid.UUID, status *string, page, pageSize int32) ([]postgres.BookingListItem, int64, error)
+	GetOwnerBookings(ctx context.Context, ownerID uuid.UUID, status *string, page, pageSize int32) ([]postgres.BookingListItem, int64, error)
+	GetListingBookings(ctx context.Context, callerID, listingID uuid.UUID, status *string, page, pageSize int32) ([]postgres.BookingListItem, int64, error)
 	ApproveBooking(ctx context.Context, callerID, bookingID uuid.UUID) (*postgres.Booking, error)
 	RejectBooking(ctx context.Context, callerID, bookingID uuid.UUID) (*postgres.Booking, error)
 	CancelBooking(ctx context.Context, callerID, bookingID uuid.UUID) (*postgres.Booking, error)
@@ -442,16 +443,28 @@ func (h *Handler) GetBooking(ctx context.Context, req *pb.GetBookingRequest) (*p
 	return toBookingPB(b), nil
 }
 
-func (h *Handler) GetMyBookings(ctx context.Context, req *pb.GetMyBookingsRequest) (*pb.GetBookingsResponse, error) {
+func (h *Handler) GetRenterBookings(ctx context.Context, req *pb.GetRenterBookingsRequest) (*pb.GetBookingsResponse, error) {
 	callerID, err := h.requireAuth(ctx)
 	if err != nil {
 		return nil, err
 	}
-	bookings, total, err := h.svc.GetMyBookings(ctx, callerID, req.Status, req.Page, req.PageSize)
+	items, total, err := h.svc.GetRenterBookings(ctx, callerID, req.Status, req.Page, req.PageSize)
 	if err != nil {
-		return nil, h.internalErr("GetMyBookings", err)
+		return nil, h.internalErr("GetRenterBookings", err)
 	}
-	return &pb.GetBookingsResponse{Items: toBookingsPB(bookings), Total: total, Page: req.Page, PageSize: req.PageSize}, nil
+	return &pb.GetBookingsResponse{Items: toBookingListItemsPB(items), Total: total, Page: req.Page, PageSize: req.PageSize}, nil
+}
+
+func (h *Handler) GetOwnerBookings(ctx context.Context, req *pb.GetOwnerBookingsRequest) (*pb.GetBookingsResponse, error) {
+	callerID, err := h.requireAuth(ctx)
+	if err != nil {
+		return nil, err
+	}
+	items, total, err := h.svc.GetOwnerBookings(ctx, callerID, req.Status, req.Page, req.PageSize)
+	if err != nil {
+		return nil, h.internalErr("GetOwnerBookings", err)
+	}
+	return &pb.GetBookingsResponse{Items: toBookingListItemsPB(items), Total: total, Page: req.Page, PageSize: req.PageSize}, nil
 }
 
 func (h *Handler) GetListingBookings(ctx context.Context, req *pb.GetListingBookingsRequest) (*pb.GetBookingsResponse, error) {
@@ -463,11 +476,11 @@ func (h *Handler) GetListingBookings(ctx context.Context, req *pb.GetListingBook
 	if err != nil {
 		return nil, status.Error(codes.InvalidArgument, "invalid listing_id")
 	}
-	bookings, total, err := h.svc.GetListingBookings(ctx, callerID, listingID, req.Status, req.Page, req.PageSize)
+	items, total, err := h.svc.GetListingBookings(ctx, callerID, listingID, req.Status, req.Page, req.PageSize)
 	if err != nil {
 		return nil, h.mapErr("GetListingBookings", err)
 	}
-	return &pb.GetBookingsResponse{Items: toBookingsPB(bookings), Total: total, Page: req.Page, PageSize: req.PageSize}, nil
+	return &pb.GetBookingsResponse{Items: toBookingListItemsPB(items), Total: total, Page: req.Page, PageSize: req.PageSize}, nil
 }
 
 func (h *Handler) ApproveBooking(ctx context.Context, req *pb.ApproveBookingRequest) (*pb.BookingResponse, error) {
@@ -731,10 +744,38 @@ func toBookingPB(b *postgres.Booking) *pb.BookingResponse {
 	}
 }
 
-func toBookingsPB(bookings []postgres.Booking) []*pb.BookingResponse {
-	result := make([]*pb.BookingResponse, 0, len(bookings))
-	for i := range bookings {
-		result = append(result, toBookingPB(&bookings[i]))
+func toBookingListItemPB(b *postgres.BookingListItem) *pb.BookingListItem {
+	item := &pb.BookingListItem{
+		BookingId:  b.ID.String(),
+		RenterId:   b.RenterID.String(),
+		Quantity:   b.Quantity,
+		StartTime:  b.StartTime.UTC().Format(time.RFC3339),
+		EndTime:    b.EndTime.UTC().Format(time.RFC3339),
+		Status:     b.Status,
+		TotalPrice: b.TotalPrice,
+		CreatedAt:  timestamppb.New(b.CreatedAt),
+		UpdatedAt:  timestamppb.New(b.UpdatedAt),
+		Listing: &pb.BookingListingInfo{
+			ListingId:    b.Listing.ListingID.String(),
+			OwnerId:      b.Listing.OwnerID.String(),
+			Title:        b.Listing.Title,
+			PricePerHour: b.Listing.PricePerHour,
+			Address:      b.Listing.Address,
+			Status:       b.Listing.Status,
+			AvgRating:    b.Listing.AvgRating,
+			ReviewCount:  b.Listing.ReviewCount,
+		},
+	}
+	if b.Listing.CoverURL != "" {
+		item.Listing.CoverUrl = &b.Listing.CoverURL
+	}
+	return item
+}
+
+func toBookingListItemsPB(items []postgres.BookingListItem) []*pb.BookingListItem {
+	result := make([]*pb.BookingListItem, 0, len(items))
+	for i := range items {
+		result = append(result, toBookingListItemPB(&items[i]))
 	}
 	return result
 }

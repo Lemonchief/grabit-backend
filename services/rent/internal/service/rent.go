@@ -46,7 +46,7 @@ type RentRepository interface {
 	CheckAvailability(ctx context.Context, listingID uuid.UUID, quantity int32, start, end time.Time, excludeID *uuid.UUID) error
 	CreateBooking(ctx context.Context, p postgres.CreateBookingParams) (*postgres.Booking, error)
 	GetBooking(ctx context.Context, bookingID uuid.UUID) (*postgres.Booking, error)
-	ListBookings(ctx context.Context, p postgres.ListBookingsParams) ([]postgres.Booking, int64, error)
+	ListBookings(ctx context.Context, p postgres.ListBookingsParams) ([]postgres.BookingListItem, int64, error)
 	UpdateBookingStatus(ctx context.Context, bookingID uuid.UUID, status string) (*postgres.Booking, error)
 	ExtendBooking(ctx context.Context, bookingID uuid.UUID, newEnd time.Time) (*postgres.Booking, error)
 
@@ -484,16 +484,35 @@ func (s *RentService) GetBooking(ctx context.Context, callerID, bookingID uuid.U
 	return b, nil
 }
 
-func (s *RentService) GetMyBookings(ctx context.Context, renterID uuid.UUID, status *string, page, pageSize int32) ([]postgres.Booking, int64, error) {
-	return s.repo.ListBookings(ctx, postgres.ListBookingsParams{
+func (s *RentService) GetRenterBookings(ctx context.Context, renterID uuid.UUID, status *string, page, pageSize int32) ([]postgres.BookingListItem, int64, error) {
+	items, total, err := s.repo.ListBookings(ctx, postgres.ListBookingsParams{
 		RenterID: &renterID,
 		Status:   status,
 		Page:     page,
 		PageSize: pageSize,
 	})
+	if err != nil {
+		return nil, 0, err
+	}
+	s.transformCoverURLs(items)
+	return items, total, nil
 }
 
-func (s *RentService) GetListingBookings(ctx context.Context, callerID, listingID uuid.UUID, status *string, page, pageSize int32) ([]postgres.Booking, int64, error) {
+func (s *RentService) GetOwnerBookings(ctx context.Context, ownerID uuid.UUID, status *string, page, pageSize int32) ([]postgres.BookingListItem, int64, error) {
+	items, total, err := s.repo.ListBookings(ctx, postgres.ListBookingsParams{
+		OwnerID:  &ownerID,
+		Status:   status,
+		Page:     page,
+		PageSize: pageSize,
+	})
+	if err != nil {
+		return nil, 0, err
+	}
+	s.transformCoverURLs(items)
+	return items, total, nil
+}
+
+func (s *RentService) GetListingBookings(ctx context.Context, callerID, listingID uuid.UUID, status *string, page, pageSize int32) ([]postgres.BookingListItem, int64, error) {
 	listing, err := s.repo.GetListing(ctx, listingID)
 	if err != nil {
 		return nil, 0, err
@@ -501,12 +520,25 @@ func (s *RentService) GetListingBookings(ctx context.Context, callerID, listingI
 	if listing.OwnerID != callerID {
 		return nil, 0, postgres.ErrForbidden
 	}
-	return s.repo.ListBookings(ctx, postgres.ListBookingsParams{
+	items, total, err := s.repo.ListBookings(ctx, postgres.ListBookingsParams{
 		ListingID: &listingID,
 		Status:    status,
 		Page:      page,
 		PageSize:  pageSize,
 	})
+	if err != nil {
+		return nil, 0, err
+	}
+	s.transformCoverURLs(items)
+	return items, total, nil
+}
+
+func (s *RentService) transformCoverURLs(items []postgres.BookingListItem) {
+	for i := range items {
+		if items[i].Listing.CoverURL != "" {
+			items[i].Listing.CoverURL = s.storage.URL(items[i].Listing.CoverURL)
+		}
+	}
 }
 
 func (s *RentService) ApproveBooking(ctx context.Context, callerID, bookingID uuid.UUID) (*postgres.Booking, error) {

@@ -194,10 +194,18 @@ func (c *Client) GetBooking(ctx context.Context, token, bookingID string) (*pb.B
 	return resp, nil
 }
 
-func (c *Client) GetMyBookings(ctx context.Context, token string, req *pb.GetMyBookingsRequest) (*pb.GetBookingsResponse, error) {
-	resp, err := c.client.GetMyBookings(withToken(ctx, token), req)
+func (c *Client) GetRenterBookings(ctx context.Context, token string, req *pb.GetRenterBookingsRequest) (*pb.GetBookingsResponse, error) {
+	resp, err := c.client.GetRenterBookings(withToken(ctx, token), req)
 	if err != nil {
-		return nil, fmt.Errorf("RentService.GetMyBookings: %w", err)
+		return nil, fmt.Errorf("RentService.GetRenterBookings: %w", err)
+	}
+	return resp, nil
+}
+
+func (c *Client) GetOwnerBookings(ctx context.Context, token string, req *pb.GetOwnerBookingsRequest) (*pb.GetBookingsResponse, error) {
+	resp, err := c.client.GetOwnerBookings(withToken(ctx, token), req)
+	if err != nil {
+		return nil, fmt.Errorf("RentService.GetOwnerBookings: %w", err)
 	}
 	return resp, nil
 }

@@ -38,7 +38,8 @@ const (
 	RentService_GetAvailableSlots_FullMethodName         = "/rent.v1.RentService/GetAvailableSlots"
 	RentService_CreateBooking_FullMethodName             = "/rent.v1.RentService/CreateBooking"
 	RentService_GetBooking_FullMethodName                = "/rent.v1.RentService/GetBooking"
-	RentService_GetMyBookings_FullMethodName             = "/rent.v1.RentService/GetMyBookings"
+	RentService_GetRenterBookings_FullMethodName         = "/rent.v1.RentService/GetRenterBookings"
+	RentService_GetOwnerBookings_FullMethodName          = "/rent.v1.RentService/GetOwnerBookings"
 	RentService_GetListingBookings_FullMethodName        = "/rent.v1.RentService/GetListingBookings"
 	RentService_ApproveBooking_FullMethodName            = "/rent.v1.RentService/ApproveBooking"
 	RentService_RejectBooking_FullMethodName             = "/rent.v1.RentService/RejectBooking"
@@ -86,7 +87,8 @@ type RentServiceClient interface {
 	// === Бронирования ===
 	CreateBooking(ctx context.Context, in *CreateBookingRequest, opts ...grpc.CallOption) (*BookingResponse, error)
 	GetBooking(ctx context.Context, in *GetBookingRequest, opts ...grpc.CallOption) (*BookingResponse, error)
-	GetMyBookings(ctx context.Context, in *GetMyBookingsRequest, opts ...grpc.CallOption) (*GetBookingsResponse, error)
+	GetRenterBookings(ctx context.Context, in *GetRenterBookingsRequest, opts ...grpc.CallOption) (*GetBookingsResponse, error)
+	GetOwnerBookings(ctx context.Context, in *GetOwnerBookingsRequest, opts ...grpc.CallOption) (*GetBookingsResponse, error)
 	GetListingBookings(ctx context.Context, in *GetListingBookingsRequest, opts ...grpc.CallOption) (*GetBookingsResponse, error)
 	ApproveBooking(ctx context.Context, in *ApproveBookingRequest, opts ...grpc.CallOption) (*BookingResponse, error)
 	RejectBooking(ctx context.Context, in *RejectBookingRequest, opts ...grpc.CallOption) (*BookingResponse, error)
@@ -286,10 +288,20 @@ func (c *rentServiceClient) GetBooking(ctx context.Context, in *GetBookingReques
 	return out, nil
 }
 
-func (c *rentServiceClient) GetMyBookings(ctx context.Context, in *GetMyBookingsRequest, opts ...grpc.CallOption) (*GetBookingsResponse, error) {
+func (c *rentServiceClient) GetRenterBookings(ctx context.Context, in *GetRenterBookingsRequest, opts ...grpc.CallOption) (*GetBookingsResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(GetBookingsResponse)
-	err := c.cc.Invoke(ctx, RentService_GetMyBookings_FullMethodName, in, out, cOpts...)
+	err := c.cc.Invoke(ctx, RentService_GetRenterBookings_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *rentServiceClient) GetOwnerBookings(ctx context.Context, in *GetOwnerBookingsRequest, opts ...grpc.CallOption) (*GetBookingsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetBookingsResponse)
+	err := c.cc.Invoke(ctx, RentService_GetOwnerBookings_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -413,7 +425,8 @@ type RentServiceServer interface {
 	// === Бронирования ===
 	CreateBooking(context.Context, *CreateBookingRequest) (*BookingResponse, error)
 	GetBooking(context.Context, *GetBookingRequest) (*BookingResponse, error)
-	GetMyBookings(context.Context, *GetMyBookingsRequest) (*GetBookingsResponse, error)
+	GetRenterBookings(context.Context, *GetRenterBookingsRequest) (*GetBookingsResponse, error)
+	GetOwnerBookings(context.Context, *GetOwnerBookingsRequest) (*GetBookingsResponse, error)
 	GetListingBookings(context.Context, *GetListingBookingsRequest) (*GetBookingsResponse, error)
 	ApproveBooking(context.Context, *ApproveBookingRequest) (*BookingResponse, error)
 	RejectBooking(context.Context, *RejectBookingRequest) (*BookingResponse, error)
@@ -487,8 +500,11 @@ func (UnimplementedRentServiceServer) CreateBooking(context.Context, *CreateBook
 func (UnimplementedRentServiceServer) GetBooking(context.Context, *GetBookingRequest) (*BookingResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetBooking not implemented")
 }
-func (UnimplementedRentServiceServer) GetMyBookings(context.Context, *GetMyBookingsRequest) (*GetBookingsResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method GetMyBookings not implemented")
+func (UnimplementedRentServiceServer) GetRenterBookings(context.Context, *GetRenterBookingsRequest) (*GetBookingsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetRenterBookings not implemented")
+}
+func (UnimplementedRentServiceServer) GetOwnerBookings(context.Context, *GetOwnerBookingsRequest) (*GetBookingsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetOwnerBookings not implemented")
 }
 func (UnimplementedRentServiceServer) GetListingBookings(context.Context, *GetListingBookingsRequest) (*GetBookingsResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetListingBookings not implemented")
@@ -859,20 +875,38 @@ func _RentService_GetBooking_Handler(srv interface{}, ctx context.Context, dec f
 	return interceptor(ctx, in, info, handler)
 }
 
-func _RentService_GetMyBookings_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(GetMyBookingsRequest)
+func _RentService_GetRenterBookings_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetRenterBookingsRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(RentServiceServer).GetMyBookings(ctx, in)
+		return srv.(RentServiceServer).GetRenterBookings(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: RentService_GetMyBookings_FullMethodName,
+		FullMethod: RentService_GetRenterBookings_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(RentServiceServer).GetMyBookings(ctx, req.(*GetMyBookingsRequest))
+		return srv.(RentServiceServer).GetRenterBookings(ctx, req.(*GetRenterBookingsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _RentService_GetOwnerBookings_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetOwnerBookingsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RentServiceServer).GetOwnerBookings(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: RentService_GetOwnerBookings_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RentServiceServer).GetOwnerBookings(ctx, req.(*GetOwnerBookingsRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -1101,8 +1135,12 @@ var RentService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _RentService_GetBooking_Handler,
 		},
 		{
-			MethodName: "GetMyBookings",
-			Handler:    _RentService_GetMyBookings_Handler,
+			MethodName: "GetRenterBookings",
+			Handler:    _RentService_GetRenterBookings_Handler,
+		},
+		{
+			MethodName: "GetOwnerBookings",
+			Handler:    _RentService_GetOwnerBookings_Handler,
 		},
 		{
 			MethodName: "GetListingBookings",

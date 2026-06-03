@@ -101,6 +101,32 @@ type Booking struct {
 	UpdatedAt  time.Time
 }
 
+type BookingListingInfo struct {
+	ListingID    uuid.UUID
+	OwnerID      uuid.UUID
+	Title        string
+	PricePerHour float64
+	Address      *string
+	Status       string
+	AvgRating    float64
+	ReviewCount  int32
+	CoverURL     string // raw objectKey из БД; сервис заменяет на полный URL
+}
+
+type BookingListItem struct {
+	ID         uuid.UUID
+	ListingID  uuid.UUID
+	RenterID   uuid.UUID
+	Quantity   int32
+	StartTime  time.Time
+	EndTime    time.Time
+	Status     string
+	TotalPrice float64
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+	Listing    BookingListingInfo
+}
+
 type Review struct {
 	ID         uuid.UUID
 	BookingID  uuid.UUID
@@ -758,12 +784,13 @@ func (r *Repository) GetBooking(ctx context.Context, bookingID uuid.UUID) (*Book
 type ListBookingsParams struct {
 	ListingID *uuid.UUID
 	RenterID  *uuid.UUID
+	OwnerID   *uuid.UUID
 	Status    *string
 	Page      int32
 	PageSize  int32
 }
 
-func (r *Repository) ListBookings(ctx context.Context, p ListBookingsParams) ([]Booking, int64, error) {
+func (r *Repository) ListBookings(ctx context.Context, p ListBookingsParams) ([]BookingListItem, int64, error) {
 	if p.PageSize <= 0 {
 		p.PageSize = 20
 	}
@@ -773,36 +800,52 @@ func (r *Repository) ListBookings(ctx context.Context, p ListBookingsParams) ([]
 	offset := (p.Page - 1) * p.PageSize
 
 	rows, err := r.db.Query(ctx, `
-		SELECT id, listing_id, renter_id, quantity,
-		       lower(booking_range), upper(booking_range),
-		       status, total_price, created_at, updated_at,
+		SELECT b.id, b.listing_id, b.renter_id, b.quantity,
+		       lower(b.booking_range), upper(b.booking_range),
+		       b.status, b.total_price, b.created_at, b.updated_at,
+		       l.owner_id, l.title, l.price_per_hour, l.address, l.status,
+		       l.avg_rating, l.review_count,
+		       (SELECT object_key FROM listing_media
+		        WHERE listing_id = l.id AND media_type = 'photo'
+		        ORDER BY sort_order ASC LIMIT 1) AS cover_key,
 		       COUNT(*) OVER() AS total
-		FROM bookings
-		WHERE ($1::uuid IS NULL OR listing_id = $1)
-		  AND ($2::uuid IS NULL OR renter_id  = $2)
-		  AND ($3::text IS NULL OR status     = $3)
-		ORDER BY created_at DESC
-		LIMIT $4 OFFSET $5`,
-		p.ListingID, p.RenterID, p.Status, p.PageSize, offset)
+		FROM bookings b
+		JOIN listings l ON l.id = b.listing_id
+		WHERE ($1::uuid IS NULL OR b.listing_id = $1)
+		  AND ($2::uuid IS NULL OR b.renter_id  = $2)
+		  AND ($3::uuid IS NULL OR l.owner_id   = $3)
+		  AND ($4::text IS NULL OR b.status     = $4)
+		ORDER BY upper(b.booking_range) ASC
+		LIMIT $5 OFFSET $6`,
+		p.ListingID, p.RenterID, p.OwnerID, p.Status, p.PageSize, offset)
 	if err != nil {
 		return nil, 0, fmt.Errorf("ListBookings: %w", err)
 	}
 	defer rows.Close()
 
-	var bookings []Booking
+	var items []BookingListItem
 	var total int64
 	for rows.Next() {
-		var b Booking
+		var b BookingListItem
+		var coverKey *string
 		if err = rows.Scan(
 			&b.ID, &b.ListingID, &b.RenterID, &b.Quantity,
 			&b.StartTime, &b.EndTime,
-			&b.Status, &b.TotalPrice, &b.CreatedAt, &b.UpdatedAt, &total,
+			&b.Status, &b.TotalPrice, &b.CreatedAt, &b.UpdatedAt,
+			&b.Listing.OwnerID, &b.Listing.Title, &b.Listing.PricePerHour,
+			&b.Listing.Address, &b.Listing.Status,
+			&b.Listing.AvgRating, &b.Listing.ReviewCount,
+			&coverKey, &total,
 		); err != nil {
 			return nil, 0, fmt.Errorf("ListBookings scan: %w", err)
 		}
-		bookings = append(bookings, b)
+		b.Listing.ListingID = b.ListingID
+		if coverKey != nil {
+			b.Listing.CoverURL = *coverKey
+		}
+		items = append(items, b)
 	}
-	return bookings, total, rows.Err()
+	return items, total, rows.Err()
 }
 
 func (r *Repository) UpdateBookingStatus(ctx context.Context, bookingID uuid.UUID, status string) (*Booking, error) {

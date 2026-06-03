@@ -43,7 +43,8 @@ type RentClient interface {
 
 	CreateBooking(ctx context.Context, token string, req *pb.CreateBookingRequest) (*pb.BookingResponse, error)
 	GetBooking(ctx context.Context, token, bookingID string) (*pb.BookingResponse, error)
-	GetMyBookings(ctx context.Context, token string, req *pb.GetMyBookingsRequest) (*pb.GetBookingsResponse, error)
+	GetRenterBookings(ctx context.Context, token string, req *pb.GetRenterBookingsRequest) (*pb.GetBookingsResponse, error)
+	GetOwnerBookings(ctx context.Context, token string, req *pb.GetOwnerBookingsRequest) (*pb.GetBookingsResponse, error)
 	GetListingBookings(ctx context.Context, token string, req *pb.GetListingBookingsRequest) (*pb.GetBookingsResponse, error)
 
 	ApproveBooking(ctx context.Context, token, bookingID string) (*pb.BookingResponse, error)
@@ -239,11 +240,36 @@ type BookingResp struct {
 	UpdatedAt  string  `json:"updated_at"  example:"2026-05-20T08:00:00Z"`
 }
 
+type BookingListingInfoResp struct {
+	ListingID    string  `json:"listing_id"     example:"550e8400-e29b-41d4-a716-446655440001"`
+	OwnerID      string  `json:"owner_id"       example:"660e8400-e29b-41d4-a716-446655440002"`
+	Title        string  `json:"title"          example:"Велосипед горный Trek"`
+	PricePerHour float64 `json:"price_per_hour" example:"150.00"`
+	Address      *string `json:"address,omitempty" example:"Москва, ул. Арбат, 1"`
+	Status       string  `json:"status"         example:"active"`
+	AvgRating    float64 `json:"avg_rating"     example:"4.8"`
+	ReviewCount  int32   `json:"review_count"   example:"12"`
+	CoverURL     *string `json:"cover_url"      example:"https://media.test/listing-media/abc.jpg"`
+}
+
+type BookingListItemResp struct {
+	BookingID  string                 `json:"booking_id"  example:"550e8400-e29b-41d4-a716-446655440000"`
+	RenterID   string                 `json:"renter_id"   example:"660e8400-e29b-41d4-a716-446655440002"`
+	Quantity   int32                  `json:"quantity"    example:"1"`
+	StartTime  string                 `json:"start_time"  example:"2026-06-15T10:00:00Z"`
+	EndTime    string                 `json:"end_time"    example:"2026-06-15T12:00:00Z"`
+	Status     string                 `json:"status"      example:"pending"`
+	TotalPrice float64                `json:"total_price" example:"300.00"`
+	CreatedAt  string                 `json:"created_at"  example:"2026-05-20T08:00:00Z"`
+	UpdatedAt  string                 `json:"updated_at"  example:"2026-05-20T08:00:00Z"`
+	Listing    BookingListingInfoResp `json:"listing"`
+}
+
 type GetBookingsResp struct {
-	Items    []BookingResp `json:"items"`
-	Total    int64         `json:"total"     example:"5"`
-	Page     int32         `json:"page"      example:"1"`
-	PageSize int32         `json:"page_size" example:"20"`
+	Items    []BookingListItemResp `json:"items"`
+	Total    int64                 `json:"total"     example:"5"`
+	Page     int32                 `json:"page"      example:"1"`
+	PageSize int32                 `json:"page_size" example:"20"`
 }
 
 type ReviewResp struct {
@@ -931,8 +957,8 @@ func (h *RentHandler) GetBooking(w http.ResponseWriter, r *http.Request) {
 	writeSuccess(w, http.StatusOK, toBookingResp(resp))
 }
 
-// GetMyBookings godoc
-// @Summary      Мои бронирования
+// GetRenterBookings godoc
+// @Summary      Мои бронирования как арендатора
 // @Tags         Rent/Bookings
 // @Security     BearerAuth
 // @Produce      json
@@ -941,19 +967,49 @@ func (h *RentHandler) GetBooking(w http.ResponseWriter, r *http.Request) {
 // @Param        page_size  query  int     false  "Размер страницы"
 // @Success      200  {object}  APIResponse{data=GetBookingsResp}
 // @Failure      401  {object}  ErrorResponse
-// @Router       /web/rent/bookings/my [get]
-// @Router       /mobile/rent/bookings/my [get]
-func (h *RentHandler) GetMyBookings(w http.ResponseWriter, r *http.Request) {
+// @Router       /web/rent/bookings/as-renter [get]
+// @Router       /mobile/rent/bookings/as-renter [get]
+func (h *RentHandler) GetRenterBookings(w http.ResponseWriter, r *http.Request) {
 	token := tokenFromRequest(r)
 	q := r.URL.Query()
-	req := &pb.GetMyBookingsRequest{
+	req := &pb.GetRenterBookingsRequest{
 		Page:     parseIntQ(q.Get("page"), 1),
 		PageSize: parseIntQ(q.Get("page_size"), 20),
 	}
 	if v := q.Get("status"); v != "" {
 		req.Status = &v
 	}
-	resp, err := h.rent.GetMyBookings(r.Context(), token, req)
+	resp, err := h.rent.GetRenterBookings(r.Context(), token, req)
+	if err != nil {
+		writeRentGRPCError(w, err)
+		return
+	}
+	writeSuccess(w, http.StatusOK, toGetBookingsResp(resp))
+}
+
+// GetOwnerBookings godoc
+// @Summary      Бронирования моих объявлений
+// @Tags         Rent/Bookings
+// @Security     BearerAuth
+// @Produce      json
+// @Param        status     query  string  false  "Фильтр по статусу"
+// @Param        page       query  int     false  "Страница"
+// @Param        page_size  query  int     false  "Размер страницы"
+// @Success      200  {object}  APIResponse{data=GetBookingsResp}
+// @Failure      401  {object}  ErrorResponse
+// @Router       /web/rent/bookings/as-owner [get]
+// @Router       /mobile/rent/bookings/as-owner [get]
+func (h *RentHandler) GetOwnerBookings(w http.ResponseWriter, r *http.Request) {
+	token := tokenFromRequest(r)
+	q := r.URL.Query()
+	req := &pb.GetOwnerBookingsRequest{
+		Page:     parseIntQ(q.Get("page"), 1),
+		PageSize: parseIntQ(q.Get("page_size"), 20),
+	}
+	if v := q.Get("status"); v != "" {
+		req.Status = &v
+	}
+	resp, err := h.rent.GetOwnerBookings(r.Context(), token, req)
 	if err != nil {
 		writeRentGRPCError(w, err)
 		return
@@ -962,7 +1018,7 @@ func (h *RentHandler) GetMyBookings(w http.ResponseWriter, r *http.Request) {
 }
 
 // GetListingBookings godoc
-// @Summary      Бронирования по объявлению
+// @Summary      Бронирования конкретного объявления
 // @Tags         Rent/Bookings
 // @Security     BearerAuth
 // @Produce      json
@@ -1301,15 +1357,47 @@ func toBookingResp(b *pb.BookingResponse) BookingResp {
 	return r
 }
 
+func toBookingListItemResp(b *pb.BookingListItem) BookingListItemResp {
+	r := BookingListItemResp{
+		BookingID:  b.BookingId,
+		RenterID:   b.RenterId,
+		Quantity:   b.Quantity,
+		StartTime:  b.StartTime,
+		EndTime:    b.EndTime,
+		Status:     b.Status,
+		TotalPrice: b.TotalPrice,
+	}
+	if b.CreatedAt != nil {
+		r.CreatedAt = b.CreatedAt.AsTime().Format(time.RFC3339)
+	}
+	if b.UpdatedAt != nil {
+		r.UpdatedAt = b.UpdatedAt.AsTime().Format(time.RFC3339)
+	}
+	if b.Listing != nil {
+		r.Listing = BookingListingInfoResp{
+			ListingID:    b.Listing.ListingId,
+			OwnerID:      b.Listing.OwnerId,
+			Title:        b.Listing.Title,
+			PricePerHour: b.Listing.PricePerHour,
+			Address:      b.Listing.Address,
+			Status:       b.Listing.Status,
+			AvgRating:    b.Listing.AvgRating,
+			ReviewCount:  b.Listing.ReviewCount,
+			CoverURL:     b.Listing.CoverUrl,
+		}
+	}
+	return r
+}
+
 func toGetBookingsResp(resp *pb.GetBookingsResponse) GetBookingsResp {
 	r := GetBookingsResp{
 		Total:    resp.Total,
 		Page:     resp.Page,
 		PageSize: resp.PageSize,
-		Items:    make([]BookingResp, 0, len(resp.Items)),
+		Items:    make([]BookingListItemResp, 0, len(resp.Items)),
 	}
 	for _, b := range resp.Items {
-		r.Items = append(r.Items, toBookingResp(b))
+		r.Items = append(r.Items, toBookingListItemResp(b))
 	}
 	return r
 }

@@ -43,6 +43,68 @@ definitions:
         example: https://minio.example.com/avatars/abc.jpg
         type: string
     type: object
+  http.BookingListItemResp:
+    properties:
+      booking_id:
+        example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+      created_at:
+        example: "2026-05-20T08:00:00Z"
+        type: string
+      end_time:
+        example: "2026-06-15T12:00:00Z"
+        type: string
+      listing:
+        $ref: '#/definitions/http.BookingListingInfoResp'
+      quantity:
+        example: 1
+        type: integer
+      renter_id:
+        example: 660e8400-e29b-41d4-a716-446655440002
+        type: string
+      start_time:
+        example: "2026-06-15T10:00:00Z"
+        type: string
+      status:
+        example: pending
+        type: string
+      total_price:
+        example: 300
+        type: number
+      updated_at:
+        example: "2026-05-20T08:00:00Z"
+        type: string
+    type: object
+  http.BookingListingInfoResp:
+    properties:
+      address:
+        example: Москва, ул. Арбат, 1
+        type: string
+      avg_rating:
+        example: 4.8
+        type: number
+      cover_url:
+        example: https://media.test/listing-media/abc.jpg
+        type: string
+      listing_id:
+        example: 550e8400-e29b-41d4-a716-446655440001
+        type: string
+      owner_id:
+        example: 660e8400-e29b-41d4-a716-446655440002
+        type: string
+      price_per_hour:
+        example: 150
+        type: number
+      review_count:
+        example: 12
+        type: integer
+      status:
+        example: active
+        type: string
+      title:
+        example: Велосипед горный Trek
+        type: string
+    type: object
   http.BookingResp:
     properties:
       booking_id:
@@ -227,7 +289,7 @@ definitions:
     properties:
       items:
         items:
-          $ref: '#/definitions/http.BookingResp'
+          $ref: '#/definitions/http.BookingListItemResp'
         type: array
       page:
         example: 1
@@ -1277,7 +1339,43 @@ paths:
       summary: Оставить отзыв
       tags:
       - Rent/Reviews
-  /mobile/rent/bookings/my:
+  /mobile/rent/bookings/as-owner:
+    get:
+      parameters:
+      - description: Фильтр по статусу
+        in: query
+        name: status
+        type: string
+      - description: Страница
+        in: query
+        name: page
+        type: integer
+      - description: Размер страницы
+        in: query
+        name: page_size
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/http.GetBookingsResp'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Бронирования моих объявлений
+      tags:
+      - Rent/Bookings
+  /mobile/rent/bookings/as-renter:
     get:
       parameters:
       - description: Фильтр по статусу (pending | approved | active | completed |
@@ -1311,7 +1409,7 @@ paths:
             $ref: '#/definitions/http.ErrorResponse'
       security:
       - BearerAuth: []
-      summary: Мои бронирования
+      summary: Мои бронирования как арендатора
       tags:
       - Rent/Bookings
   /mobile/rent/categories:
@@ -1658,7 +1756,7 @@ paths:
             $ref: '#/definitions/http.ErrorResponse'
       security:
       - BearerAuth: []
-      summary: Бронирования по объявлению
+      summary: Бронирования конкретного объявления
       tags:
       - Rent/Bookings
   /mobile/rent/listings/{id}/media/{mediaID}:
@@ -3103,7 +3201,43 @@ paths:
       summary: Оставить отзыв
       tags:
       - Rent/Reviews
-  /web/rent/bookings/my:
+  /web/rent/bookings/as-owner:
+    get:
+      parameters:
+      - description: Фильтр по статусу
+        in: query
+        name: status
+        type: string
+      - description: Страница
+        in: query
+        name: page
+        type: integer
+      - description: Размер страницы
+        in: query
+        name: page_size
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/http.GetBookingsResp'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Бронирования моих объявлений
+      tags:
+      - Rent/Bookings
+  /web/rent/bookings/as-renter:
     get:
       parameters:
       - description: Фильтр по статусу (pending | approved | active | completed |
@@ -3137,7 +3271,7 @@ paths:
             $ref: '#/definitions/http.ErrorResponse'
       security:
       - BearerAuth: []
-      summary: Мои бронирования
+      summary: Мои бронирования как арендатора
       tags:
       - Rent/Bookings
   /web/rent/categories:
@@ -3484,7 +3618,7 @@ paths:
             $ref: '#/definitions/http.ErrorResponse'
       security:
       - BearerAuth: []
-      summary: Бронирования по объявлению
+      summary: Бронирования конкретного объявления
       tags:
       - Rent/Bookings
   /web/rent/listings/{id}/media/{mediaID}:
