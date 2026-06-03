@@ -26,6 +26,7 @@ const (
 type GetCategoriesRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	ParentId      *int32                 `protobuf:"varint,1,opt,name=parent_id,json=parentId,proto3,oneof" json:"parent_id,omitempty"` // если не задан — возвращает все категории
+	Lang          *string                `protobuf:"bytes,2,opt,name=lang,proto3,oneof" json:"lang,omitempty"`                          // "ru" | "en", по умолчанию "ru"
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -65,6 +66,13 @@ func (x *GetCategoriesRequest) GetParentId() int32 {
 		return *x.ParentId
 	}
 	return 0
+}
+
+func (x *GetCategoriesRequest) GetLang() string {
+	if x != nil && x.Lang != nil {
+		return *x.Lang
+	}
+	return ""
 }
 
 type GetCategoriesResponse struct {
@@ -364,6 +372,7 @@ type CreateListingRequest struct {
 	Lon           *float64               `protobuf:"fixed64,8,opt,name=lon,proto3,oneof" json:"lon,omitempty"`
 	Address       *string                `protobuf:"bytes,9,opt,name=address,proto3,oneof" json:"address,omitempty"`
 	Attributes    []*ListingAttribute    `protobuf:"bytes,10,rep,name=attributes,proto3" json:"attributes,omitempty"`
+	Lang          *string                `protobuf:"bytes,11,opt,name=lang,proto3,oneof" json:"lang,omitempty"` // "ru" | "en", по умолчанию "ru"
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -468,6 +477,13 @@ func (x *CreateListingRequest) GetAttributes() []*ListingAttribute {
 	return nil
 }
 
+func (x *CreateListingRequest) GetLang() string {
+	if x != nil && x.Lang != nil {
+		return *x.Lang
+	}
+	return ""
+}
+
 type UpdateListingRequest struct {
 	state        protoimpl.MessageState `protogen:"open.v1"`
 	ListingId    string                 `protobuf:"bytes,1,opt,name=listing_id,json=listingId,proto3" json:"listing_id,omitempty"`
@@ -482,6 +498,7 @@ type UpdateListingRequest struct {
 	Address      *string                `protobuf:"bytes,10,opt,name=address,proto3,oneof" json:"address,omitempty"`
 	// Если непустой — полностью заменяет атрибуты объявления
 	Attributes    []*ListingAttribute `protobuf:"bytes,11,rep,name=attributes,proto3" json:"attributes,omitempty"`
+	Lang          *string             `protobuf:"bytes,12,opt,name=lang,proto3,oneof" json:"lang,omitempty"` // "ru" | "en", по умолчанию "ru"
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -593,6 +610,13 @@ func (x *UpdateListingRequest) GetAttributes() []*ListingAttribute {
 	return nil
 }
 
+func (x *UpdateListingRequest) GetLang() string {
+	if x != nil && x.Lang != nil {
+		return *x.Lang
+	}
+	return ""
+}
+
 type DeleteListingRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	ListingId     string                 `protobuf:"bytes,1,opt,name=listing_id,json=listingId,proto3" json:"listing_id,omitempty"`
@@ -640,6 +664,7 @@ func (x *DeleteListingRequest) GetListingId() string {
 type GetListingRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	ListingId     string                 `protobuf:"bytes,1,opt,name=listing_id,json=listingId,proto3" json:"listing_id,omitempty"`
+	Lang          *string                `protobuf:"bytes,2,opt,name=lang,proto3,oneof" json:"lang,omitempty"` // "ru" | "en", по умолчанию "ru"
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -677,6 +702,13 @@ func (*GetListingRequest) Descriptor() ([]byte, []int) {
 func (x *GetListingRequest) GetListingId() string {
 	if x != nil {
 		return x.ListingId
+	}
+	return ""
+}
+
+func (x *GetListingRequest) GetLang() string {
+	if x != nil && x.Lang != nil {
+		return *x.Lang
 	}
 	return ""
 }
@@ -1068,6 +1100,7 @@ func (x *GetMyListingsRequest) GetPageSize() int32 {
 type PauseListingRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	ListingId     string                 `protobuf:"bytes,1,opt,name=listing_id,json=listingId,proto3" json:"listing_id,omitempty"`
+	Lang          *string                `protobuf:"bytes,2,opt,name=lang,proto3,oneof" json:"lang,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1109,9 +1142,17 @@ func (x *PauseListingRequest) GetListingId() string {
 	return ""
 }
 
+func (x *PauseListingRequest) GetLang() string {
+	if x != nil && x.Lang != nil {
+		return *x.Lang
+	}
+	return ""
+}
+
 type ResumeListingRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	ListingId     string                 `protobuf:"bytes,1,opt,name=listing_id,json=listingId,proto3" json:"listing_id,omitempty"`
+	Lang          *string                `protobuf:"bytes,2,opt,name=lang,proto3,oneof" json:"lang,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1153,13 +1194,20 @@ func (x *ResumeListingRequest) GetListingId() string {
 	return ""
 }
 
+func (x *ResumeListingRequest) GetLang() string {
+	if x != nil && x.Lang != nil {
+		return *x.Lang
+	}
+	return ""
+}
+
 type ListingResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	ListingId     string                 `protobuf:"bytes,1,opt,name=listing_id,json=listingId,proto3" json:"listing_id,omitempty"`
 	OwnerId       string                 `protobuf:"bytes,2,opt,name=owner_id,json=ownerId,proto3" json:"owner_id,omitempty"` // internal user UUID владельца
 	Title         string                 `protobuf:"bytes,3,opt,name=title,proto3" json:"title,omitempty"`
 	Description   string                 `protobuf:"bytes,4,opt,name=description,proto3" json:"description,omitempty"`
-	CategoryId    int32                  `protobuf:"varint,5,opt,name=category_id,json=categoryId,proto3" json:"category_id,omitempty"`
+	Category      *CategoryResponse      `protobuf:"bytes,5,opt,name=category,proto3" json:"category,omitempty"`
 	PricePerHour  float64                `protobuf:"fixed64,6,opt,name=price_per_hour,json=pricePerHour,proto3" json:"price_per_hour,omitempty"`
 	Quantity      int32                  `protobuf:"varint,7,opt,name=quantity,proto3" json:"quantity,omitempty"`
 	BufferHours   int32                  `protobuf:"varint,8,opt,name=buffer_hours,json=bufferHours,proto3" json:"buffer_hours,omitempty"`
@@ -1235,11 +1283,11 @@ func (x *ListingResponse) GetDescription() string {
 	return ""
 }
 
-func (x *ListingResponse) GetCategoryId() int32 {
+func (x *ListingResponse) GetCategory() *CategoryResponse {
 	if x != nil {
-		return x.CategoryId
+		return x.Category
 	}
-	return 0
+	return nil
 }
 
 func (x *ListingResponse) GetPricePerHour() float64 {
@@ -2984,11 +3032,13 @@ var File_rent_proto protoreflect.FileDescriptor
 const file_rent_proto_rawDesc = "" +
 	"\n" +
 	"\n" +
-	"rent.proto\x12\arent.v1\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"F\n" +
+	"rent.proto\x12\arent.v1\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"h\n" +
 	"\x14GetCategoriesRequest\x12 \n" +
-	"\tparent_id\x18\x01 \x01(\x05H\x00R\bparentId\x88\x01\x01B\f\n" +
+	"\tparent_id\x18\x01 \x01(\x05H\x00R\bparentId\x88\x01\x01\x12\x17\n" +
+	"\x04lang\x18\x02 \x01(\tH\x01R\x04lang\x88\x01\x01B\f\n" +
 	"\n" +
-	"_parent_id\"R\n" +
+	"_parent_idB\a\n" +
+	"\x05_lang\"R\n" +
 	"\x15GetCategoriesResponse\x129\n" +
 	"\n" +
 	"categories\x18\x01 \x03(\v2\x19.rent.v1.CategoryResponseR\n" +
@@ -3013,7 +3063,7 @@ const file_rent_proto_rawDesc = "" +
 	"\n" +
 	"sort_order\x18\x04 \x01(\x05R\tsortOrder\" \n" +
 	"\bHourList\x12\x14\n" +
-	"\x05hours\x18\x01 \x03(\x05R\x05hours\"\x8e\x03\n" +
+	"\x05hours\x18\x01 \x03(\x05R\x05hours\"\xb0\x03\n" +
 	"\x14CreateListingRequest\x12\x14\n" +
 	"\x05title\x18\x01 \x01(\tR\x05title\x12 \n" +
 	"\vdescription\x18\x02 \x01(\tR\vdescription\x12\x1f\n" +
@@ -3028,12 +3078,14 @@ const file_rent_proto_rawDesc = "" +
 	"\n" +
 	"attributes\x18\n" +
 	" \x03(\v2\x19.rent.v1.ListingAttributeR\n" +
-	"attributesB\x0f\n" +
+	"attributes\x12\x17\n" +
+	"\x04lang\x18\v \x01(\tH\x04R\x04lang\x88\x01\x01B\x0f\n" +
 	"\r_buffer_hoursB\x06\n" +
 	"\x04_latB\x06\n" +
 	"\x04_lonB\n" +
 	"\n" +
-	"\b_address\"\x90\x04\n" +
+	"\b_addressB\a\n" +
+	"\x05_lang\"\xb2\x04\n" +
 	"\x14UpdateListingRequest\x12\x1d\n" +
 	"\n" +
 	"listing_id\x18\x01 \x01(\tR\tlistingId\x12\x19\n" +
@@ -3050,7 +3102,8 @@ const file_rent_proto_rawDesc = "" +
 	" \x01(\tH\bR\aaddress\x88\x01\x01\x129\n" +
 	"\n" +
 	"attributes\x18\v \x03(\v2\x19.rent.v1.ListingAttributeR\n" +
-	"attributesB\b\n" +
+	"attributes\x12\x17\n" +
+	"\x04lang\x18\f \x01(\tH\tR\x04lang\x88\x01\x01B\b\n" +
 	"\x06_titleB\x0e\n" +
 	"\f_descriptionB\x0e\n" +
 	"\f_category_idB\x11\n" +
@@ -3060,13 +3113,16 @@ const file_rent_proto_rawDesc = "" +
 	"\x04_latB\x06\n" +
 	"\x04_lonB\n" +
 	"\n" +
-	"\b_address\"5\n" +
+	"\b_addressB\a\n" +
+	"\x05_lang\"5\n" +
 	"\x14DeleteListingRequest\x12\x1d\n" +
 	"\n" +
-	"listing_id\x18\x01 \x01(\tR\tlistingId\"2\n" +
+	"listing_id\x18\x01 \x01(\tR\tlistingId\"T\n" +
 	"\x11GetListingRequest\x12\x1d\n" +
 	"\n" +
-	"listing_id\x18\x01 \x01(\tR\tlistingId\"\xac\x04\n" +
+	"listing_id\x18\x01 \x01(\tR\tlistingId\x12\x17\n" +
+	"\x04lang\x18\x02 \x01(\tH\x00R\x04lang\x88\x01\x01B\a\n" +
+	"\x05_lang\"\xac\x04\n" +
 	"\x15SearchListingsRequest\x12\x19\n" +
 	"\x05query\x18\x01 \x01(\tH\x00R\x05query\x88\x01\x01\x12$\n" +
 	"\vcategory_id\x18\x02 \x01(\x05H\x01R\n" +
@@ -3125,21 +3181,24 @@ const file_rent_proto_rawDesc = "" +
 	"\x06status\x18\x01 \x01(\tH\x00R\x06status\x88\x01\x01\x12\x12\n" +
 	"\x04page\x18\x02 \x01(\x05R\x04page\x12\x1b\n" +
 	"\tpage_size\x18\x03 \x01(\x05R\bpageSizeB\t\n" +
-	"\a_status\"4\n" +
+	"\a_status\"V\n" +
 	"\x13PauseListingRequest\x12\x1d\n" +
 	"\n" +
-	"listing_id\x18\x01 \x01(\tR\tlistingId\"5\n" +
+	"listing_id\x18\x01 \x01(\tR\tlistingId\x12\x17\n" +
+	"\x04lang\x18\x02 \x01(\tH\x00R\x04lang\x88\x01\x01B\a\n" +
+	"\x05_lang\"W\n" +
 	"\x14ResumeListingRequest\x12\x1d\n" +
 	"\n" +
-	"listing_id\x18\x01 \x01(\tR\tlistingId\"\xaa\x05\n" +
+	"listing_id\x18\x01 \x01(\tR\tlistingId\x12\x17\n" +
+	"\x04lang\x18\x02 \x01(\tH\x00R\x04lang\x88\x01\x01B\a\n" +
+	"\x05_lang\"\xc0\x05\n" +
 	"\x0fListingResponse\x12\x1d\n" +
 	"\n" +
 	"listing_id\x18\x01 \x01(\tR\tlistingId\x12\x19\n" +
 	"\bowner_id\x18\x02 \x01(\tR\aownerId\x12\x14\n" +
 	"\x05title\x18\x03 \x01(\tR\x05title\x12 \n" +
-	"\vdescription\x18\x04 \x01(\tR\vdescription\x12\x1f\n" +
-	"\vcategory_id\x18\x05 \x01(\x05R\n" +
-	"categoryId\x12$\n" +
+	"\vdescription\x18\x04 \x01(\tR\vdescription\x125\n" +
+	"\bcategory\x18\x05 \x01(\v2\x19.rent.v1.CategoryResponseR\bcategory\x12$\n" +
 	"\x0eprice_per_hour\x18\x06 \x01(\x01R\fpricePerHour\x12\x1a\n" +
 	"\bquantity\x18\a \x01(\x05R\bquantity\x12!\n" +
 	"\fbuffer_hours\x18\b \x01(\x05R\vbufferHours\x12\x15\n" +
@@ -3425,78 +3484,79 @@ var file_rent_proto_depIdxs = []int32{
 	4,  // 3: rent.v1.ListingSummaryResponse.media:type_name -> rent.v1.ListingMedia
 	45, // 4: rent.v1.ListingSummaryResponse.created_at:type_name -> google.protobuf.Timestamp
 	11, // 5: rent.v1.SearchListingsResponse.items:type_name -> rent.v1.ListingSummaryResponse
-	4,  // 6: rent.v1.ListingResponse.media:type_name -> rent.v1.ListingMedia
-	3,  // 7: rent.v1.ListingResponse.attributes:type_name -> rent.v1.ListingAttribute
-	45, // 8: rent.v1.ListingResponse.created_at:type_name -> google.protobuf.Timestamp
-	45, // 9: rent.v1.ListingResponse.updated_at:type_name -> google.protobuf.Timestamp
-	23, // 10: rent.v1.ReorderListingMediaRequest.items:type_name -> rent.v1.MediaReorderItem
-	44, // 11: rent.v1.AvailabilityPeriod.weekday_hours:type_name -> rent.v1.AvailabilityPeriod.WeekdayHoursEntry
-	25, // 12: rent.v1.SetAvailabilityRequest.periods:type_name -> rent.v1.AvailabilityPeriod
-	45, // 13: rent.v1.BookingResponse.created_at:type_name -> google.protobuf.Timestamp
-	45, // 14: rent.v1.BookingResponse.updated_at:type_name -> google.protobuf.Timestamp
-	37, // 15: rent.v1.GetBookingsResponse.items:type_name -> rent.v1.BookingResponse
-	45, // 16: rent.v1.ReviewResponse.created_at:type_name -> google.protobuf.Timestamp
-	42, // 17: rent.v1.GetReviewsResponse.items:type_name -> rent.v1.ReviewResponse
-	5,  // 18: rent.v1.AvailabilityPeriod.WeekdayHoursEntry.value:type_name -> rent.v1.HourList
-	0,  // 19: rent.v1.RentService.GetCategories:input_type -> rent.v1.GetCategoriesRequest
-	6,  // 20: rent.v1.RentService.CreateListing:input_type -> rent.v1.CreateListingRequest
-	7,  // 21: rent.v1.RentService.UpdateListing:input_type -> rent.v1.UpdateListingRequest
-	8,  // 22: rent.v1.RentService.DeleteListing:input_type -> rent.v1.DeleteListingRequest
-	9,  // 23: rent.v1.RentService.GetListing:input_type -> rent.v1.GetListingRequest
-	10, // 24: rent.v1.RentService.SearchListings:input_type -> rent.v1.SearchListingsRequest
-	13, // 25: rent.v1.RentService.GetMyListings:input_type -> rent.v1.GetMyListingsRequest
-	14, // 26: rent.v1.RentService.PauseListing:input_type -> rent.v1.PauseListingRequest
-	15, // 27: rent.v1.RentService.ResumeListing:input_type -> rent.v1.ResumeListingRequest
-	17, // 28: rent.v1.RentService.UploadListingPhoto:input_type -> rent.v1.UploadListingPhotoRequest
-	18, // 29: rent.v1.RentService.GetListingVideoUploadURL:input_type -> rent.v1.GetListingVideoUploadURLRequest
-	20, // 30: rent.v1.RentService.ConfirmListingVideoUpload:input_type -> rent.v1.ConfirmListingVideoUploadRequest
-	22, // 31: rent.v1.RentService.DeleteListingMedia:input_type -> rent.v1.DeleteListingMediaRequest
-	24, // 32: rent.v1.RentService.ReorderListingMedia:input_type -> rent.v1.ReorderListingMediaRequest
-	26, // 33: rent.v1.RentService.SetAvailability:input_type -> rent.v1.SetAvailabilityRequest
-	27, // 34: rent.v1.RentService.GetAvailableSlots:input_type -> rent.v1.GetAvailableSlotsRequest
-	29, // 35: rent.v1.RentService.CreateBooking:input_type -> rent.v1.CreateBookingRequest
-	30, // 36: rent.v1.RentService.GetBooking:input_type -> rent.v1.GetBookingRequest
-	31, // 37: rent.v1.RentService.GetMyBookings:input_type -> rent.v1.GetMyBookingsRequest
-	32, // 38: rent.v1.RentService.GetListingBookings:input_type -> rent.v1.GetListingBookingsRequest
-	33, // 39: rent.v1.RentService.ApproveBooking:input_type -> rent.v1.ApproveBookingRequest
-	34, // 40: rent.v1.RentService.RejectBooking:input_type -> rent.v1.RejectBookingRequest
-	35, // 41: rent.v1.RentService.CancelBooking:input_type -> rent.v1.CancelBookingRequest
-	36, // 42: rent.v1.RentService.ExtendBooking:input_type -> rent.v1.ExtendBookingRequest
-	39, // 43: rent.v1.RentService.CreateReview:input_type -> rent.v1.CreateReviewRequest
-	40, // 44: rent.v1.RentService.GetListingReviews:input_type -> rent.v1.GetListingReviewsRequest
-	41, // 45: rent.v1.RentService.GetUserReviews:input_type -> rent.v1.GetUserReviewsRequest
-	1,  // 46: rent.v1.RentService.GetCategories:output_type -> rent.v1.GetCategoriesResponse
-	16, // 47: rent.v1.RentService.CreateListing:output_type -> rent.v1.ListingResponse
-	16, // 48: rent.v1.RentService.UpdateListing:output_type -> rent.v1.ListingResponse
-	46, // 49: rent.v1.RentService.DeleteListing:output_type -> google.protobuf.Empty
-	16, // 50: rent.v1.RentService.GetListing:output_type -> rent.v1.ListingResponse
-	12, // 51: rent.v1.RentService.SearchListings:output_type -> rent.v1.SearchListingsResponse
-	12, // 52: rent.v1.RentService.GetMyListings:output_type -> rent.v1.SearchListingsResponse
-	16, // 53: rent.v1.RentService.PauseListing:output_type -> rent.v1.ListingResponse
-	16, // 54: rent.v1.RentService.ResumeListing:output_type -> rent.v1.ListingResponse
-	21, // 55: rent.v1.RentService.UploadListingPhoto:output_type -> rent.v1.UploadListingMediaResponse
-	19, // 56: rent.v1.RentService.GetListingVideoUploadURL:output_type -> rent.v1.GetListingVideoUploadURLResponse
-	21, // 57: rent.v1.RentService.ConfirmListingVideoUpload:output_type -> rent.v1.UploadListingMediaResponse
-	46, // 58: rent.v1.RentService.DeleteListingMedia:output_type -> google.protobuf.Empty
-	46, // 59: rent.v1.RentService.ReorderListingMedia:output_type -> google.protobuf.Empty
-	46, // 60: rent.v1.RentService.SetAvailability:output_type -> google.protobuf.Empty
-	28, // 61: rent.v1.RentService.GetAvailableSlots:output_type -> rent.v1.GetAvailableSlotsResponse
-	37, // 62: rent.v1.RentService.CreateBooking:output_type -> rent.v1.BookingResponse
-	37, // 63: rent.v1.RentService.GetBooking:output_type -> rent.v1.BookingResponse
-	38, // 64: rent.v1.RentService.GetMyBookings:output_type -> rent.v1.GetBookingsResponse
-	38, // 65: rent.v1.RentService.GetListingBookings:output_type -> rent.v1.GetBookingsResponse
-	37, // 66: rent.v1.RentService.ApproveBooking:output_type -> rent.v1.BookingResponse
-	37, // 67: rent.v1.RentService.RejectBooking:output_type -> rent.v1.BookingResponse
-	37, // 68: rent.v1.RentService.CancelBooking:output_type -> rent.v1.BookingResponse
-	37, // 69: rent.v1.RentService.ExtendBooking:output_type -> rent.v1.BookingResponse
-	42, // 70: rent.v1.RentService.CreateReview:output_type -> rent.v1.ReviewResponse
-	43, // 71: rent.v1.RentService.GetListingReviews:output_type -> rent.v1.GetReviewsResponse
-	43, // 72: rent.v1.RentService.GetUserReviews:output_type -> rent.v1.GetReviewsResponse
-	46, // [46:73] is the sub-list for method output_type
-	19, // [19:46] is the sub-list for method input_type
-	19, // [19:19] is the sub-list for extension type_name
-	19, // [19:19] is the sub-list for extension extendee
-	0,  // [0:19] is the sub-list for field type_name
+	2,  // 6: rent.v1.ListingResponse.category:type_name -> rent.v1.CategoryResponse
+	4,  // 7: rent.v1.ListingResponse.media:type_name -> rent.v1.ListingMedia
+	3,  // 8: rent.v1.ListingResponse.attributes:type_name -> rent.v1.ListingAttribute
+	45, // 9: rent.v1.ListingResponse.created_at:type_name -> google.protobuf.Timestamp
+	45, // 10: rent.v1.ListingResponse.updated_at:type_name -> google.protobuf.Timestamp
+	23, // 11: rent.v1.ReorderListingMediaRequest.items:type_name -> rent.v1.MediaReorderItem
+	44, // 12: rent.v1.AvailabilityPeriod.weekday_hours:type_name -> rent.v1.AvailabilityPeriod.WeekdayHoursEntry
+	25, // 13: rent.v1.SetAvailabilityRequest.periods:type_name -> rent.v1.AvailabilityPeriod
+	45, // 14: rent.v1.BookingResponse.created_at:type_name -> google.protobuf.Timestamp
+	45, // 15: rent.v1.BookingResponse.updated_at:type_name -> google.protobuf.Timestamp
+	37, // 16: rent.v1.GetBookingsResponse.items:type_name -> rent.v1.BookingResponse
+	45, // 17: rent.v1.ReviewResponse.created_at:type_name -> google.protobuf.Timestamp
+	42, // 18: rent.v1.GetReviewsResponse.items:type_name -> rent.v1.ReviewResponse
+	5,  // 19: rent.v1.AvailabilityPeriod.WeekdayHoursEntry.value:type_name -> rent.v1.HourList
+	0,  // 20: rent.v1.RentService.GetCategories:input_type -> rent.v1.GetCategoriesRequest
+	6,  // 21: rent.v1.RentService.CreateListing:input_type -> rent.v1.CreateListingRequest
+	7,  // 22: rent.v1.RentService.UpdateListing:input_type -> rent.v1.UpdateListingRequest
+	8,  // 23: rent.v1.RentService.DeleteListing:input_type -> rent.v1.DeleteListingRequest
+	9,  // 24: rent.v1.RentService.GetListing:input_type -> rent.v1.GetListingRequest
+	10, // 25: rent.v1.RentService.SearchListings:input_type -> rent.v1.SearchListingsRequest
+	13, // 26: rent.v1.RentService.GetMyListings:input_type -> rent.v1.GetMyListingsRequest
+	14, // 27: rent.v1.RentService.PauseListing:input_type -> rent.v1.PauseListingRequest
+	15, // 28: rent.v1.RentService.ResumeListing:input_type -> rent.v1.ResumeListingRequest
+	17, // 29: rent.v1.RentService.UploadListingPhoto:input_type -> rent.v1.UploadListingPhotoRequest
+	18, // 30: rent.v1.RentService.GetListingVideoUploadURL:input_type -> rent.v1.GetListingVideoUploadURLRequest
+	20, // 31: rent.v1.RentService.ConfirmListingVideoUpload:input_type -> rent.v1.ConfirmListingVideoUploadRequest
+	22, // 32: rent.v1.RentService.DeleteListingMedia:input_type -> rent.v1.DeleteListingMediaRequest
+	24, // 33: rent.v1.RentService.ReorderListingMedia:input_type -> rent.v1.ReorderListingMediaRequest
+	26, // 34: rent.v1.RentService.SetAvailability:input_type -> rent.v1.SetAvailabilityRequest
+	27, // 35: rent.v1.RentService.GetAvailableSlots:input_type -> rent.v1.GetAvailableSlotsRequest
+	29, // 36: rent.v1.RentService.CreateBooking:input_type -> rent.v1.CreateBookingRequest
+	30, // 37: rent.v1.RentService.GetBooking:input_type -> rent.v1.GetBookingRequest
+	31, // 38: rent.v1.RentService.GetMyBookings:input_type -> rent.v1.GetMyBookingsRequest
+	32, // 39: rent.v1.RentService.GetListingBookings:input_type -> rent.v1.GetListingBookingsRequest
+	33, // 40: rent.v1.RentService.ApproveBooking:input_type -> rent.v1.ApproveBookingRequest
+	34, // 41: rent.v1.RentService.RejectBooking:input_type -> rent.v1.RejectBookingRequest
+	35, // 42: rent.v1.RentService.CancelBooking:input_type -> rent.v1.CancelBookingRequest
+	36, // 43: rent.v1.RentService.ExtendBooking:input_type -> rent.v1.ExtendBookingRequest
+	39, // 44: rent.v1.RentService.CreateReview:input_type -> rent.v1.CreateReviewRequest
+	40, // 45: rent.v1.RentService.GetListingReviews:input_type -> rent.v1.GetListingReviewsRequest
+	41, // 46: rent.v1.RentService.GetUserReviews:input_type -> rent.v1.GetUserReviewsRequest
+	1,  // 47: rent.v1.RentService.GetCategories:output_type -> rent.v1.GetCategoriesResponse
+	16, // 48: rent.v1.RentService.CreateListing:output_type -> rent.v1.ListingResponse
+	16, // 49: rent.v1.RentService.UpdateListing:output_type -> rent.v1.ListingResponse
+	46, // 50: rent.v1.RentService.DeleteListing:output_type -> google.protobuf.Empty
+	16, // 51: rent.v1.RentService.GetListing:output_type -> rent.v1.ListingResponse
+	12, // 52: rent.v1.RentService.SearchListings:output_type -> rent.v1.SearchListingsResponse
+	12, // 53: rent.v1.RentService.GetMyListings:output_type -> rent.v1.SearchListingsResponse
+	16, // 54: rent.v1.RentService.PauseListing:output_type -> rent.v1.ListingResponse
+	16, // 55: rent.v1.RentService.ResumeListing:output_type -> rent.v1.ListingResponse
+	21, // 56: rent.v1.RentService.UploadListingPhoto:output_type -> rent.v1.UploadListingMediaResponse
+	19, // 57: rent.v1.RentService.GetListingVideoUploadURL:output_type -> rent.v1.GetListingVideoUploadURLResponse
+	21, // 58: rent.v1.RentService.ConfirmListingVideoUpload:output_type -> rent.v1.UploadListingMediaResponse
+	46, // 59: rent.v1.RentService.DeleteListingMedia:output_type -> google.protobuf.Empty
+	46, // 60: rent.v1.RentService.ReorderListingMedia:output_type -> google.protobuf.Empty
+	46, // 61: rent.v1.RentService.SetAvailability:output_type -> google.protobuf.Empty
+	28, // 62: rent.v1.RentService.GetAvailableSlots:output_type -> rent.v1.GetAvailableSlotsResponse
+	37, // 63: rent.v1.RentService.CreateBooking:output_type -> rent.v1.BookingResponse
+	37, // 64: rent.v1.RentService.GetBooking:output_type -> rent.v1.BookingResponse
+	38, // 65: rent.v1.RentService.GetMyBookings:output_type -> rent.v1.GetBookingsResponse
+	38, // 66: rent.v1.RentService.GetListingBookings:output_type -> rent.v1.GetBookingsResponse
+	37, // 67: rent.v1.RentService.ApproveBooking:output_type -> rent.v1.BookingResponse
+	37, // 68: rent.v1.RentService.RejectBooking:output_type -> rent.v1.BookingResponse
+	37, // 69: rent.v1.RentService.CancelBooking:output_type -> rent.v1.BookingResponse
+	37, // 70: rent.v1.RentService.ExtendBooking:output_type -> rent.v1.BookingResponse
+	42, // 71: rent.v1.RentService.CreateReview:output_type -> rent.v1.ReviewResponse
+	43, // 72: rent.v1.RentService.GetListingReviews:output_type -> rent.v1.GetReviewsResponse
+	43, // 73: rent.v1.RentService.GetUserReviews:output_type -> rent.v1.GetReviewsResponse
+	47, // [47:74] is the sub-list for method output_type
+	20, // [20:47] is the sub-list for method input_type
+	20, // [20:20] is the sub-list for extension type_name
+	20, // [20:20] is the sub-list for extension extendee
+	0,  // [0:20] is the sub-list for field type_name
 }
 
 func init() { file_rent_proto_init() }
@@ -3508,9 +3568,12 @@ func file_rent_proto_init() {
 	file_rent_proto_msgTypes[2].OneofWrappers = []any{}
 	file_rent_proto_msgTypes[6].OneofWrappers = []any{}
 	file_rent_proto_msgTypes[7].OneofWrappers = []any{}
+	file_rent_proto_msgTypes[9].OneofWrappers = []any{}
 	file_rent_proto_msgTypes[10].OneofWrappers = []any{}
 	file_rent_proto_msgTypes[11].OneofWrappers = []any{}
 	file_rent_proto_msgTypes[13].OneofWrappers = []any{}
+	file_rent_proto_msgTypes[14].OneofWrappers = []any{}
+	file_rent_proto_msgTypes[15].OneofWrappers = []any{}
 	file_rent_proto_msgTypes[16].OneofWrappers = []any{}
 	file_rent_proto_msgTypes[31].OneofWrappers = []any{}
 	file_rent_proto_msgTypes[32].OneofWrappers = []any{}

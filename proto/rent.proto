@@ -60,7 +60,8 @@ service RentService {
 // ─── Категории ───────────────────────────────────────────────────────────────
 
 message GetCategoriesRequest {
-  optional int32 parent_id = 1; // если не задан — возвращает все категории
+  optional int32  parent_id = 1; // если не задан — возвращает все категории
+  optional string lang      = 2; // "ru" | "en", по умолчанию "ru"
 }
 
 message GetCategoriesResponse {
@@ -107,6 +108,7 @@ message CreateListingRequest {
   optional double lon          = 8;
   optional string address      = 9;
   repeated ListingAttribute attributes = 10;
+  optional string lang = 11; // "ru" | "en", по умолчанию "ru"
 }
 
 message UpdateListingRequest {
@@ -122,6 +124,7 @@ message UpdateListingRequest {
   optional string address        = 10;
   // Если непустой — полностью заменяет атрибуты объявления
   repeated ListingAttribute attributes = 11;
+  optional string lang = 12; // "ru" | "en", по умолчанию "ru"
 }
 
 message DeleteListingRequest {
@@ -129,7 +132,8 @@ message DeleteListingRequest {
 }
 
 message GetListingRequest {
-  string listing_id = 1;
+  string          listing_id = 1;
+  optional string lang       = 2; // "ru" | "en", по умолчанию "ru"
 }
 
 message SearchListingsRequest {
@@ -174,16 +178,16 @@ message GetMyListingsRequest {
   int32 page_size = 3;
 }
 
-message PauseListingRequest  { string listing_id = 1; }
-message ResumeListingRequest { string listing_id = 1; }
+message PauseListingRequest  { string listing_id = 1; optional string lang = 2; }
+message ResumeListingRequest { string listing_id = 1; optional string lang = 2; }
 
 message ListingResponse {
-  string listing_id     = 1;
-  string owner_id       = 2;  // internal user UUID владельца
-  string title          = 3;
-  string description    = 4;
-  int32  category_id    = 5;
-  double price_per_hour = 6;
+  string           listing_id    = 1;
+  string           owner_id      = 2;  // internal user UUID владельца
+  string           title         = 3;
+  string           description   = 4;
+  CategoryResponse category      = 5;
+  double           price_per_hour = 6;
   int32  quantity       = 7;
   int32  buffer_hours   = 8;
   optional double lat     = 9;

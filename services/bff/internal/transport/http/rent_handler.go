@@ -20,7 +20,7 @@ import (
 type RentClient interface {
 	// Public
 	GetCategories(ctx context.Context, req *pb.GetCategoriesRequest) (*pb.GetCategoriesResponse, error)
-	GetListing(ctx context.Context, listingID string) (*pb.ListingResponse, error)
+	GetListing(ctx context.Context, listingID, lang string) (*pb.ListingResponse, error)
 	SearchListings(ctx context.Context, req *pb.SearchListingsRequest) (*pb.SearchListingsResponse, error)
 	GetAvailableSlots(ctx context.Context, listingID, date string) (*pb.GetAvailableSlotsResponse, error)
 	GetListingReviews(ctx context.Context, req *pb.GetListingReviewsRequest) (*pb.GetReviewsResponse, error)
@@ -30,22 +30,27 @@ type RentClient interface {
 	UpdateListing(ctx context.Context, token string, req *pb.UpdateListingRequest) (*pb.ListingResponse, error)
 	DeleteListing(ctx context.Context, token, listingID string) error
 	GetMyListings(ctx context.Context, token string, req *pb.GetMyListingsRequest) (*pb.SearchListingsResponse, error)
-	PauseListing(ctx context.Context, token, listingID string) (*pb.ListingResponse, error)
-	ResumeListing(ctx context.Context, token, listingID string) (*pb.ListingResponse, error)
+	PauseListing(ctx context.Context, token, listingID, lang string) (*pb.ListingResponse, error)
+	ResumeListing(ctx context.Context, token, listingID, lang string) (*pb.ListingResponse, error)
+
 	UploadListingPhoto(ctx context.Context, token string, req *pb.UploadListingPhotoRequest) (*pb.UploadListingMediaResponse, error)
 	GetListingVideoUploadURL(ctx context.Context, token, listingID string) (*pb.GetListingVideoUploadURLResponse, error)
 	ConfirmListingVideoUpload(ctx context.Context, token string, req *pb.ConfirmListingVideoUploadRequest) (*pb.UploadListingMediaResponse, error)
 	DeleteListingMedia(ctx context.Context, token, mediaID string) error
 	ReorderListingMedia(ctx context.Context, token string, req *pb.ReorderListingMediaRequest) error
+
 	SetAvailability(ctx context.Context, token string, req *pb.SetAvailabilityRequest) error
+
 	CreateBooking(ctx context.Context, token string, req *pb.CreateBookingRequest) (*pb.BookingResponse, error)
 	GetBooking(ctx context.Context, token, bookingID string) (*pb.BookingResponse, error)
 	GetMyBookings(ctx context.Context, token string, req *pb.GetMyBookingsRequest) (*pb.GetBookingsResponse, error)
 	GetListingBookings(ctx context.Context, token string, req *pb.GetListingBookingsRequest) (*pb.GetBookingsResponse, error)
+
 	ApproveBooking(ctx context.Context, token, bookingID string) (*pb.BookingResponse, error)
 	RejectBooking(ctx context.Context, token string, req *pb.RejectBookingRequest) (*pb.BookingResponse, error)
 	CancelBooking(ctx context.Context, token string, req *pb.CancelBookingRequest) (*pb.BookingResponse, error)
 	ExtendBooking(ctx context.Context, token string, req *pb.ExtendBookingRequest) (*pb.BookingResponse, error)
+
 	CreateReview(ctx context.Context, token string, req *pb.CreateReviewRequest) (*pb.ReviewResponse, error)
 }
 
@@ -133,7 +138,7 @@ type CategoryResp struct {
 	ID        int32  `json:"id"                  example:"10"`
 	ParentID  *int32 `json:"parent_id,omitempty" example:"5"`
 	Name      string `json:"name"                example:"Велосипеды"`
-	Slug      string `json:"slug"                example:"bikes"`
+	Slug      string `json:"slug"                example:"bicycles"`
 	SortOrder int32  `json:"sort_order"          example:"1"`
 }
 
@@ -158,7 +163,7 @@ type ListingResp struct {
 	OwnerID      string                 `json:"owner_id"            example:"660e8400-e29b-41d4-a716-446655440001"`
 	Title        string                 `json:"title"               example:"Велосипед Trek"`
 	Description  string                 `json:"description"         example:"Горный велосипед, размер L"`
-	CategoryID   int32                  `json:"category_id"         example:"10"`
+	Category     CategoryResp           `json:"category"`
 	PricePerHour float64                `json:"price_per_hour"      example:"150.00"`
 	Quantity     int32                  `json:"quantity"            example:"1"`
 	BufferHours  int32                  `json:"buffer_hours"        example:"1"`
@@ -266,7 +271,8 @@ type GetReviewsResp struct {
 // @Summary      Список категорий
 // @Tags         Rent/Categories
 // @Produce      json
-// @Param        parent_id  query  int  false  "ID родительской категории"
+// @Param        parent_id  query  int     false  "ID родительской категории"
+// @Param        lang       query  string  false  "Язык названий: ru (по умолчанию) или en"  Enums(ru,en)
 // @Success      200  {object}  APIResponse{data=GetCategoriesResp}
 // @Failure      500  {object}  ErrorResponse
 // @Router       /web/rent/categories [get]
@@ -280,6 +286,8 @@ func (h *RentHandler) GetCategories(w http.ResponseWriter, r *http.Request) {
 			req.ParentId = &v32
 		}
 	}
+	lang := langFromRequest(r)
+	req.Lang = &lang
 	resp, err := h.rent.GetCategories(r.Context(), req)
 	if err != nil {
 		writeRentGRPCError(w, err)
@@ -296,7 +304,8 @@ func (h *RentHandler) GetCategories(w http.ResponseWriter, r *http.Request) {
 // @Security     BearerAuth
 // @Accept       json
 // @Produce      json
-// @Param        body  body  CreateListingReq  true  "Данные объявления"
+// @Param        lang  query  string           false  "Язык названия категории: ru (по умолчанию) или en"  Enums(ru,en)
+// @Param        body  body   CreateListingReq true   "Данные объявления"
 // @Success      201  {object}  APIResponse{data=ListingResp}
 // @Failure      400  {object}  ErrorResponse
 // @Failure      401  {object}  ErrorResponse
@@ -304,6 +313,7 @@ func (h *RentHandler) GetCategories(w http.ResponseWriter, r *http.Request) {
 // @Router       /mobile/rent/listings [post]
 func (h *RentHandler) CreateListing(w http.ResponseWriter, r *http.Request) {
 	token := tokenFromRequest(r)
+	lang := langFromRequest(r)
 	var req CreateListingReq
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid request body")
@@ -320,6 +330,7 @@ func (h *RentHandler) CreateListing(w http.ResponseWriter, r *http.Request) {
 		Lat:          req.Lat,
 		Lon:          req.Lon,
 		Address:      req.Address,
+		Lang:         &lang,
 	}
 	for _, a := range req.Attributes {
 		pbReq.Attributes = append(pbReq.Attributes, &pb.ListingAttribute{Key: a.Key, Value: a.Value})
@@ -337,14 +348,15 @@ func (h *RentHandler) CreateListing(w http.ResponseWriter, r *http.Request) {
 // @Summary      Получить объявление
 // @Tags         Rent/Listings
 // @Produce      json
-// @Param        id  path  string  true  "ID объявления"
+// @Param        id    path   string  true   "ID объявления"
+// @Param        lang  query  string  false  "Язык названия категории: ru (по умолчанию) или en"  Enums(ru,en)
 // @Success      200  {object}  APIResponse{data=ListingResp}
 // @Failure      404  {object}  ErrorResponse
 // @Router       /web/rent/listings/{id} [get]
 // @Router       /mobile/rent/listings/{id} [get]
 func (h *RentHandler) GetListing(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
-	resp, err := h.rent.GetListing(r.Context(), id)
+	resp, err := h.rent.GetListing(r.Context(), id, langFromRequest(r))
 	if err != nil {
 		writeRentGRPCError(w, err)
 		return
@@ -358,8 +370,9 @@ func (h *RentHandler) GetListing(w http.ResponseWriter, r *http.Request) {
 // @Security     BearerAuth
 // @Accept       json
 // @Produce      json
-// @Param        id    path  string           true  "ID объявления"
-// @Param        body  body  UpdateListingReq true  "Поля для обновления"
+// @Param        id    path   string           true   "ID объявления"
+// @Param        lang  query  string           false  "Язык названия категории: ru (по умолчанию) или en"  Enums(ru,en)
+// @Param        body  body   UpdateListingReq true   "Поля для обновления"
 // @Success      200  {object}  APIResponse{data=ListingResp}
 // @Failure      400  {object}  ErrorResponse
 // @Failure      401  {object}  ErrorResponse
@@ -370,6 +383,7 @@ func (h *RentHandler) GetListing(w http.ResponseWriter, r *http.Request) {
 func (h *RentHandler) UpdateListing(w http.ResponseWriter, r *http.Request) {
 	token := tokenFromRequest(r)
 	id := r.PathValue("id")
+	lang := langFromRequest(r)
 	var req UpdateListingReq
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid request body")
@@ -387,6 +401,7 @@ func (h *RentHandler) UpdateListing(w http.ResponseWriter, r *http.Request) {
 		Lat:          req.Lat,
 		Lon:          req.Lon,
 		Address:      req.Address,
+		Lang:         &lang,
 	}
 	for _, a := range req.Attributes {
 		pbReq.Attributes = append(pbReq.Attributes, &pb.ListingAttribute{Key: a.Key, Value: a.Value})
@@ -517,7 +532,8 @@ func (h *RentHandler) GetMyListings(w http.ResponseWriter, r *http.Request) {
 // @Tags         Rent/Listings
 // @Security     BearerAuth
 // @Produce      json
-// @Param        id  path  string  true  "ID объявления"
+// @Param        id    path   string  true   "ID объявления"
+// @Param        lang  query  string  false  "Язык названия категории: ru (по умолчанию) или en"  Enums(ru,en)
 // @Success      200  {object}  APIResponse{data=ListingResp}
 // @Failure      401  {object}  ErrorResponse
 // @Failure      403  {object}  ErrorResponse
@@ -526,7 +542,7 @@ func (h *RentHandler) GetMyListings(w http.ResponseWriter, r *http.Request) {
 // @Router       /mobile/rent/listings/{id}/pause [post]
 func (h *RentHandler) PauseListing(w http.ResponseWriter, r *http.Request) {
 	token := tokenFromRequest(r)
-	resp, err := h.rent.PauseListing(r.Context(), token, r.PathValue("id"))
+	resp, err := h.rent.PauseListing(r.Context(), token, r.PathValue("id"), langFromRequest(r))
 	if err != nil {
 		writeRentGRPCError(w, err)
 		return
@@ -539,7 +555,8 @@ func (h *RentHandler) PauseListing(w http.ResponseWriter, r *http.Request) {
 // @Tags         Rent/Listings
 // @Security     BearerAuth
 // @Produce      json
-// @Param        id  path  string  true  "ID объявления"
+// @Param        id    path   string  true   "ID объявления"
+// @Param        lang  query  string  false  "Язык названия категории: ru (по умолчанию) или en"  Enums(ru,en)
 // @Success      200  {object}  APIResponse{data=ListingResp}
 // @Failure      401  {object}  ErrorResponse
 // @Failure      403  {object}  ErrorResponse
@@ -548,7 +565,7 @@ func (h *RentHandler) PauseListing(w http.ResponseWriter, r *http.Request) {
 // @Router       /mobile/rent/listings/{id}/resume [post]
 func (h *RentHandler) ResumeListing(w http.ResponseWriter, r *http.Request) {
 	token := tokenFromRequest(r)
-	resp, err := h.rent.ResumeListing(r.Context(), token, r.PathValue("id"))
+	resp, err := h.rent.ResumeListing(r.Context(), token, r.PathValue("id"), langFromRequest(r))
 	if err != nil {
 		writeRentGRPCError(w, err)
 		return
@@ -1204,7 +1221,7 @@ func toListingResp(l *pb.ListingResponse) ListingResp {
 		OwnerID:      l.OwnerId,
 		Title:        l.Title,
 		Description:  l.Description,
-		CategoryID:   l.CategoryId,
+		Category:     toCategoryResp(l.Category),
 		PricePerHour: l.PricePerHour,
 		Quantity:     l.Quantity,
 		BufferHours:  l.BufferHours,
@@ -1357,6 +1374,13 @@ func writeRentGRPCError(w http.ResponseWriter, err error) {
 
 func tokenFromRequest(r *http.Request) string {
 	return strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
+}
+
+func langFromRequest(r *http.Request) string {
+	if r.URL.Query().Get("lang") == "en" {
+		return "en"
+	}
+	return "ru"
 }
 
 func parseIntQ(s string, def int32) int32 {

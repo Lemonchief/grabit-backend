@@ -328,7 +328,7 @@ func (h *UserHandler) DeleteUser(w http.ResponseWriter, r *http.Request) {
 func (h *UserHandler) UploadAvatar(w http.ResponseWriter, r *http.Request) {
 	log := h.log.With("request_id", RequestIDFromContext(r.Context()))
 
-	const maxSize = 4 << 20 // 4 MB
+	const maxSize = 20 << 20 // 4 MB
 	r.Body = http.MaxBytesReader(w, r.Body, maxSize)
 	if err := r.ParseMultipartForm(maxSize); err != nil {
 		writeError(w, http.StatusBadRequest, "file too large or bad multipart (max 4MB)")

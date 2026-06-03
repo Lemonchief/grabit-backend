@@ -7,7 +7,8 @@ CREATE EXTENSION IF NOT EXISTS "btree_gist";
 CREATE TABLE categories (
     id          SERIAL PRIMARY KEY,
     parent_id   INT REFERENCES categories(id),
-    name        TEXT NOT NULL,
+    name_ru     TEXT NOT NULL,
+    name_en     TEXT NOT NULL,
     slug        TEXT NOT NULL UNIQUE,
     sort_order  INT  NOT NULL DEFAULT 0
 );

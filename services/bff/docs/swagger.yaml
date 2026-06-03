@@ -94,7 +94,7 @@ definitions:
         example: 5
         type: integer
       slug:
-        example: bikes
+        example: bicycles
         type: string
       sort_order:
         example: 1
@@ -311,9 +311,8 @@ definitions:
       buffer_hours:
         example: 1
         type: integer
-      category_id:
-        example: 10
-        type: integer
+      category:
+        $ref: '#/definitions/http.CategoryResp'
       created_at:
         example: "2024-01-15T10:30:00Z"
         type: string
@@ -1322,6 +1321,13 @@ paths:
         in: query
         name: parent_id
         type: integer
+      - description: 'Язык названий: ru (по умолчанию) или en'
+        enum:
+        - ru
+        - en
+        in: query
+        name: lang
+        type: string
       produces:
       - application/json
       responses:
@@ -1407,6 +1413,13 @@ paths:
       consumes:
       - application/json
       parameters:
+      - description: 'Язык названия категории: ru (по умолчанию) или en'
+        enum:
+        - ru
+        - en
+        in: query
+        name: lang
+        type: string
       - description: Данные объявления
         in: body
         name: body
@@ -1477,6 +1490,13 @@ paths:
         name: id
         required: true
         type: string
+      - description: 'Язык названия категории: ru (по умолчанию) или en'
+        enum:
+        - ru
+        - en
+        in: query
+        name: lang
+        type: string
       produces:
       - application/json
       responses:
@@ -1504,6 +1524,13 @@ paths:
         in: path
         name: id
         required: true
+        type: string
+      - description: 'Язык названия категории: ru (по умолчанию) или en'
+        enum:
+        - ru
+        - en
+        in: query
+        name: lang
         type: string
       - description: Поля для обновления
         in: body
@@ -1919,6 +1946,13 @@ paths:
         name: id
         required: true
         type: string
+      - description: 'Язык названия категории: ru (по умолчанию) или en'
+        enum:
+        - ru
+        - en
+        in: query
+        name: lang
+        type: string
       produces:
       - application/json
       responses:
@@ -1955,6 +1989,13 @@ paths:
         in: path
         name: id
         required: true
+        type: string
+      - description: 'Язык названия категории: ru (по умолчанию) или en'
+        enum:
+        - ru
+        - en
+        in: query
+        name: lang
         type: string
       produces:
       - application/json
@@ -3106,6 +3147,13 @@ paths:
         in: query
         name: parent_id
         type: integer
+      - description: 'Язык названий: ru (по умолчанию) или en'
+        enum:
+        - ru
+        - en
+        in: query
+        name: lang
+        type: string
       produces:
       - application/json
       responses:
@@ -3191,6 +3239,13 @@ paths:
       consumes:
       - application/json
       parameters:
+      - description: 'Язык названия категории: ru (по умолчанию) или en'
+        enum:
+        - ru
+        - en
+        in: query
+        name: lang
+        type: string
       - description: Данные объявления
         in: body
         name: body
@@ -3261,6 +3316,13 @@ paths:
         name: id
         required: true
         type: string
+      - description: 'Язык названия категории: ru (по умолчанию) или en'
+        enum:
+        - ru
+        - en
+        in: query
+        name: lang
+        type: string
       produces:
       - application/json
       responses:
@@ -3288,6 +3350,13 @@ paths:
         in: path
         name: id
         required: true
+        type: string
+      - description: 'Язык названия категории: ru (по умолчанию) или en'
+        enum:
+        - ru
+        - en
+        in: query
+        name: lang
         type: string
       - description: Поля для обновления
         in: body
@@ -3703,6 +3772,13 @@ paths:
         name: id
         required: true
         type: string
+      - description: 'Язык названия категории: ru (по умолчанию) или en'
+        enum:
+        - ru
+        - en
+        in: query
+        name: lang
+        type: string
       produces:
       - application/json
       responses:
@@ -3739,6 +3815,13 @@ paths:
         in: path
         name: id
         required: true
+        type: string
+      - description: 'Язык названия категории: ru (по умолчанию) или en'
+        enum:
+        - ru
+        - en
+        in: query
+        name: lang
         type: string
       produces:
       - application/json

@@ -33,7 +33,8 @@ var (
 type Category struct {
 	ID        int32
 	ParentID  *int32
-	Name      string
+	NameRu    string
+	NameEn    string
 	Slug      string
 	SortOrder int32
 }
@@ -44,6 +45,7 @@ type Listing struct {
 	Title        string
 	Description  string
 	CategoryID   int32
+	Category     *Category
 	PricePerHour float64
 	Quantity     int32
 	BufferHours  int32
@@ -132,10 +134,10 @@ func (r *Repository) GetCategories(ctx context.Context, parentID *int32) ([]Cate
 	)
 	if parentID == nil {
 		rows, err = r.db.Query(ctx,
-			`SELECT id, parent_id, name, slug, sort_order FROM categories ORDER BY sort_order, id`)
+			`SELECT id, parent_id, name_ru, name_en, slug, sort_order FROM categories ORDER BY sort_order, id`)
 	} else {
 		rows, err = r.db.Query(ctx,
-			`SELECT id, parent_id, name, slug, sort_order FROM categories WHERE parent_id = $1 ORDER BY sort_order, id`,
+			`SELECT id, parent_id, name_ru, name_en, slug, sort_order FROM categories WHERE parent_id = $1 ORDER BY sort_order, id`,
 			*parentID)
 	}
 	if err != nil {
@@ -146,7 +148,7 @@ func (r *Repository) GetCategories(ctx context.Context, parentID *int32) ([]Cate
 	var cats []Category
 	for rows.Next() {
 		var c Category
-		if err = rows.Scan(&c.ID, &c.ParentID, &c.Name, &c.Slug, &c.SortOrder); err != nil {
+		if err = rows.Scan(&c.ID, &c.ParentID, &c.NameRu, &c.NameEn, &c.Slug, &c.SortOrder); err != nil {
 			return nil, fmt.Errorf("GetCategories scan: %w", err)
 		}
 		cats = append(cats, c)
@@ -226,21 +228,36 @@ func (r *Repository) UpdateListing(ctx context.Context, listingID uuid.UUID, p U
 
 func (r *Repository) GetListing(ctx context.Context, listingID uuid.UUID) (*Listing, error) {
 	query := `
-		SELECT id, owner_id, title, description, category_id, price_per_hour,
-		       quantity, buffer_hours,
-		       ST_Y(location::geometry), ST_X(location::geometry),
-		       address, status, avg_rating, review_count, created_at, updated_at
-		FROM listings WHERE id = $1 AND status != 'deleted'`
+		SELECT l.id, l.owner_id, l.title, l.description, l.category_id, l.price_per_hour,
+		       l.quantity, l.buffer_hours,
+		       ST_Y(l.location::geometry), ST_X(l.location::geometry),
+		       l.address, l.status, l.avg_rating, l.review_count, l.created_at, l.updated_at,
+		       c.id, c.parent_id, c.name_ru, c.name_en, c.slug, c.sort_order
+		FROM listings l
+		JOIN categories c ON c.id = l.category_id
+		WHERE l.id = $1 AND l.status != 'deleted'`
 
-	listing, err := r.scanListing(ctx, r.db.QueryRow(ctx, query, listingID))
+	var l Listing
+	var cat Category
+	err := r.db.QueryRow(ctx, query, listingID).Scan(
+		&l.ID, &l.OwnerID, &l.Title, &l.Description, &l.CategoryID, &l.PricePerHour,
+		&l.Quantity, &l.BufferHours, &l.Lat, &l.Lon,
+		&l.Address, &l.Status, &l.AvgRating, &l.ReviewCount,
+		&l.CreatedAt, &l.UpdatedAt,
+		&cat.ID, &cat.ParentID, &cat.NameRu, &cat.NameEn, &cat.Slug, &cat.SortOrder,
+	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, ErrNotFound
+	}
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("GetListing: %w", err)
 	}
+	l.Category = &cat
 
-	if err = r.loadListingRelations(ctx, listing); err != nil {
+	if err = r.loadListingRelations(ctx, &l); err != nil {
 		return nil, err
 	}
-	return listing, nil
+	return &l, nil
 }
 
 func (r *Repository) SetListingStatus(ctx context.Context, listingID uuid.UUID, status string) error {

@@ -40,8 +40,8 @@ func (c *Client) GetCategories(ctx context.Context, req *pb.GetCategoriesRequest
 	return resp, nil
 }
 
-func (c *Client) GetListing(ctx context.Context, listingID string) (*pb.ListingResponse, error) {
-	resp, err := c.client.GetListing(ctx, &pb.GetListingRequest{ListingId: listingID})
+func (c *Client) GetListing(ctx context.Context, listingID, lang string) (*pb.ListingResponse, error) {
+	resp, err := c.client.GetListing(ctx, &pb.GetListingRequest{ListingId: listingID, Lang: &lang})
 	if err != nil {
 		return nil, fmt.Errorf("RentService.GetListing: %w", err)
 	}
@@ -114,16 +114,16 @@ func (c *Client) GetMyListings(ctx context.Context, token string, req *pb.GetMyL
 	return resp, nil
 }
 
-func (c *Client) PauseListing(ctx context.Context, token, listingID string) (*pb.ListingResponse, error) {
-	resp, err := c.client.PauseListing(withToken(ctx, token), &pb.PauseListingRequest{ListingId: listingID})
+func (c *Client) PauseListing(ctx context.Context, token, listingID, lang string) (*pb.ListingResponse, error) {
+	resp, err := c.client.PauseListing(withToken(ctx, token), &pb.PauseListingRequest{ListingId: listingID, Lang: &lang})
 	if err != nil {
 		return nil, fmt.Errorf("RentService.PauseListing: %w", err)
 	}
 	return resp, nil
 }
 
-func (c *Client) ResumeListing(ctx context.Context, token, listingID string) (*pb.ListingResponse, error) {
-	resp, err := c.client.ResumeListing(withToken(ctx, token), &pb.ResumeListingRequest{ListingId: listingID})
+func (c *Client) ResumeListing(ctx context.Context, token, listingID, lang string) (*pb.ListingResponse, error) {
+	resp, err := c.client.ResumeListing(withToken(ctx, token), &pb.ResumeListingRequest{ListingId: listingID, Lang: &lang})
 	if err != nil {
 		return nil, fmt.Errorf("RentService.ResumeListing: %w", err)
 	}

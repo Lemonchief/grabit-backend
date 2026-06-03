@@ -965,6 +965,16 @@ const docTemplate = `{
                         "description": "ID родительской категории",
                         "name": "parent_id",
                         "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "ru",
+                            "en"
+                        ],
+                        "type": "string",
+                        "description": "Язык названий: ru (по умолчанию) или en",
+                        "name": "lang",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -1111,6 +1121,16 @@ const docTemplate = `{
                 "summary": "Создать объявление",
                 "parameters": [
                     {
+                        "enum": [
+                            "ru",
+                            "en"
+                        ],
+                        "type": "string",
+                        "description": "Язык названия категории: ru (по умолчанию) или en",
+                        "name": "lang",
+                        "in": "query"
+                    },
+                    {
                         "description": "Данные объявления",
                         "name": "body",
                         "in": "body",
@@ -1232,6 +1252,16 @@ const docTemplate = `{
                         "name": "id",
                         "in": "path",
                         "required": true
+                    },
+                    {
+                        "enum": [
+                            "ru",
+                            "en"
+                        ],
+                        "type": "string",
+                        "description": "Язык названия категории: ru (по умолчанию) или en",
+                        "name": "lang",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -1284,6 +1314,16 @@ const docTemplate = `{
                         "name": "id",
                         "in": "path",
                         "required": true
+                    },
+                    {
+                        "enum": [
+                            "ru",
+                            "en"
+                        ],
+                        "type": "string",
+                        "description": "Язык названия категории: ru (по умолчанию) или en",
+                        "name": "lang",
+                        "in": "query"
                     },
                     {
                         "description": "Поля для обновления",
@@ -1979,6 +2019,16 @@ const docTemplate = `{
                         "name": "id",
                         "in": "path",
                         "required": true
+                    },
+                    {
+                        "enum": [
+                            "ru",
+                            "en"
+                        ],
+                        "type": "string",
+                        "description": "Язык названия категории: ru (по умолчанию) или en",
+                        "name": "lang",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -2042,6 +2092,16 @@ const docTemplate = `{
                         "name": "id",
                         "in": "path",
                         "required": true
+                    },
+                    {
+                        "enum": [
+                            "ru",
+                            "en"
+                        ],
+                        "type": "string",
+                        "description": "Язык названия категории: ru (по умолчанию) или en",
+                        "name": "lang",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -3891,6 +3951,16 @@ const docTemplate = `{
                         "description": "ID родительской категории",
                         "name": "parent_id",
                         "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "ru",
+                            "en"
+                        ],
+                        "type": "string",
+                        "description": "Язык названий: ru (по умолчанию) или en",
+                        "name": "lang",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -4037,6 +4107,16 @@ const docTemplate = `{
                 "summary": "Создать объявление",
                 "parameters": [
                     {
+                        "enum": [
+                            "ru",
+                            "en"
+                        ],
+                        "type": "string",
+                        "description": "Язык названия категории: ru (по умолчанию) или en",
+                        "name": "lang",
+                        "in": "query"
+                    },
+                    {
                         "description": "Данные объявления",
                         "name": "body",
                         "in": "body",
@@ -4158,6 +4238,16 @@ const docTemplate = `{
                         "name": "id",
                         "in": "path",
                         "required": true
+                    },
+                    {
+                        "enum": [
+                            "ru",
+                            "en"
+                        ],
+                        "type": "string",
+                        "description": "Язык названия категории: ru (по умолчанию) или en",
+                        "name": "lang",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -4210,6 +4300,16 @@ const docTemplate = `{
                         "name": "id",
                         "in": "path",
                         "required": true
+                    },
+                    {
+                        "enum": [
+                            "ru",
+                            "en"
+                        ],
+                        "type": "string",
+                        "description": "Язык названия категории: ru (по умолчанию) или en",
+                        "name": "lang",
+                        "in": "query"
                     },
                     {
                         "description": "Поля для обновления",
@@ -4905,6 +5005,16 @@ const docTemplate = `{
                         "name": "id",
                         "in": "path",
                         "required": true
+                    },
+                    {
+                        "enum": [
+                            "ru",
+                            "en"
+                        ],
+                        "type": "string",
+                        "description": "Язык названия категории: ru (по умолчанию) или en",
+                        "name": "lang",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -4968,6 +5078,16 @@ const docTemplate = `{
                         "name": "id",
                         "in": "path",
                         "required": true
+                    },
+                    {
+                        "enum": [
+                            "ru",
+                            "en"
+                        ],
+                        "type": "string",
+                        "description": "Язык названия категории: ru (по умолчанию) или en",
+                        "name": "lang",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -5935,7 +6055,7 @@ const docTemplate = `{
                 },
                 "slug": {
                     "type": "string",
-                    "example": "bikes"
+                    "example": "bicycles"
                 },
                 "sort_order": {
                     "type": "integer",
@@ -6243,9 +6363,8 @@ const docTemplate = `{
                     "type": "integer",
                     "example": 1
                 },
-                "category_id": {
-                    "type": "integer",
-                    "example": 10
+                "category": {
+                    "$ref": "#/definitions/http.CategoryResp"
                 },
                 "created_at": {
                     "type": "string",

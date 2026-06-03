@@ -64,13 +64,14 @@ func NewHandler(log *slog.Logger, svc RentServiceServer) *Handler {
 // ═══════════════════════════════════════════════════════════════════════════════
 
 func (h *Handler) GetCategories(ctx context.Context, req *pb.GetCategoriesRequest) (*pb.GetCategoriesResponse, error) {
+	lang := derefString(req.Lang, "ru")
 	cats, err := h.svc.GetCategories(ctx, req.ParentId)
 	if err != nil {
 		return nil, h.internalErr("GetCategories", err)
 	}
 	resp := &pb.GetCategoriesResponse{Categories: make([]*pb.CategoryResponse, 0, len(cats))}
 	for _, c := range cats {
-		resp.Categories = append(resp.Categories, toCategoryPB(c))
+		resp.Categories = append(resp.Categories, toCategoryPB(c, lang))
 	}
 	return resp, nil
 }
@@ -107,10 +108,15 @@ func (h *Handler) CreateListing(ctx context.Context, req *pb.CreateListingReques
 		if err = h.svc.ReplaceAttributes(ctx, listing.ID, attrs); err != nil {
 			h.log.Warn("CreateListing: failed to save attributes", "error", err)
 		}
-		listing.Attributes = attrs
 	}
 
-	return toListingPB(listing), nil
+	// repo.CreateListing использует RETURNING без JOIN на categories,
+	// поэтому перечитываем через GetListing чтобы получить заполненную Category.
+	full, err := h.svc.GetListing(ctx, listing.ID)
+	if err != nil {
+		return nil, h.mapErr("CreateListing", err)
+	}
+	return toListingPB(full, derefString(req.Lang, "ru")), nil
 }
 
 func (h *Handler) UpdateListing(ctx context.Context, req *pb.UpdateListingRequest) (*pb.ListingResponse, error) {
@@ -139,7 +145,7 @@ func (h *Handler) UpdateListing(ctx context.Context, req *pb.UpdateListingReques
 	if err != nil {
 		return nil, h.mapErr("UpdateListing", err)
 	}
-	return toListingPB(listing), nil
+	return toListingPB(listing, derefString(req.Lang, "ru")), nil
 }
 
 func (h *Handler) DeleteListing(ctx context.Context, req *pb.DeleteListingRequest) (*emptypb.Empty, error) {
@@ -166,7 +172,7 @@ func (h *Handler) GetListing(ctx context.Context, req *pb.GetListingRequest) (*p
 	if err != nil {
 		return nil, h.mapErr("GetListing", err)
 	}
-	return toListingPB(listing), nil
+	return toListingPB(listing, derefString(req.Lang, "ru")), nil
 }
 
 func (h *Handler) SearchListings(ctx context.Context, req *pb.SearchListingsRequest) (*pb.SearchListingsResponse, error) {
@@ -231,7 +237,7 @@ func (h *Handler) PauseListing(ctx context.Context, req *pb.PauseListingRequest)
 	if err != nil {
 		return nil, h.mapErr("PauseListing", err)
 	}
-	return toListingPB(listing), nil
+	return toListingPB(listing, derefString(req.Lang, "ru")), nil
 }
 
 func (h *Handler) ResumeListing(ctx context.Context, req *pb.ResumeListingRequest) (*pb.ListingResponse, error) {
@@ -247,7 +253,7 @@ func (h *Handler) ResumeListing(ctx context.Context, req *pb.ResumeListingReques
 	if err != nil {
 		return nil, h.mapErr("ResumeListing", err)
 	}
-	return toListingPB(listing), nil
+	return toListingPB(listing, derefString(req.Lang, "ru")), nil
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -624,23 +630,33 @@ func (h *Handler) internalErr(op string, err error) error {
 
 // ─── Proto conversions ────────────────────────────────────────────────────────
 
-func toCategoryPB(c postgres.Category) *pb.CategoryResponse {
+func toCategoryPB(c postgres.Category, lang string) *pb.CategoryResponse {
+	name := c.NameRu
+	if lang == "en" {
+		name = c.NameEn
+	}
 	return &pb.CategoryResponse{
 		Id:        c.ID,
 		ParentId:  c.ParentID,
-		Name:      c.Name,
+		Name:      name,
 		Slug:      c.Slug,
 		SortOrder: c.SortOrder,
 	}
 }
 
-func toListingPB(l *postgres.Listing) *pb.ListingResponse {
+func toListingPB(l *postgres.Listing, lang string) *pb.ListingResponse {
+	var cat *pb.CategoryResponse
+	if l.Category != nil {
+		cat = toCategoryPB(*l.Category, lang)
+	} else {
+		cat = &pb.CategoryResponse{Id: l.CategoryID}
+	}
 	resp := &pb.ListingResponse{
 		ListingId:    l.ID.String(),
 		OwnerId:      l.OwnerID.String(),
 		Title:        l.Title,
 		Description:  l.Description,
-		CategoryId:   l.CategoryID,
+		Category:     cat,
 		PricePerHour: l.PricePerHour,
 		Quantity:     l.Quantity,
 		BufferHours:  l.BufferHours,
@@ -664,10 +680,10 @@ func toListingPB(l *postgres.Listing) *pb.ListingResponse {
 	return resp
 }
 
-func toListingsPB(listings []postgres.Listing) []*pb.ListingResponse {
+func toListingsPB(listings []postgres.Listing, lang string) []*pb.ListingResponse {
 	result := make([]*pb.ListingResponse, 0, len(listings))
 	for i := range listings {
-		result = append(result, toListingPB(&listings[i]))
+		result = append(result, toListingPB(&listings[i], lang))
 	}
 	return result
 }
@@ -782,6 +798,13 @@ func pbPeriodsToModel(periods []*pb.AvailabilityPeriod) ([]postgres.Availability
 }
 
 func derefInt32(p *int32, def int32) int32 {
+	if p == nil {
+		return def
+	}
+	return *p
+}
+
+func derefString(p *string, def string) string {
 	if p == nil {
 		return def
 	}

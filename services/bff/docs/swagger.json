@@ -962,6 +962,16 @@
                         "description": "ID родительской категории",
                         "name": "parent_id",
                         "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "ru",
+                            "en"
+                        ],
+                        "type": "string",
+                        "description": "Язык названий: ru (по умолчанию) или en",
+                        "name": "lang",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -1108,6 +1118,16 @@
                 "summary": "Создать объявление",
                 "parameters": [
                     {
+                        "enum": [
+                            "ru",
+                            "en"
+                        ],
+                        "type": "string",
+                        "description": "Язык названия категории: ru (по умолчанию) или en",
+                        "name": "lang",
+                        "in": "query"
+                    },
+                    {
                         "description": "Данные объявления",
                         "name": "body",
                         "in": "body",
@@ -1229,6 +1249,16 @@
                         "name": "id",
                         "in": "path",
                         "required": true
+                    },
+                    {
+                        "enum": [
+                            "ru",
+                            "en"
+                        ],
+                        "type": "string",
+                        "description": "Язык названия категории: ru (по умолчанию) или en",
+                        "name": "lang",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -1281,6 +1311,16 @@
                         "name": "id",
                         "in": "path",
                         "required": true
+                    },
+                    {
+                        "enum": [
+                            "ru",
+                            "en"
+                        ],
+                        "type": "string",
+                        "description": "Язык названия категории: ru (по умолчанию) или en",
+                        "name": "lang",
+                        "in": "query"
                     },
                     {
                         "description": "Поля для обновления",
@@ -1976,6 +2016,16 @@
                         "name": "id",
                         "in": "path",
                         "required": true
+                    },
+                    {
+                        "enum": [
+                            "ru",
+                            "en"
+                        ],
+                        "type": "string",
+                        "description": "Язык названия категории: ru (по умолчанию) или en",
+                        "name": "lang",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -2039,6 +2089,16 @@
                         "name": "id",
                         "in": "path",
                         "required": true
+                    },
+                    {
+                        "enum": [
+                            "ru",
+                            "en"
+                        ],
+                        "type": "string",
+                        "description": "Язык названия категории: ru (по умолчанию) или en",
+                        "name": "lang",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -3888,6 +3948,16 @@
                         "description": "ID родительской категории",
                         "name": "parent_id",
                         "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "ru",
+                            "en"
+                        ],
+                        "type": "string",
+                        "description": "Язык названий: ru (по умолчанию) или en",
+                        "name": "lang",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -4034,6 +4104,16 @@
                 "summary": "Создать объявление",
                 "parameters": [
                     {
+                        "enum": [
+                            "ru",
+                            "en"
+                        ],
+                        "type": "string",
+                        "description": "Язык названия категории: ru (по умолчанию) или en",
+                        "name": "lang",
+                        "in": "query"
+                    },
+                    {
                         "description": "Данные объявления",
                         "name": "body",
                         "in": "body",
@@ -4155,6 +4235,16 @@
                         "name": "id",
                         "in": "path",
                         "required": true
+                    },
+                    {
+                        "enum": [
+                            "ru",
+                            "en"
+                        ],
+                        "type": "string",
+                        "description": "Язык названия категории: ru (по умолчанию) или en",
+                        "name": "lang",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -4207,6 +4297,16 @@
                         "name": "id",
                         "in": "path",
                         "required": true
+                    },
+                    {
+                        "enum": [
+                            "ru",
+                            "en"
+                        ],
+                        "type": "string",
+                        "description": "Язык названия категории: ru (по умолчанию) или en",
+                        "name": "lang",
+                        "in": "query"
                     },
                     {
                         "description": "Поля для обновления",
@@ -4902,6 +5002,16 @@
                         "name": "id",
                         "in": "path",
                         "required": true
+                    },
+                    {
+                        "enum": [
+                            "ru",
+                            "en"
+                        ],
+                        "type": "string",
+                        "description": "Язык названия категории: ru (по умолчанию) или en",
+                        "name": "lang",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -4965,6 +5075,16 @@
                         "name": "id",
                         "in": "path",
                         "required": true
+                    },
+                    {
+                        "enum": [
+                            "ru",
+                            "en"
+                        ],
+                        "type": "string",
+                        "description": "Язык названия категории: ru (по умолчанию) или en",
+                        "name": "lang",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -5932,7 +6052,7 @@
                 },
                 "slug": {
                     "type": "string",
-                    "example": "bikes"
+                    "example": "bicycles"
                 },
                 "sort_order": {
                     "type": "integer",
@@ -6240,9 +6360,8 @@
                     "type": "integer",
                     "example": 1
                 },
-                "category_id": {
-                    "type": "integer",
-                    "example": 10
+                "category": {
+                    "$ref": "#/definitions/http.CategoryResp"
                 },
                 "created_at": {
                     "type": "string",
