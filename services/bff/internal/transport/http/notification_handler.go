@@ -71,10 +71,12 @@ type NotificationItemResp struct {
 	EventType string `json:"event_type"          example:"booking.created"`
 	Title     string `json:"title"               example:"Новый запрос на бронирование"`
 	Body      string `json:"body"                example:"Иван хочет арендовать «Велосипед Trek»"`
-	Data      string `json:"data"                example:"{\"booking_id\":\"...\",\"listing_id\":\"...\"}"`
-	IsRead    bool   `json:"is_read"             example:"false"`
-	CreatedAt string `json:"created_at"          example:"2026-06-01T12:00:00Z"`
-	ReadAt    string `json:"read_at,omitempty"   example:"2026-06-01T13:00:00Z"`
+	// booking.*      → {"booking_id":"...","listing_id":"...","role":"owner|renter"}
+	// review.created → {"listing_id":"..."}
+	Data      json.RawMessage `json:"data" swaggertype:"object"`
+	IsRead    bool            `json:"is_read"             example:"false"`
+	CreatedAt string          `json:"created_at"          example:"2026-06-01T12:00:00Z"`
+	ReadAt    string          `json:"read_at,omitempty"   example:"2026-06-01T13:00:00Z"`
 }
 
 type GetNotificationsResp struct {
@@ -144,7 +146,7 @@ func (h *NotificationHandler) GetNotifications(w http.ResponseWriter, r *http.Re
 			EventType: n.EventType,
 			Title:     n.Title,
 			Body:      n.Body,
-			Data:      n.Data,
+			Data:      json.RawMessage(n.Data),
 			IsRead:    n.IsRead,
 			CreatedAt: n.CreatedAt.AsTime().Format("2006-01-02T15:04:05Z07:00"),
 		}

@@ -6714,8 +6714,8 @@
                     "example": "2026-06-01T12:00:00Z"
                 },
                 "data": {
-                    "type": "string",
-                    "example": "{\"booking_id\":\"...\",\"listing_id\":\"...\"}"
+                    "description": "booking.*      → {\"booking_id\":\"...\",\"listing_id\":\"...\",\"role\":\"owner|renter\"}\nreview.created → {\"listing_id\":\"...\"}",
+                    "type": "object"
                 },
                 "event_type": {
                     "type": "string",

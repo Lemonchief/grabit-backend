@@ -463,6 +463,7 @@ func (s *RentService) CreateBooking(ctx context.Context, renterID uuid.UUID, lis
 			ListingTitle:    listing.Title,
 			RecipientUserID: listing.OwnerID.String(),
 			ActorUserID:     renterID.String(),
+			Role:            "owner",
 			StartTime:       start.Format(time.RFC3339),
 			EndTime:         end.Format(time.RFC3339),
 		}
@@ -745,6 +746,10 @@ func (s *RentService) publishBookingEvent(ctx context.Context, eventType string,
 	if s.publisher == nil {
 		return
 	}
+	role := "owner"
+	if recipientID == b.RenterID {
+		role = "renter"
+	}
 	event := rabbitmq.BookingEvent{
 		EventType:       eventType,
 		BookingID:       b.ID.String(),
@@ -752,6 +757,7 @@ func (s *RentService) publishBookingEvent(ctx context.Context, eventType string,
 		ListingTitle:    l.Title,
 		RecipientUserID: recipientID.String(),
 		ActorUserID:     actorID.String(),
+		Role:            role,
 		StartTime:       b.StartTime.Format(time.RFC3339),
 		EndTime:         b.EndTime.Format(time.RFC3339),
 	}

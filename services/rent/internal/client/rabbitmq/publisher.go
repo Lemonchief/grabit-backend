@@ -21,6 +21,7 @@ type BookingEvent struct {
 	ListingTitle    string `json:"listing_title"`
 	RecipientUserID string `json:"recipient_user_id"` // кому слать уведомление
 	ActorUserID     string `json:"actor_user_id"`     // кто инициировал
+	Role            string `json:"role"`              // "owner" | "renter" — роль получателя
 	StartTime       string `json:"start_time"`        // RFC3339
 	EndTime         string `json:"end_time"`
 }

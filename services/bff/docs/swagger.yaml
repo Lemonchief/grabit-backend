@@ -477,8 +477,10 @@ definitions:
         example: "2026-06-01T12:00:00Z"
         type: string
       data:
-        example: '{"booking_id":"...","listing_id":"..."}'
-        type: string
+        description: |-
+          booking.*      → {"booking_id":"...","listing_id":"...","role":"owner|renter"}
+          review.created → {"listing_id":"..."}
+        type: object
       event_type:
         example: booking.created
         type: string

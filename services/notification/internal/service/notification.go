@@ -212,6 +212,7 @@ func (s *NotificationService) HandleBookingEvent(ctx context.Context, event rabb
 	data := map[string]string{
 		"booking_id": event.BookingID,
 		"listing_id": event.ListingID,
+		"role":       event.Role,
 	}
 
 	s.deliver(ctx, recipientID, event.EventType, title, body, recipient.Email, data)

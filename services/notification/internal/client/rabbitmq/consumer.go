@@ -35,6 +35,7 @@ type BookingEvent struct {
 	ListingTitle    string `json:"listing_title"`
 	RecipientUserID string `json:"recipient_user_id"`
 	ActorUserID     string `json:"actor_user_id"`
+	Role            string `json:"role"` // "owner" | "renter" — роль получателя
 	StartTime       string `json:"start_time"`
 	EndTime         string `json:"end_time"`
 }
