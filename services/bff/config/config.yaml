@@ -45,3 +45,6 @@ rent_service:
 
 notification_service:
   addr: "${NOTIFICATION_SERVICE_ADDR}"
+
+chat_service:
+  addr: "${CHAT_SERVICE_ADDR}"

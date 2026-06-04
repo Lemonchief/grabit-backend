@@ -29,6 +29,13 @@ tasks:
       - protoc -I proto proto/notification.proto --go_out=./gen/notification/ --go_opt=paths=source_relative --go-grpc_out=./gen/notification/ --go-grpc_opt=paths=source_relative
       - cd gen/notification && go mod tidy
 
+  gen-chat-proto:
+    desc: "Generate Chat Service gRPC code from proto/chat.proto"
+    cmds:
+      - mkdir -p gen/chat
+      - protoc -I proto proto/chat.proto --go_out=./gen/chat/ --go_opt=paths=source_relative --go-grpc_out=./gen/chat/ --go-grpc_opt=paths=source_relative
+      - cd gen/chat && go mod tidy
+
   swagger-bff:
     desc: "Regenerate Swagger docs for BFF service"
     dir: services/bff

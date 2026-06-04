@@ -7,12 +7,16 @@ replace github.com/GrabIt-org/grabit-backend/gen/user => ../../gen/user
 
 replace github.com/GrabIt-org/grabit-backend/gen/rent => ../../gen/rent
 
+replace github.com/GrabIt-org/grabit-backend/gen/chat => ../../gen/chat
+
 replace github.com/GrabIt-org/grabit-backend/gen/notification => ../../gen/notification
 
 require (
+	github.com/GrabIt-org/grabit-backend/gen/chat v0.0.0-00010101000000-000000000000
 	github.com/GrabIt-org/grabit-backend/gen/notification v0.0.0
 	github.com/GrabIt-org/grabit-backend/gen/rent v0.0.0
 	github.com/GrabIt-org/grabit-backend/gen/user v0.0.0
+	github.com/gorilla/websocket v1.5.3
 	github.com/ilyakaznacheev/cleanenv v1.5.0
 	github.com/redis/go-redis/v9 v9.18.0
 	github.com/swaggo/http-swagger v1.3.4
@@ -38,7 +42,7 @@ require (
 	github.com/kr/pretty v0.3.1 // indirect
 	github.com/mailru/easyjson v0.7.6 // indirect
 	github.com/pmezard/go-difflib v1.0.1-0.20181226105442-5d4384ee4fb2 // indirect
-	github.com/rogpeppe/go-internal v1.14.1 // indirect
+	github.com/rogpeppe/go-internal v1.15.0 // indirect
 	github.com/stretchr/testify v1.11.1 // indirect
 	github.com/swaggo/files v0.0.0-20220610200504-28940afbdbfe // indirect
 	go.uber.org/atomic v1.11.0 // indirect

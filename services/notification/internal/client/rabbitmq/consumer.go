@@ -25,6 +25,7 @@ var routingKeys = []string{
 	"booking.extension_rejected",
 	"booking.ended",
 	"review.created",
+	"message.created",
 }
 
 // BookingEvent — событие изменения бронирования от Rent Service.
@@ -38,6 +39,17 @@ type BookingEvent struct {
 	Role            string `json:"role"` // "owner" | "renter" — роль получателя
 	StartTime       string `json:"start_time"`
 	EndTime         string `json:"end_time"`
+}
+
+// MessageCreatedEvent — событие нового сообщения от Chat Service.
+type MessageCreatedEvent struct {
+	ConversationID string `json:"conversation_id"`
+	MessageID      string `json:"message_id"`
+	SenderID       string `json:"sender_id"`
+	RecipientID    string `json:"recipient_id"`
+	RecipientMuted bool   `json:"recipient_is_muted"`
+	ListingTitle   string `json:"listing_title"`
+	ContentPreview string `json:"content_preview"`
 }
 
 // ReviewCreatedEvent — событие создания отзыва от Rent Service.
@@ -54,6 +66,7 @@ type ReviewCreatedEvent struct {
 type EventHandler interface {
 	HandleBookingEvent(ctx context.Context, event BookingEvent) error
 	HandleReviewEvent(ctx context.Context, event ReviewCreatedEvent) error
+	HandleMessageEvent(ctx context.Context, event MessageCreatedEvent) error
 }
 
 type Consumer struct {
@@ -138,7 +151,8 @@ func (c *Consumer) connect(ctx context.Context) error {
 func (c *Consumer) processMessage(ctx context.Context, msg amqp.Delivery) {
 	var err error
 
-	if msg.RoutingKey == "review.created" {
+	switch msg.RoutingKey {
+	case "review.created":
 		var event ReviewCreatedEvent
 		if err = json.Unmarshal(msg.Body, &event); err != nil {
 			c.log.Error("failed to unmarshal review.created", "error", err)
@@ -146,7 +160,15 @@ func (c *Consumer) processMessage(ctx context.Context, msg amqp.Delivery) {
 			return
 		}
 		err = c.handler.HandleReviewEvent(ctx, event)
-	} else {
+	case "message.created":
+		var event MessageCreatedEvent
+		if err = json.Unmarshal(msg.Body, &event); err != nil {
+			c.log.Error("failed to unmarshal message.created", "error", err)
+			_ = msg.Nack(false, false)
+			return
+		}
+		err = c.handler.HandleMessageEvent(ctx, event)
+	default:
 		var event BookingEvent
 		if err = json.Unmarshal(msg.Body, &event); err != nil {
 			c.log.Error("failed to unmarshal booking event", "routing_key", msg.RoutingKey, "error", err)

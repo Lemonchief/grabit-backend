@@ -11,8 +11,16 @@ import (
 )
 
 type sessionIDKeyType struct{}
+type internalUserIDKeyType struct{}
 
 var sessionIDKey = sessionIDKeyType{}
+var internalUserIDKey = internalUserIDKeyType{}
+
+// InternalUserIDFromCtx возвращает internal user_id из контекста (устанавливается SSO middleware).
+func InternalUserIDFromCtx(ctx context.Context) string {
+	v, _ := ctx.Value(internalUserIDKey).(string)
+	return v
+}
 
 type SSOMiddleware struct {
 	log *slog.Logger
@@ -57,9 +65,11 @@ func (m *SSOMiddleware) VerifySession(next http.Handler) http.Handler {
 		// Кладём session_id в контекст — нужен DeleteUser для отзыва сессии.
 		// Нельзя читать из хедера/куки позже: хедер будет перезаписан access token-ом.
 		ctx := context.WithValue(r.Context(), sessionIDKey, sessionID)
-		// x-internal-user-id автоматически прикрепляется ко всем gRPC-вызовам с этим контекстом.
 		if sessionData.UserID != "" {
+			// x-internal-user-id: в gRPC-метаданных для всех downstream вызовов.
 			ctx = metadata.AppendToOutgoingContext(ctx, "x-internal-user-id", sessionData.UserID)
+			// Также как context.Value для HTTP хендлеров (например, обогащение ответов).
+			ctx = context.WithValue(ctx, internalUserIDKey, sessionData.UserID)
 		}
 		r.Header.Set("Authorization", "Bearer "+sessionData.Token.AccessToken)
 		next.ServeHTTP(w, r.WithContext(ctx))

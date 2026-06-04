@@ -209,6 +209,11 @@ definitions:
         example: "2026-06-15T10:00:00Z"
         type: string
     type: object
+  http.CreateConversationReq:
+    properties:
+      listing_id:
+        type: string
+    type: object
   http.CreateListingReq:
     properties:
       address:
@@ -253,6 +258,11 @@ definitions:
         type: integer
       review_type:
         example: renter_to_listing
+        type: string
+    type: object
+  http.EditMessageReq:
+    properties:
+      content:
         type: string
     type: object
   http.ErrorResponse:
@@ -459,6 +469,11 @@ definitions:
           type: string
         type: array
     type: object
+  http.MarkReadReq:
+    properties:
+      last_message_id:
+        type: string
+    type: object
   http.MediaReorderItemReq:
     properties:
       media_id:
@@ -636,6 +651,11 @@ definitions:
       total:
         example: 42
         type: integer
+    type: object
+  http.SendMessageReq:
+    properties:
+      content:
+        type: string
     type: object
   http.SetAvailabilityReq:
     properties:
@@ -824,6 +844,541 @@ info:
   title: GrabIt BFF API
   version: "1.0"
 paths:
+  /mobile/chat/conversations:
+    get:
+      parameters:
+      - description: Страница (по умолчанию 1)
+        in: query
+        name: page
+        type: integer
+      - description: Размер страницы (по умолчанию 20)
+        in: query
+        name: page_size
+        type: integer
+      - description: Фильтр по объявлению (для владельца)
+        in: query
+        name: listing_id
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  properties:
+                    has_more:
+                      type: boolean
+                    items:
+                      items:
+                        type: object
+                      type: array
+                  type: object
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Список диалогов пользователя
+      tags:
+      - Chat
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: listing_id объявления
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/http.CreateConversationReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  type: object
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "403":
+          description: арендодатель не может открыть чат со своим объявлением
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Создать или получить диалог по объявлению
+      tags:
+      - Chat
+  /mobile/chat/conversations/{id}/messages:
+    get:
+      description: 'Курсорная пагинация: использовать before ИЛИ after, не оба сразу.
+        Сортировка sent_at DESC (новые первыми).'
+      parameters:
+      - description: conversation_id
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: 'cursor: загрузить сообщения старше этого ID (скролл вверх)'
+        in: query
+        name: before
+        type: string
+      - description: 'cursor: загрузить сообщения новее этого ID (reconnect)'
+        in: query
+        name: after
+        type: string
+      - description: Количество (по умолчанию 50)
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  properties:
+                    has_more:
+                      type: boolean
+                    items:
+                      items:
+                        type: object
+                      type: array
+                  type: object
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: История сообщений диалога
+      tags:
+      - Chat
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: conversation_id
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Текст сообщения
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/http.SendMessageReq'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  type: object
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "403":
+          description: заблокирован или rate limit
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "429":
+          description: 'rate limit: 30 сообщений в минуту'
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Отправить сообщение
+      tags:
+      - Chat
+  /mobile/chat/conversations/{id}/messages/{msgID}:
+    delete:
+      description: 'Soft-delete: только своё, только непрочитанное, в течение 5 минут
+        после отправки. Оба участника получают обновление по WebSocket.'
+      parameters:
+      - description: conversation_id
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: message_id
+        in: path
+        name: msgID
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "403":
+          description: уже прочитано, истёк срок или чужое сообщение
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Отозвать сообщение
+      tags:
+      - Chat
+    patch:
+      consumes:
+      - application/json
+      description: Только своё сообщение, в течение 5 минут после отправки (независимо
+        от статуса прочтения). Оба участника получают обновление по WebSocket.
+      parameters:
+      - description: conversation_id
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: message_id
+        in: path
+        name: msgID
+        required: true
+        type: string
+      - description: Новый текст сообщения
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/http.EditMessageReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  type: object
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "403":
+          description: истёк срок или чужое сообщение
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Редактировать сообщение
+      tags:
+      - Chat
+  /mobile/chat/conversations/{id}/mute:
+    delete:
+      parameters:
+      - description: conversation_id
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Снять мьют с диалога
+      tags:
+      - Chat
+    post:
+      description: Подавляет push/email-уведомления для этого диалога. Сообщения по-прежнему
+        доставляются.
+      parameters:
+      - description: conversation_id
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Замьютить диалог
+      tags:
+      - Chat
+  /mobile/chat/conversations/{id}/read:
+    post:
+      consumes:
+      - application/json
+      description: Помечает прочитанными все сообщения до last_message_id включительно.
+        Возвращает обновлённый счётчик непрочитанных.
+      parameters:
+      - description: conversation_id
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: ID последнего прочитанного сообщения
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/http.MarkReadReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  properties:
+                    new_unread_count:
+                      format: int64
+                      type: integer
+                  type: object
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Пометить сообщения прочитанными
+      tags:
+      - Chat
+  /mobile/chat/conversations/{id}/ws:
+    get:
+      description: 'Обновляет HTTP-соединение до WebSocket. Клиент отправляет JSON-сообщения,
+        сервер присылает MessageEvent.\n\nКлиент → сервер: {"type":"message","content":"..."}
+        или {"type":"typing"}\n\nСервер → клиент: MessageEvent JSON с полем kind:
+        KIND_MESSAGE | KIND_SYSTEM | KIND_TYPING.\n\nПри переподключении — сначала
+        вызвать GET /messages?after=<last_id> для догона пропущенных сообщений.'
+      parameters:
+      - description: conversation_id
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "101":
+          description: Switching Protocols
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: 'WebSocket: real-time поток сообщений диалога'
+      tags:
+      - Chat
+  /mobile/chat/unread-count:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  properties:
+                    count:
+                      format: int64
+                      type: integer
+                  type: object
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Общий счётчик непрочитанных сообщений (бейдж в навигации)
+      tags:
+      - Chat
+  /mobile/chat/users/{userID}/block:
+    delete:
+      parameters:
+      - description: ID пользователя для разблокировки
+        in: path
+        name: userID
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Разблокировать пользователя в чате
+      tags:
+      - Chat
+    post:
+      description: Заблокированный пользователь не сможет отправить сообщение. Влияет
+        только на чат.
+      parameters:
+      - description: ID пользователя для блокировки
+        in: path
+        name: userID
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Заблокировать пользователя в чате
+      tags:
+      - Chat
+  /mobile/chat/users/blocked:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  properties:
+                    user_ids:
+                      items:
+                        type: string
+                      type: array
+                  type: object
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Список заблокированных пользователей
+      tags:
+      - Chat
   /mobile/notifications:
     get:
       parameters:
@@ -2660,6 +3215,541 @@ paths:
       summary: Проверить username
       tags:
       - Users
+  /web/chat/conversations:
+    get:
+      parameters:
+      - description: Страница (по умолчанию 1)
+        in: query
+        name: page
+        type: integer
+      - description: Размер страницы (по умолчанию 20)
+        in: query
+        name: page_size
+        type: integer
+      - description: Фильтр по объявлению (для владельца)
+        in: query
+        name: listing_id
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  properties:
+                    has_more:
+                      type: boolean
+                    items:
+                      items:
+                        type: object
+                      type: array
+                  type: object
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Список диалогов пользователя
+      tags:
+      - Chat
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: listing_id объявления
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/http.CreateConversationReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  type: object
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "403":
+          description: арендодатель не может открыть чат со своим объявлением
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Создать или получить диалог по объявлению
+      tags:
+      - Chat
+  /web/chat/conversations/{id}/messages:
+    get:
+      description: 'Курсорная пагинация: использовать before ИЛИ after, не оба сразу.
+        Сортировка sent_at DESC (новые первыми).'
+      parameters:
+      - description: conversation_id
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: 'cursor: загрузить сообщения старше этого ID (скролл вверх)'
+        in: query
+        name: before
+        type: string
+      - description: 'cursor: загрузить сообщения новее этого ID (reconnect)'
+        in: query
+        name: after
+        type: string
+      - description: Количество (по умолчанию 50)
+        in: query
+        name: limit
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  properties:
+                    has_more:
+                      type: boolean
+                    items:
+                      items:
+                        type: object
+                      type: array
+                  type: object
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: История сообщений диалога
+      tags:
+      - Chat
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: conversation_id
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Текст сообщения
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/http.SendMessageReq'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  type: object
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "403":
+          description: заблокирован или rate limit
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "429":
+          description: 'rate limit: 30 сообщений в минуту'
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Отправить сообщение
+      tags:
+      - Chat
+  /web/chat/conversations/{id}/messages/{msgID}:
+    delete:
+      description: 'Soft-delete: только своё, только непрочитанное, в течение 5 минут
+        после отправки. Оба участника получают обновление по WebSocket.'
+      parameters:
+      - description: conversation_id
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: message_id
+        in: path
+        name: msgID
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "403":
+          description: уже прочитано, истёк срок или чужое сообщение
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Отозвать сообщение
+      tags:
+      - Chat
+    patch:
+      consumes:
+      - application/json
+      description: Только своё сообщение, в течение 5 минут после отправки (независимо
+        от статуса прочтения). Оба участника получают обновление по WebSocket.
+      parameters:
+      - description: conversation_id
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: message_id
+        in: path
+        name: msgID
+        required: true
+        type: string
+      - description: Новый текст сообщения
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/http.EditMessageReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  type: object
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "403":
+          description: истёк срок или чужое сообщение
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Редактировать сообщение
+      tags:
+      - Chat
+  /web/chat/conversations/{id}/mute:
+    delete:
+      parameters:
+      - description: conversation_id
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Снять мьют с диалога
+      tags:
+      - Chat
+    post:
+      description: Подавляет push/email-уведомления для этого диалога. Сообщения по-прежнему
+        доставляются.
+      parameters:
+      - description: conversation_id
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Замьютить диалог
+      tags:
+      - Chat
+  /web/chat/conversations/{id}/read:
+    post:
+      consumes:
+      - application/json
+      description: Помечает прочитанными все сообщения до last_message_id включительно.
+        Возвращает обновлённый счётчик непрочитанных.
+      parameters:
+      - description: conversation_id
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: ID последнего прочитанного сообщения
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/http.MarkReadReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  properties:
+                    new_unread_count:
+                      format: int64
+                      type: integer
+                  type: object
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Пометить сообщения прочитанными
+      tags:
+      - Chat
+  /web/chat/conversations/{id}/ws:
+    get:
+      description: 'Обновляет HTTP-соединение до WebSocket. Клиент отправляет JSON-сообщения,
+        сервер присылает MessageEvent.\n\nКлиент → сервер: {"type":"message","content":"..."}
+        или {"type":"typing"}\n\nСервер → клиент: MessageEvent JSON с полем kind:
+        KIND_MESSAGE | KIND_SYSTEM | KIND_TYPING.\n\nПри переподключении — сначала
+        вызвать GET /messages?after=<last_id> для догона пропущенных сообщений.'
+      parameters:
+      - description: conversation_id
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "101":
+          description: Switching Protocols
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: 'WebSocket: real-time поток сообщений диалога'
+      tags:
+      - Chat
+  /web/chat/unread-count:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  properties:
+                    count:
+                      format: int64
+                      type: integer
+                  type: object
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Общий счётчик непрочитанных сообщений (бейдж в навигации)
+      tags:
+      - Chat
+  /web/chat/users/{userID}/block:
+    delete:
+      parameters:
+      - description: ID пользователя для разблокировки
+        in: path
+        name: userID
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Разблокировать пользователя в чате
+      tags:
+      - Chat
+    post:
+      description: Заблокированный пользователь не сможет отправить сообщение. Влияет
+        только на чат.
+      parameters:
+      - description: ID пользователя для блокировки
+        in: path
+        name: userID
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Заблокировать пользователя в чате
+      tags:
+      - Chat
+  /web/chat/users/blocked:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  properties:
+                    user_ids:
+                      items:
+                        type: string
+                      type: array
+                  type: object
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Список заблокированных пользователей
+      tags:
+      - Chat
   /web/notifications:
     get:
       parameters:

@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	chatpb "github.com/GrabIt-org/grabit-backend/gen/chat"
 	pb "github.com/GrabIt-org/grabit-backend/gen/rent"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -56,13 +57,24 @@ type RentClient interface {
 }
 
 // RentHandler реализует все HTTP-обработчики для /rent/ маршрутов.
+// ChatAttacher — минимальный интерфейс для вызова AttachBooking из RentHandler.
+type ChatAttacher interface {
+	AttachBooking(ctx context.Context, token string, req *chatpb.AttachBookingRequest) (*chatpb.ConversationResponse, error)
+}
+
 type RentHandler struct {
 	log  *slog.Logger
 	rent RentClient
+	chat ChatAttacher // опционально: nil-safe
 }
 
 func NewRentHandler(log *slog.Logger, rent RentClient) *RentHandler {
 	return &RentHandler{log: log, rent: rent}
+}
+
+func (h *RentHandler) WithChat(chat ChatAttacher) *RentHandler {
+	h.chat = chat
+	return h
 }
 
 // ─── Request DTOs ─────────────────────────────────────────────────────────────
@@ -933,6 +945,27 @@ func (h *RentHandler) CreateBooking(w http.ResponseWriter, r *http.Request) {
 		writeRentGRPCError(w, err)
 		return
 	}
+
+	// Привязываем бронь к диалогу (создаём диалог если не было).
+	// Ошибку игнорируем — системное сообщение придёт через RabbitMQ consumer.
+	if h.chat != nil {
+		// Используем отдельный контекст: r.Context() отменяется когда хендлер завершается.
+		bgCtx := context.WithoutCancel(r.Context())
+		go func() {
+			listing, err := h.rent.GetListing(bgCtx, req.ListingID, "ru")
+			if err != nil {
+				return
+			}
+			h.chat.AttachBooking(bgCtx, token, &chatpb.AttachBookingRequest{ //nolint:errcheck
+				ListingId:    req.ListingID,
+				RenterId:     resp.RenterId,
+				OwnerId:      listing.OwnerId,
+				BookingId:    resp.BookingId,
+				ListingTitle: listing.Title,
+			})
+		}()
+	}
+
 	writeSuccess(w, http.StatusCreated, toBookingResp(resp))
 }
 

@@ -244,6 +244,68 @@ func (s *NotificationService) HandleReviewEvent(ctx context.Context, event rabbi
 	return nil
 }
 
+func (s *NotificationService) HandleMessageEvent(ctx context.Context, event rabbitmq.MessageCreatedEvent) error {
+	recipientID, err := uuid.Parse(event.RecipientID)
+	if err != nil {
+		return fmt.Errorf("invalid recipient_id: %w", err)
+	}
+
+	recipient, err := s.contacts.GetContactByUserID(ctx, event.RecipientID)
+	if err != nil {
+		return fmt.Errorf("get recipient contact: %w", err)
+	}
+
+	title := event.ListingTitle
+	if title == "" {
+		title = "Новое сообщение"
+	}
+	body := event.ContentPreview
+
+	data := map[string]string{
+		"conversation_id": event.ConversationID,
+	}
+
+	prefs, err := s.repo.GetPreferencesOrDefault(ctx, recipientID)
+	if err != nil {
+		s.log.Error("failed to get preferences", "user_id", recipientID, "error", err)
+		return nil
+	}
+
+	dataJSON, err := json.Marshal(data)
+	if err != nil {
+		return nil
+	}
+
+	// Inbox — всегда
+	if prefs.InboxEnabled {
+		if _, inboxErr := s.repo.InsertNotification(ctx, postgres.Notification{
+			UserID:    recipientID,
+			EventType: "message.created",
+			Title:     title,
+			Body:      body,
+			Data:      string(dataJSON),
+		}); inboxErr != nil {
+			s.log.Error("failed to insert inbox notification", "user_id", recipientID, "error", inboxErr)
+		}
+	}
+
+	// Push/email — только если не замьючен
+	if !event.RecipientMuted {
+		if prefs.EmailEnabled && s.email != nil {
+			if emailErr := s.email.Send(ctx, recipient.Email, title, body); emailErr != nil {
+				s.log.Warn("failed to send email", "user_id", recipientID, "error", emailErr)
+			}
+		}
+		if prefs.MobilePushEnabled {
+			s.sendFCM(ctx, recipientID, title, body, data)
+		}
+		if prefs.BrowserPushEnabled {
+			s.sendWebPush(ctx, recipientID, title, body, data)
+		}
+	}
+	return nil
+}
+
 // deliver применяет все каналы доставки согласно настройкам пользователя.
 // Ошибки каналов логируются, но не останавливают доставку через остальные каналы.
 // Inbox — источник правды, идёт первым.

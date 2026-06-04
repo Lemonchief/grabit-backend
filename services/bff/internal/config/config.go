@@ -16,6 +16,7 @@ type Config struct {
 	UserService         UserServiceConfig         `yaml:"user_service"`
 	RentService         RentServiceConfig         `yaml:"rent_service"`
 	NotificationService NotificationServiceConfig `yaml:"notification_service"`
+	ChatService         ChatServiceConfig         `yaml:"chat_service"`
 }
 
 type HTTPConfig struct {
@@ -69,6 +70,10 @@ type RentServiceConfig struct {
 
 type NotificationServiceConfig struct {
 	Addr string `yaml:"addr" env:"NOTIFICATION_SERVICE_ADDR" env-default:"localhost:50053"`
+}
+
+type ChatServiceConfig struct {
+	Addr string `yaml:"addr" env:"CHAT_SERVICE_ADDR" env-default:"localhost:50054"`
 }
 
 func MustLoad() *Config {

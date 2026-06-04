@@ -257,6 +257,25 @@ services:
     networks:
       - proxy
 
+  postgres-chat:
+    image: postgres:17-alpine
+    container_name: chat-db
+    restart: unless-stopped
+    volumes:
+      - chat-db-data:/var/lib/postgresql/data
+    environment:
+      POSTGRES_DB: chat_db
+      POSTGRES_USER: ${CHAT_DB_USER}
+      POSTGRES_PASSWORD: ${CHAT_DB_PASSWORD}
+    healthcheck:
+      test: ["CMD", "pg_isready", "-q", "-d", "chat_db", "-U", "${CHAT_DB_USER}"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    networks:
+      - proxy
+
   mailhog:
     image: mailhog/mailhog:v1.0.1
     container_name: mailhog
@@ -278,6 +297,7 @@ volumes:
   minio-data:
   rabbitmq-data:
   notification-db-data:
+  chat-db-data:
 
 networks:
   keycloak:

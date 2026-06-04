@@ -10,7 +10,7 @@ import (
 	"github.com/swaggo/swag"
 )
 
-func NewRouter(log *slog.Logger, allowedOrigins []string, ssoH *SSOHandler, ssoM *SSOMiddleware, userH *UserHandler, rentH *RentHandler, notificationH *NotificationHandler) http.Handler {
+func NewRouter(log *slog.Logger, allowedOrigins []string, ssoH *SSOHandler, ssoM *SSOMiddleware, userH *UserHandler, rentH *RentHandler, notificationH *NotificationHandler, chatH *ChatHandler) http.Handler {
 	mux := http.NewServeMux()
 
 	// Healthcheck
@@ -120,6 +120,27 @@ func NewRouter(log *slog.Logger, allowedOrigins []string, ssoH *SSOHandler, ssoM
 	// --- NOTIFICATIONS: protected — mobile only (FCM device tokens) ---
 	mux.Handle("POST /api/v1/mobile/notifications/devices", ssoM.VerifySession(http.HandlerFunc(notificationH.RegisterDeviceToken)))
 	mux.Handle("DELETE /api/v1/mobile/notifications/devices/{token}", ssoM.VerifySession(http.HandlerFunc(notificationH.UnregisterDeviceToken)))
+
+	// --- CHAT: protected (all require auth) ---
+	for _, prefix := range []string{"web", "mobile"} {
+		p := "/api/v1/" + prefix
+		mux.Handle("POST "+p+"/chat/conversations", ssoM.VerifySession(http.HandlerFunc(chatH.GetOrCreateConversation)))
+		mux.Handle("GET "+p+"/chat/conversations", ssoM.VerifySession(http.HandlerFunc(chatH.GetConversations)))
+		mux.Handle("GET "+p+"/chat/unread-count", ssoM.VerifySession(http.HandlerFunc(chatH.GetUnreadCount)))
+		mux.Handle("GET "+p+"/chat/conversations/{id}/messages", ssoM.VerifySession(http.HandlerFunc(chatH.GetMessages)))
+		mux.Handle("POST "+p+"/chat/conversations/{id}/messages", ssoM.VerifySession(http.HandlerFunc(chatH.SendMessage)))
+		mux.Handle("POST "+p+"/chat/conversations/{id}/read", ssoM.VerifySession(http.HandlerFunc(chatH.MarkRead)))
+		mux.Handle("DELETE "+p+"/chat/conversations/{id}/messages/{msgID}", ssoM.VerifySession(http.HandlerFunc(chatH.DeleteMessage)))
+		mux.Handle("PATCH "+p+"/chat/conversations/{id}/messages/{msgID}", ssoM.VerifySession(http.HandlerFunc(chatH.EditMessage)))
+		mux.Handle("POST "+p+"/chat/conversations/{id}/mute", ssoM.VerifySession(http.HandlerFunc(chatH.MuteConversation)))
+		mux.Handle("DELETE "+p+"/chat/conversations/{id}/mute", ssoM.VerifySession(http.HandlerFunc(chatH.UnmuteConversation)))
+		mux.Handle("POST "+p+"/chat/users/{userID}/block", ssoM.VerifySession(http.HandlerFunc(chatH.BlockUser)))
+		mux.Handle("DELETE "+p+"/chat/users/{userID}/block", ssoM.VerifySession(http.HandlerFunc(chatH.UnblockUser)))
+		mux.Handle("GET "+p+"/chat/users/blocked", ssoM.VerifySession(http.HandlerFunc(chatH.GetBlockedUsers)))
+		// WebSocket: SSO middleware не может проксировать WS (он пишет в ResponseWriter),
+		// поэтому WS хендлер сам читает токен из Authorization хедера через tokenFromRequest.
+		mux.Handle("GET "+p+"/chat/conversations/{id}/ws", ssoM.VerifySession(http.HandlerFunc(chatH.StreamWS)))
+	}
 
 	var handler http.Handler = mux
 	handler = RequestLog(log)(handler)
