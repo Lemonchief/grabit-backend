@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 
@@ -104,11 +105,19 @@ func (c *Client) DeleteMedia(ctx context.Context, objectKey string) error {
 }
 
 // GenerateVideoUploadURL возвращает presigned PUT URL для прямой загрузки видео в MinIO (TTL 15 мин).
+// SDK строит URL на основе внутреннего endpoint (minio:9000), поэтому заменяем scheme+host на publicEndpoint.
+// Query-параметры подписи остаются валидными — подпись привязана к bucket/key, а не к hostname.
 func (c *Client) GenerateVideoUploadURL(ctx context.Context, objectKey string) (string, error) {
 	u, err := c.mc.PresignedPutObject(ctx, c.bucket, objectKey, 15*time.Minute)
 	if err != nil {
 		return "", fmt.Errorf("minio PresignedPutObject: %w", err)
 	}
+	pub, err := url.Parse(c.publicEndpoint)
+	if err != nil {
+		return "", fmt.Errorf("parse publicEndpoint: %w", err)
+	}
+	u.Scheme = pub.Scheme
+	u.Host = pub.Host
 	return u.String(), nil
 }
 

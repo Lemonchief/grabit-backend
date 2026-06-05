@@ -23,9 +23,10 @@ import (
 )
 
 type App struct {
-	GRPCSrv *grpcserver.Server
-	cancel  context.CancelFunc
-	log     *slog.Logger
+	GRPCSrv   *grpcserver.Server
+	cancel    context.CancelFunc
+	log       *slog.Logger
+	publisher *chatrabbitmq.Publisher
 }
 
 func New(ctx context.Context, log *slog.Logger, cfg *config.Config) *App {
@@ -62,7 +63,11 @@ func New(ctx context.Context, log *slog.Logger, cfg *config.Config) *App {
 
 	// ── 4. Repository & Service ──────────────────────────────────────────────
 	repo := postgres.New(pool, cfg.Postgres.DSN)
-	publisher := chatrabbitmq.NewPublisher(cfg.RabbitMQ.URL)
+	publisher := chatrabbitmq.NewPublisher(cfg.RabbitMQ.URL, cfg.RabbitMQ.ReconnectWait, log)
+	if err = publisher.Connect(ctx); err != nil {
+		log.Error("failed to connect rabbitmq publisher", "error", err)
+		panic(err)
+	}
 	svc := service.New(log, repo, publisher)
 
 	// ── 5. gRPC handler + server ─────────────────────────────────────────────
@@ -82,11 +87,12 @@ func New(ctx context.Context, log *slog.Logger, cfg *config.Config) *App {
 	consumer := chatrabbitmq.NewConsumer(cfg.RabbitMQ.URL, cfg.RabbitMQ.ReconnectWait, log, svc)
 	go consumer.Run(consumerCtx)
 
-	return &App{GRPCSrv: grpcSrv, cancel: cancel, log: log}
+	return &App{GRPCSrv: grpcSrv, cancel: cancel, log: log, publisher: publisher}
 }
 
 func (a *App) Shutdown() {
 	a.cancel()
+	a.publisher.Close()
 }
 
 func runMigrations(dsn string, log *slog.Logger) error {
