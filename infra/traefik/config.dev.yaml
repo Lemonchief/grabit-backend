@@ -13,6 +13,24 @@
 #        servers:
 #          - url: "http://host.docker.internal:5173"
 
+http:
+  middlewares:
+    minio-cors:
+      headers:
+        accessControlAllowOriginList:
+          - "https://grabit.test"
+          - "http://localhost:5173"
+        accessControlAllowMethods:
+          - "GET"
+          - "PUT"
+          - "HEAD"
+          - "OPTIONS"
+        accessControlAllowHeaders:
+          - "*"
+        accessControlExposeHeaders:
+          - "ETag"
+        accessControlMaxAge: 86400
+
 tls:
   certificates:
     - certFile: /etc/traefik/cert/localhost.pem

@@ -54,7 +54,6 @@ func New(ctx context.Context, log *slog.Logger, cfg *config.Config) *App {
 		cfg.Minio.Bucket,
 		cfg.Minio.PublicEndpoint,
 		cfg.Minio.UseSSL,
-		cfg.Minio.CORSOrigins,
 	)
 	if err != nil {
 		log.Error("failed to init minio", "error", err)

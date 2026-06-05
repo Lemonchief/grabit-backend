@@ -11,7 +11,6 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/minio/minio-go/v7"
-	"github.com/minio/minio-go/v7/pkg/cors"
 	"github.com/minio/minio-go/v7/pkg/credentials"
 )
 
@@ -38,10 +37,9 @@ type Client struct {
 	presignMC      *minio.Client
 	bucket         string
 	publicEndpoint string
-	corsOrigins    []string
 }
 
-func New(endpoint, accessKey, secretKey, bucket, publicEndpoint string, useSSL bool, corsOrigins []string) (*Client, error) {
+func New(endpoint, accessKey, secretKey, bucket, publicEndpoint string, useSSL bool) (*Client, error) {
 	mc, err := minio.New(endpoint, &minio.Options{
 		Creds:  credentials.NewStaticV4(accessKey, secretKey, ""),
 		Secure: useSSL,
@@ -62,7 +60,7 @@ func New(endpoint, accessKey, secretKey, bucket, publicEndpoint string, useSSL b
 		return nil, fmt.Errorf("minio.New: presign: %w", err)
 	}
 
-	return &Client{mc: mc, presignMC: presignMC, bucket: bucket, publicEndpoint: publicEndpoint, corsOrigins: corsOrigins}, nil
+	return &Client{mc: mc, presignMC: presignMC, bucket: bucket, publicEndpoint: publicEndpoint}, nil
 }
 
 // URL строит публичный URL из objectKey.
@@ -74,7 +72,7 @@ func (c *Client) URL(objectKey string) string {
 	return fmt.Sprintf("%s/%s/%s", c.publicEndpoint, c.bucket, objectKey)
 }
 
-// EnsureBucket создаёт bucket если его нет, выставляет публичную bucket policy и CORS.
+// EnsureBucket создаёт bucket если его нет и выставляет публичную bucket policy.
 func (c *Client) EnsureBucket(ctx context.Context) error {
 	exists, err := c.mc.BucketExists(ctx, c.bucket)
 	if err != nil {
@@ -87,18 +85,6 @@ func (c *Client) EnsureBucket(ctx context.Context) error {
 	}
 	if err = c.mc.SetBucketPolicy(ctx, c.bucket, publicReadPolicy(c.bucket)); err != nil {
 		return fmt.Errorf("minio SetBucketPolicy: %w", err)
-	}
-	if len(c.corsOrigins) > 0 {
-		corsConfig := cors.NewConfig([]cors.Rule{{
-			AllowedOrigin: c.corsOrigins,
-			AllowedMethod: []string{"PUT", "GET", "HEAD"},
-			AllowedHeader: []string{"*"},
-			ExposeHeader:  []string{"ETag"},
-			MaxAgeSeconds: 86400,
-		}})
-		if err = c.mc.SetBucketCors(ctx, c.bucket, corsConfig); err != nil {
-			return fmt.Errorf("minio SetBucketCors: %w", err)
-		}
 	}
 	return nil
 }

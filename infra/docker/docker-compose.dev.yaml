@@ -177,6 +177,7 @@ services:
       - "traefik.http.routers.minio-api.entrypoints=https"
       - "traefik.http.routers.minio-api.rule=Host(`media.test`)"
       - "traefik.http.routers.minio-api.tls=true"
+      - "traefik.http.routers.minio-api.middlewares=minio-cors@file"
       - "traefik.http.routers.minio-api.service=minio-api"
       - "traefik.http.services.minio-api.loadbalancer.server.port=9000"
 
