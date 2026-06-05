@@ -660,7 +660,9 @@ func (h *RentHandler) UploadListingPhoto(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	resp, err := h.rent.UploadListingPhoto(r.Context(), token, &pb.UploadListingPhotoRequest{
+	ctx, cancel := context.WithTimeout(r.Context(), 60*time.Second)
+	defer cancel()
+	resp, err := h.rent.UploadListingPhoto(ctx, token, &pb.UploadListingPhotoRequest{
 		ListingId: listingID,
 		Data:      data,
 		SortOrder: int32(sortOrderInt),
@@ -722,7 +724,7 @@ func (h *RentHandler) ConfirmListingVideoUpload(w http.ResponseWriter, r *http.R
 	listingID := r.PathValue("id")
 
 	var body ConfirmVideoUploadReq
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.ObjectKey == "" {
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.ObjectKey == "" || body.SortOrder < 1 {
 		writeError(w, http.StatusBadRequest, "object_key and sort_order required")
 		return
 	}

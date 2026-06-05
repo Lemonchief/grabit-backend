@@ -37,12 +37,13 @@ type PostgresConfig struct {
 }
 
 type MinioConfig struct {
-	Endpoint       string `yaml:"endpoint" env:"MINIO_ENDPOINT" env-default:"localhost:9000"`
-	AccessKey      string `yaml:"access_key" env:"MINIO_ACCESS_KEY" env-required:"true"`
-	SecretKey      string `yaml:"secret_key" env:"MINIO_SECRET_KEY" env-required:"true"`
-	Bucket         string `yaml:"bucket" env-default:"listing-media"`
-	UseSSL         bool   `yaml:"use_ssl" env-default:"false"`
-	PublicEndpoint string `yaml:"public_endpoint" env:"MINIO_PUBLIC_ENDPOINT" env-default:"http://localhost:9000"`
+	Endpoint       string   `yaml:"endpoint" env:"MINIO_ENDPOINT" env-default:"localhost:9000"`
+	AccessKey      string   `yaml:"access_key" env:"MINIO_ACCESS_KEY" env-required:"true"`
+	SecretKey      string   `yaml:"secret_key" env:"MINIO_SECRET_KEY" env-required:"true"`
+	Bucket         string   `yaml:"bucket" env-default:"listing-media"`
+	UseSSL         bool     `yaml:"use_ssl" env-default:"false"`
+	PublicEndpoint string   `yaml:"public_endpoint" env:"MINIO_PUBLIC_ENDPOINT" env-default:"http://localhost:9000"`
+	CORSOrigins    []string `yaml:"cors_origins"`
 }
 
 type RabbitMQConfig struct {

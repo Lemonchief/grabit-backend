@@ -16,6 +16,9 @@ minio:
   bucket: "listing-media"
   use_ssl: false
   public_endpoint: "https://media.test"
+  cors_origins:
+    - "https://grabit.test"
+    - "http://localhost:5173"
 
 rabbitmq:
   reconnect_wait: 5s

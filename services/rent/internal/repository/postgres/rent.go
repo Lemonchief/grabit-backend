@@ -23,6 +23,7 @@ var (
 	ErrInvalidState        = errors.New("invalid state transition")
 	ErrAlreadyReviewed     = errors.New("review already exists")
 	ErrMediaLimitReached   = errors.New("media limit reached")
+	ErrMediaCountMismatch  = errors.New("all existing media items must be included in reorder request")
 	ErrInvalidSortOrder    = errors.New("invalid sort_order")
 	ErrDuplicateSortOrder  = errors.New("sort_order already taken")
 	ErrUnsupportedFileType = errors.New("unsupported file type: only JPEG, PNG, WebP allowed")

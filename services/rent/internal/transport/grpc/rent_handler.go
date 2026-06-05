@@ -625,6 +625,8 @@ func (h *Handler) mapErr(op string, err error) error {
 		return status.Error(codes.AlreadyExists, "review already exists")
 	case errors.Is(err, postgres.ErrMediaLimitReached):
 		return status.Error(codes.FailedPrecondition, err.Error())
+	case errors.Is(err, postgres.ErrMediaCountMismatch):
+		return status.Error(codes.InvalidArgument, err.Error())
 	case errors.Is(err, postgres.ErrInvalidSortOrder):
 		return status.Error(codes.InvalidArgument, err.Error())
 	case errors.Is(err, postgres.ErrDuplicateSortOrder):

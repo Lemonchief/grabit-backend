@@ -319,6 +319,8 @@ func (s *RentService) ConfirmVideoUpload(ctx context.Context, callerID, listingI
 		return nil, fmt.Errorf("service.ConfirmVideoUpload: stat: %w", err)
 	}
 	if !exists {
+		s.log.Warn("ConfirmVideoUpload: object not in MinIO — прямой PUT на presigned URL (шаг 2) скорее всего не выполнен",
+			"object_key", objectKey, "listing_id", listingID, "caller_id", callerID)
 		return nil, postgres.ErrNotFound
 	}
 
@@ -394,7 +396,7 @@ func (s *RentService) ReorderMedia(ctx context.Context, callerID, listingID uuid
 		return fmt.Errorf("service.ReorderMedia: %w", err)
 	}
 	if count != len(items) {
-		return postgres.ErrMediaLimitReached
+		return postgres.ErrMediaCountMismatch
 	}
 
 	return s.repo.ReorderMedia(ctx, listingID, mediaType, items)
