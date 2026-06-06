@@ -50,7 +50,10 @@ service RentService {
   rpc ApproveBooking(ApproveBookingRequest)           returns (BookingResponse);
   rpc RejectBooking(RejectBookingRequest)             returns (BookingResponse);
   rpc CancelBooking(CancelBookingRequest)             returns (BookingResponse);
-  rpc ExtendBooking(ExtendBookingRequest)             returns (BookingResponse);
+  rpc RequestExtension(RequestExtensionRequest)       returns (BookingExtensionResponse);
+  rpc ApproveExtension(ExtensionActionRequest)        returns (BookingResponse);
+  rpc RejectExtension(ExtensionActionRequest)         returns (BookingExtensionResponse);
+  rpc MarkNoShow(MarkNoShowRequest)                   returns (BookingResponse);
 
   // === Отзывы ===
   rpc CreateReview(CreateReviewRequest)             returns (ReviewResponse);
@@ -315,22 +318,39 @@ message CancelBookingRequest {
   optional string reason    = 2;
 }
 
-message ExtendBookingRequest {
+message RequestExtensionRequest {
   string booking_id   = 1;
   string new_end_time = 2;  // RFC3339
 }
 
+message ExtensionActionRequest {
+  string booking_id = 1;
+}
+
+message BookingExtensionResponse {
+  string id           = 1;
+  string booking_id   = 2;
+  string new_end_time = 3;  // RFC3339
+  string status       = 4;  // "pending" | "approved" | "rejected"
+  google.protobuf.Timestamp created_at = 5;
+  google.protobuf.Timestamp updated_at = 6;
+}
+
+message MarkNoShowRequest { string booking_id = 1; }
+
 message BookingResponse {
-  string booking_id  = 1;
-  string listing_id  = 2;
-  string renter_id   = 3;  // internal user UUID
-  int32  quantity    = 4;
-  string start_time  = 5;  // RFC3339
-  string end_time    = 6;  // RFC3339
-  string status      = 7;
-  double total_price = 8;
-  google.protobuf.Timestamp created_at = 9;
-  google.protobuf.Timestamp updated_at = 10;
+  string booking_id           = 1;
+  string listing_id           = 2;
+  string renter_id            = 3;  // internal user UUID
+  int32  quantity             = 4;
+  string start_time           = 5;  // RFC3339
+  string end_time             = 6;  // RFC3339
+  string status               = 7;
+  optional string cancelled_by = 8; // "owner" | "renter" | "system"; только при status=cancelled
+  double total_price          = 9;
+  google.protobuf.Timestamp created_at = 10;
+  google.protobuf.Timestamp updated_at = 11;
+  optional BookingExtensionResponse pending_extension = 12; // только при status=active
 }
 
 // BookingListingInfo — краткая информация об объявлении внутри списка бронирований.
@@ -348,16 +368,17 @@ message BookingListingInfo {
 
 // BookingListItem — элемент списка бронирований с вложенным объявлением.
 message BookingListItem {
-  string booking_id  = 1;
-  string renter_id   = 2;
-  int32  quantity    = 3;
-  string start_time  = 4;  // RFC3339
-  string end_time    = 5;  // RFC3339
-  string status      = 6;
-  double total_price = 7;
-  google.protobuf.Timestamp created_at = 8;
-  google.protobuf.Timestamp updated_at = 9;
-  BookingListingInfo listing = 10;
+  string booking_id            = 1;
+  string renter_id             = 2;
+  int32  quantity              = 3;
+  string start_time            = 4;  // RFC3339
+  string end_time              = 5;  // RFC3339
+  string status                = 6;
+  optional string cancelled_by = 7; // "owner" | "renter" | "system"; только при status=cancelled
+  double total_price           = 8;
+  google.protobuf.Timestamp created_at = 9;
+  google.protobuf.Timestamp updated_at = 10;
+  BookingListingInfo listing   = 11;
 }
 
 message GetBookingsResponse {

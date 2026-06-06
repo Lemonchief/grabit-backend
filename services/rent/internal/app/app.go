@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"strings"
+	"time"
 
 	pb "github.com/GrabIt-org/grabit-backend/gen/rent"
 	grpcserver "github.com/GrabIt-org/grabit-backend/services/rent/internal/app/grpc"
@@ -82,7 +83,21 @@ func New(ctx context.Context, log *slog.Logger, cfg *config.Config) *App {
 	repo := postgres.New(pool)
 	rentSvc := service.New(log, repo, minioClient, pub, cfg.Media)
 
-	// ── 7. gRPC handler + server ─────────────────────────────────────────────
+	// ── 7. Auto-transition worker ─────────────────────────────────────────────
+	go func() {
+		ticker := time.NewTicker(time.Minute)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-ticker.C:
+				rentSvc.RunAutoTransitions(ctx)
+			}
+		}
+	}()
+
+	// ── 8. gRPC handler + server ─────────────────────────────────────────────
 	handler := transport.NewHandler(log, rentSvc)
 
 	grpcSrv := grpcserver.NewServer(log, cfg.GRPC.Port,

@@ -242,10 +242,37 @@ func (c *Client) CancelBooking(ctx context.Context, token string, req *pb.Cancel
 	return resp, nil
 }
 
-func (c *Client) ExtendBooking(ctx context.Context, token string, req *pb.ExtendBookingRequest) (*pb.BookingResponse, error) {
-	resp, err := c.client.ExtendBooking(withToken(ctx, token), req)
+func (c *Client) RequestExtension(ctx context.Context, token, bookingID, newEndTime string) (*pb.BookingExtensionResponse, error) {
+	resp, err := c.client.RequestExtension(withToken(ctx, token), &pb.RequestExtensionRequest{
+		BookingId:  bookingID,
+		NewEndTime: newEndTime,
+	})
 	if err != nil {
-		return nil, fmt.Errorf("RentService.ExtendBooking: %w", err)
+		return nil, fmt.Errorf("RentService.RequestExtension: %w", err)
+	}
+	return resp, nil
+}
+
+func (c *Client) ApproveExtension(ctx context.Context, token, bookingID string) (*pb.BookingResponse, error) {
+	resp, err := c.client.ApproveExtension(withToken(ctx, token), &pb.ExtensionActionRequest{BookingId: bookingID})
+	if err != nil {
+		return nil, fmt.Errorf("RentService.ApproveExtension: %w", err)
+	}
+	return resp, nil
+}
+
+func (c *Client) RejectExtension(ctx context.Context, token, bookingID string) (*pb.BookingExtensionResponse, error) {
+	resp, err := c.client.RejectExtension(withToken(ctx, token), &pb.ExtensionActionRequest{BookingId: bookingID})
+	if err != nil {
+		return nil, fmt.Errorf("RentService.RejectExtension: %w", err)
+	}
+	return resp, nil
+}
+
+func (c *Client) MarkNoShow(ctx context.Context, token, bookingID string) (*pb.BookingResponse, error) {
+	resp, err := c.client.MarkNoShow(withToken(ctx, token), &pb.MarkNoShowRequest{BookingId: bookingID})
+	if err != nil {
+		return nil, fmt.Errorf("RentService.MarkNoShow: %w", err)
 	}
 	return resp, nil
 }

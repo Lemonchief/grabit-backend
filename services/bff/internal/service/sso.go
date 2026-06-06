@@ -108,7 +108,24 @@ func (s *SSOService) GetValidSession(ctx context.Context, sessionID, clientType 
 			s.log.Error("failed to refresh session", "op", op, "session_id", sessionID, "error", err)
 			return nil, fmt.Errorf("%s: refresh failed: %w", op, err)
 		}
-		return newData, nil
+		data = newData
+	}
+
+	// Если при логине User Service был недоступен, user_id в сессии пустой.
+	// Пробуем восстановить — иначе Rent Service отклонит запрос из-за отсутствия x-internal-user-id.
+	if data.UserID == "" && s.userSvc != nil {
+		userID, _, healErr := s.userSvc.CreateUser(ctx, data.Token.AccessToken)
+		if healErr == nil && userID != "" {
+			data.UserID = userID
+			ttl := s.calculateTTL(data.Token, clientType)
+			if saveErr := s.repo.Save(ctx, sessionID, data, ttl); saveErr != nil {
+				s.log.Warn("session heal: failed to persist user_id", "op", op, "session_id", sessionID, "error", saveErr)
+			} else {
+				s.log.Info("session healed: user_id populated", "op", op, "session_id", sessionID)
+			}
+		} else if healErr != nil {
+			s.log.Warn("session heal: user service unavailable", "op", op, "session_id", sessionID, "error", healErr)
+		}
 	}
 
 	return data, nil

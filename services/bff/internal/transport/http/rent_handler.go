@@ -51,7 +51,10 @@ type RentClient interface {
 	ApproveBooking(ctx context.Context, token, bookingID string) (*pb.BookingResponse, error)
 	RejectBooking(ctx context.Context, token string, req *pb.RejectBookingRequest) (*pb.BookingResponse, error)
 	CancelBooking(ctx context.Context, token string, req *pb.CancelBookingRequest) (*pb.BookingResponse, error)
-	ExtendBooking(ctx context.Context, token string, req *pb.ExtendBookingRequest) (*pb.BookingResponse, error)
+	RequestExtension(ctx context.Context, token, bookingID, newEndTime string) (*pb.BookingExtensionResponse, error)
+	ApproveExtension(ctx context.Context, token, bookingID string) (*pb.BookingResponse, error)
+	RejectExtension(ctx context.Context, token, bookingID string) (*pb.BookingExtensionResponse, error)
+	MarkNoShow(ctx context.Context, token, bookingID string) (*pb.BookingResponse, error)
 
 	CreateReview(ctx context.Context, token string, req *pb.CreateReviewRequest) (*pb.ReviewResponse, error)
 }
@@ -127,7 +130,7 @@ type CreateBookingReq struct {
 	EndTime   string `json:"end_time"   example:"2026-06-15T12:00:00Z"`
 }
 
-type ExtendBookingReq struct {
+type RequestExtensionReq struct {
 	NewEndTime string `json:"new_end_time" example:"2026-06-15T15:00:00Z"`
 }
 
@@ -239,17 +242,28 @@ type AvailableSlotsResp struct {
 	AvailableHours []int32 `json:"available_hours"`
 }
 
+type BookingExtensionResp struct {
+	ID         string `json:"id"           example:"770e8400-e29b-41d4-a716-446655440099"`
+	BookingID  string `json:"booking_id"   example:"550e8400-e29b-41d4-a716-446655440000"`
+	NewEndTime string `json:"new_end_time" example:"2026-06-15T15:00:00Z"`
+	Status     string `json:"status"       example:"pending"`
+	CreatedAt  string `json:"created_at"   example:"2026-06-14T10:00:00Z"`
+	UpdatedAt  string `json:"updated_at"   example:"2026-06-14T10:00:00Z"`
+}
+
 type BookingResp struct {
-	BookingID  string  `json:"booking_id"  example:"550e8400-e29b-41d4-a716-446655440000"`
-	ListingID  string  `json:"listing_id"  example:"550e8400-e29b-41d4-a716-446655440001"`
-	RenterID   string  `json:"renter_id"   example:"660e8400-e29b-41d4-a716-446655440002"`
-	Quantity   int32   `json:"quantity"    example:"1"`
-	StartTime  string  `json:"start_time"  example:"2026-06-15T10:00:00Z"`
-	EndTime    string  `json:"end_time"    example:"2026-06-15T12:00:00Z"`
-	Status     string  `json:"status"      example:"pending"`
-	TotalPrice float64 `json:"total_price" example:"300.00"`
-	CreatedAt  string  `json:"created_at"  example:"2026-05-20T08:00:00Z"`
-	UpdatedAt  string  `json:"updated_at"  example:"2026-05-20T08:00:00Z"`
+	BookingID        string                `json:"booking_id"                   example:"550e8400-e29b-41d4-a716-446655440000"`
+	ListingID        string                `json:"listing_id"                   example:"550e8400-e29b-41d4-a716-446655440001"`
+	RenterID         string                `json:"renter_id"                    example:"660e8400-e29b-41d4-a716-446655440002"`
+	Quantity         int32                 `json:"quantity"                     example:"1"`
+	StartTime        string                `json:"start_time"                   example:"2026-06-15T10:00:00Z"`
+	EndTime          string                `json:"end_time"                     example:"2026-06-15T12:00:00Z"`
+	Status           string                `json:"status"                       example:"pending"`
+	CancelledBy      *string               `json:"cancelled_by,omitempty"       example:"renter"`
+	TotalPrice       float64               `json:"total_price"                  example:"300.00"`
+	CreatedAt        string                `json:"created_at"                   example:"2026-05-20T08:00:00Z"`
+	UpdatedAt        string                `json:"updated_at"                   example:"2026-05-20T08:00:00Z"`
+	PendingExtension *BookingExtensionResp `json:"pending_extension,omitempty"`
 }
 
 type BookingListingInfoResp struct {
@@ -265,16 +279,17 @@ type BookingListingInfoResp struct {
 }
 
 type BookingListItemResp struct {
-	BookingID  string                 `json:"booking_id"  example:"550e8400-e29b-41d4-a716-446655440000"`
-	RenterID   string                 `json:"renter_id"   example:"660e8400-e29b-41d4-a716-446655440002"`
-	Quantity   int32                  `json:"quantity"    example:"1"`
-	StartTime  string                 `json:"start_time"  example:"2026-06-15T10:00:00Z"`
-	EndTime    string                 `json:"end_time"    example:"2026-06-15T12:00:00Z"`
-	Status     string                 `json:"status"      example:"pending"`
-	TotalPrice float64                `json:"total_price" example:"300.00"`
-	CreatedAt  string                 `json:"created_at"  example:"2026-05-20T08:00:00Z"`
-	UpdatedAt  string                 `json:"updated_at"  example:"2026-05-20T08:00:00Z"`
-	Listing    BookingListingInfoResp `json:"listing"`
+	BookingID   string                 `json:"booking_id"              example:"550e8400-e29b-41d4-a716-446655440000"`
+	RenterID    string                 `json:"renter_id"               example:"660e8400-e29b-41d4-a716-446655440002"`
+	Quantity    int32                  `json:"quantity"                example:"1"`
+	StartTime   string                 `json:"start_time"              example:"2026-06-15T10:00:00Z"`
+	EndTime     string                 `json:"end_time"                example:"2026-06-15T12:00:00Z"`
+	Status      string                 `json:"status"                  example:"pending"`
+	CancelledBy *string                `json:"cancelled_by,omitempty"  example:"renter"`
+	TotalPrice  float64                `json:"total_price"             example:"300.00"`
+	CreatedAt   string                 `json:"created_at"              example:"2026-05-20T08:00:00Z"`
+	UpdatedAt   string                 `json:"updated_at"              example:"2026-05-20T08:00:00Z"`
+	Listing     BookingListingInfoResp `json:"listing"`
 }
 
 type GetBookingsResp struct {
@@ -997,7 +1012,7 @@ func (h *RentHandler) GetBooking(w http.ResponseWriter, r *http.Request) {
 // @Tags         Rent/Bookings
 // @Security     BearerAuth
 // @Produce      json
-// @Param        status     query  string  false  "Фильтр по статусу (pending | approved | active | completed | rejected | cancelled)"
+// @Param        status     query  string  false  "Фильтр по статусу (pending | approved | rejected | active | completed | cancelled | no_show)"
 // @Param        page       query  int     false  "Страница"
 // @Param        page_size  query  int     false  "Размер страницы"
 // @Success      200  {object}  APIResponse{data=GetBookingsResp}
@@ -1027,7 +1042,7 @@ func (h *RentHandler) GetRenterBookings(w http.ResponseWriter, r *http.Request) 
 // @Tags         Rent/Bookings
 // @Security     BearerAuth
 // @Produce      json
-// @Param        status     query  string  false  "Фильтр по статусу"
+// @Param        status     query  string  false  "Фильтр по статусу (pending | approved | rejected | active | completed | cancelled | no_show)"
 // @Param        page       query  int     false  "Страница"
 // @Param        page_size  query  int     false  "Размер страницы"
 // @Success      200  {object}  APIResponse{data=GetBookingsResp}
@@ -1058,7 +1073,7 @@ func (h *RentHandler) GetOwnerBookings(w http.ResponseWriter, r *http.Request) {
 // @Security     BearerAuth
 // @Produce      json
 // @Param        id         path   string  true   "ID объявления"
-// @Param        status     query  string  false  "Фильтр по статусу"
+// @Param        status     query  string  false  "Фильтр по статусу (pending | approved | rejected | active | completed | cancelled | no_show)"
 // @Param        page       query  int     false  "Страница"
 // @Param        page_size  query  int     false  "Размер страницы"
 // @Success      200  {object}  APIResponse{data=GetBookingsResp}
@@ -1164,33 +1179,104 @@ func (h *RentHandler) CancelBooking(w http.ResponseWriter, r *http.Request) {
 	writeSuccess(w, http.StatusOK, toBookingResp(resp))
 }
 
-// ExtendBooking godoc
-// @Summary      Продлить бронирование
+// RequestExtension godoc
+// @Summary      Запрос на продление аренды
+// @Description  Арендатор запрашивает продление активной аренды. Владелец должен одобрить или отклонить.
 // @Tags         Rent/Bookings
 // @Security     BearerAuth
 // @Accept       json
 // @Produce      json
-// @Param        id    path  string           true  "ID бронирования"
-// @Param        body  body  ExtendBookingReq true  "Новое время окончания"
-// @Success      200  {object}  APIResponse{data=BookingResp}
+// @Param        id    path  string               true  "ID бронирования"
+// @Param        body  body  RequestExtensionReq  true  "Новое время окончания"
+// @Success      201  {object}  APIResponse{data=BookingExtensionResp}
 // @Failure      400  {object}  ErrorResponse
 // @Failure      401  {object}  ErrorResponse
 // @Failure      403  {object}  ErrorResponse
 // @Failure      404  {object}  ErrorResponse
-// @Failure      409  {object}  ErrorResponse  "Новый слот уже занят"
-// @Router       /web/rent/bookings/{id}/extend [post]
-// @Router       /mobile/rent/bookings/{id}/extend [post]
-func (h *RentHandler) ExtendBooking(w http.ResponseWriter, r *http.Request) {
+// @Failure      409  {object}  ErrorResponse  "Запрос уже существует или слот занят"
+// @Router       /web/rent/bookings/{id}/extension [post]
+// @Router       /mobile/rent/bookings/{id}/extension [post]
+func (h *RentHandler) RequestExtension(w http.ResponseWriter, r *http.Request) {
 	token := tokenFromRequest(r)
-	var req ExtendBookingReq
+	var req RequestExtensionReq
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		writeError(w, http.StatusBadRequest, "invalid request body")
 		return
 	}
-	resp, err := h.rent.ExtendBooking(r.Context(), token, &pb.ExtendBookingRequest{
-		BookingId:  r.PathValue("id"),
-		NewEndTime: req.NewEndTime,
-	})
+	resp, err := h.rent.RequestExtension(r.Context(), token, r.PathValue("id"), req.NewEndTime)
+	if err != nil {
+		writeRentGRPCError(w, err)
+		return
+	}
+	writeSuccess(w, http.StatusCreated, toBookingExtensionResp(resp))
+}
+
+// ApproveExtension godoc
+// @Summary      Одобрить продление аренды
+// @Description  Владелец одобряет pending-запрос на продление.
+// @Tags         Rent/Bookings
+// @Security     BearerAuth
+// @Produce      json
+// @Param        id  path  string  true  "ID бронирования"
+// @Success      200  {object}  APIResponse{data=BookingResp}
+// @Failure      400  {object}  ErrorResponse
+// @Failure      401  {object}  ErrorResponse
+// @Failure      403  {object}  ErrorResponse
+// @Failure      404  {object}  ErrorResponse  "Нет pending-запроса на продление"
+// @Failure      409  {object}  ErrorResponse  "Слот уже занят"
+// @Router       /web/rent/bookings/{id}/extension/approve [post]
+// @Router       /mobile/rent/bookings/{id}/extension/approve [post]
+func (h *RentHandler) ApproveExtension(w http.ResponseWriter, r *http.Request) {
+	token := tokenFromRequest(r)
+	resp, err := h.rent.ApproveExtension(r.Context(), token, r.PathValue("id"))
+	if err != nil {
+		writeRentGRPCError(w, err)
+		return
+	}
+	writeSuccess(w, http.StatusOK, toBookingResp(resp))
+}
+
+// RejectExtension godoc
+// @Summary      Отклонить продление аренды
+// @Description  Владелец отклоняет pending-запрос на продление.
+// @Tags         Rent/Bookings
+// @Security     BearerAuth
+// @Produce      json
+// @Param        id  path  string  true  "ID бронирования"
+// @Success      200  {object}  APIResponse{data=BookingExtensionResp}
+// @Failure      400  {object}  ErrorResponse
+// @Failure      401  {object}  ErrorResponse
+// @Failure      403  {object}  ErrorResponse
+// @Failure      404  {object}  ErrorResponse  "Нет pending-запроса на продление"
+// @Router       /web/rent/bookings/{id}/extension/reject [post]
+// @Router       /mobile/rent/bookings/{id}/extension/reject [post]
+func (h *RentHandler) RejectExtension(w http.ResponseWriter, r *http.Request) {
+	token := tokenFromRequest(r)
+	resp, err := h.rent.RejectExtension(r.Context(), token, r.PathValue("id"))
+	if err != nil {
+		writeRentGRPCError(w, err)
+		return
+	}
+	writeSuccess(w, http.StatusOK, toBookingExtensionResp(resp))
+}
+
+// MarkNoShow godoc
+// @Summary      Отметить неявку арендатора
+// @Description  Доступно owner-у в первые 60 минут после начала аренды (статус active).
+// @Tags         Rent/Bookings
+// @Security     BearerAuth
+// @Produce      json
+// @Param        id  path  string  true  "ID бронирования"
+// @Success      200  {object}  APIResponse{data=BookingResp}
+// @Failure      401  {object}  ErrorResponse
+// @Failure      403  {object}  ErrorResponse
+// @Failure      404  {object}  ErrorResponse
+// @Failure      409  {object}  ErrorResponse  "Бронирование не активно или прошло 60 минут"
+// @Router       /web/rent/bookings/{id}/no-show [post]
+// @Router       /mobile/rent/bookings/{id}/no-show [post]
+func (h *RentHandler) MarkNoShow(w http.ResponseWriter, r *http.Request) {
+	token := tokenFromRequest(r)
+	resp, err := h.rent.MarkNoShow(r.Context(), token, r.PathValue("id"))
 	if err != nil {
 		writeRentGRPCError(w, err)
 		return
@@ -1372,16 +1458,33 @@ func toSearchListingsResp(resp *pb.SearchListingsResponse) SearchListingsResp {
 	return r
 }
 
+func toBookingExtensionResp(ext *pb.BookingExtensionResponse) BookingExtensionResp {
+	r := BookingExtensionResp{
+		ID:         ext.Id,
+		BookingID:  ext.BookingId,
+		NewEndTime: ext.NewEndTime,
+		Status:     ext.Status,
+	}
+	if ext.CreatedAt != nil {
+		r.CreatedAt = ext.CreatedAt.AsTime().Format(time.RFC3339)
+	}
+	if ext.UpdatedAt != nil {
+		r.UpdatedAt = ext.UpdatedAt.AsTime().Format(time.RFC3339)
+	}
+	return r
+}
+
 func toBookingResp(b *pb.BookingResponse) BookingResp {
 	r := BookingResp{
-		BookingID:  b.BookingId,
-		ListingID:  b.ListingId,
-		RenterID:   b.RenterId,
-		Quantity:   b.Quantity,
-		StartTime:  b.StartTime,
-		EndTime:    b.EndTime,
-		Status:     b.Status,
-		TotalPrice: b.TotalPrice,
+		BookingID:   b.BookingId,
+		ListingID:   b.ListingId,
+		RenterID:    b.RenterId,
+		Quantity:    b.Quantity,
+		StartTime:   b.StartTime,
+		EndTime:     b.EndTime,
+		Status:      b.Status,
+		CancelledBy: b.CancelledBy,
+		TotalPrice:  b.TotalPrice,
 	}
 	if b.CreatedAt != nil {
 		r.CreatedAt = b.CreatedAt.AsTime().Format(time.RFC3339)
@@ -1389,18 +1492,23 @@ func toBookingResp(b *pb.BookingResponse) BookingResp {
 	if b.UpdatedAt != nil {
 		r.UpdatedAt = b.UpdatedAt.AsTime().Format(time.RFC3339)
 	}
+	if b.PendingExtension != nil {
+		ext := toBookingExtensionResp(b.PendingExtension)
+		r.PendingExtension = &ext
+	}
 	return r
 }
 
 func toBookingListItemResp(b *pb.BookingListItem) BookingListItemResp {
 	r := BookingListItemResp{
-		BookingID:  b.BookingId,
-		RenterID:   b.RenterId,
-		Quantity:   b.Quantity,
-		StartTime:  b.StartTime,
-		EndTime:    b.EndTime,
-		Status:     b.Status,
-		TotalPrice: b.TotalPrice,
+		BookingID:   b.BookingId,
+		RenterID:    b.RenterId,
+		Quantity:    b.Quantity,
+		StartTime:   b.StartTime,
+		EndTime:     b.EndTime,
+		Status:      b.Status,
+		CancelledBy: b.CancelledBy,
+		TotalPrice:  b.TotalPrice,
 	}
 	if b.CreatedAt != nil {
 		r.CreatedAt = b.CreatedAt.AsTime().Format(time.RFC3339)

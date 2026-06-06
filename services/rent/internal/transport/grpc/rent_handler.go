@@ -43,7 +43,10 @@ type RentServiceServer interface {
 	ApproveBooking(ctx context.Context, callerID, bookingID uuid.UUID) (*postgres.Booking, error)
 	RejectBooking(ctx context.Context, callerID, bookingID uuid.UUID) (*postgres.Booking, error)
 	CancelBooking(ctx context.Context, callerID, bookingID uuid.UUID) (*postgres.Booking, error)
-	ExtendBooking(ctx context.Context, callerID, bookingID uuid.UUID, newEnd time.Time) (*postgres.Booking, error)
+	RequestExtension(ctx context.Context, callerID, bookingID uuid.UUID, newEndTime time.Time) (*postgres.BookingExtension, error)
+	ApproveExtension(ctx context.Context, callerID, bookingID uuid.UUID) (*postgres.Booking, error)
+	RejectExtension(ctx context.Context, callerID, bookingID uuid.UUID) (*postgres.BookingExtension, error)
+	MarkNoShow(ctx context.Context, callerID, bookingID uuid.UUID) (*postgres.Booking, error)
 	CreateReview(ctx context.Context, callerID uuid.UUID, bookingID uuid.UUID, reviewType string, rating int32, comment string) (*postgres.Review, error)
 	GetListingReviews(ctx context.Context, listingID uuid.UUID, page, pageSize int32) ([]postgres.Review, int64, error)
 	GetUserReviews(ctx context.Context, userID uuid.UUID, page, pageSize int32) ([]postgres.Review, int64, error)
@@ -531,7 +534,7 @@ func (h *Handler) CancelBooking(ctx context.Context, req *pb.CancelBookingReques
 	return toBookingPB(b), nil
 }
 
-func (h *Handler) ExtendBooking(ctx context.Context, req *pb.ExtendBookingRequest) (*pb.BookingResponse, error) {
+func (h *Handler) RequestExtension(ctx context.Context, req *pb.RequestExtensionRequest) (*pb.BookingExtensionResponse, error) {
 	callerID, err := h.requireAuth(ctx)
 	if err != nil {
 		return nil, err
@@ -540,13 +543,61 @@ func (h *Handler) ExtendBooking(ctx context.Context, req *pb.ExtendBookingReques
 	if err != nil {
 		return nil, status.Error(codes.InvalidArgument, "invalid booking_id")
 	}
-	newEnd, err := time.Parse(time.RFC3339, req.NewEndTime)
+	newEndTime, err := time.Parse(time.RFC3339, req.NewEndTime)
 	if err != nil {
 		return nil, status.Error(codes.InvalidArgument, "invalid new_end_time")
 	}
-	b, err := h.svc.ExtendBooking(ctx, callerID, bookingID, newEnd)
+	ext, err := h.svc.RequestExtension(ctx, callerID, bookingID, newEndTime)
 	if err != nil {
-		return nil, h.mapErr("ExtendBooking", err)
+		return nil, h.mapErr("RequestExtension", err)
+	}
+	return toBookingExtensionPB(ext), nil
+}
+
+func (h *Handler) ApproveExtension(ctx context.Context, req *pb.ExtensionActionRequest) (*pb.BookingResponse, error) {
+	callerID, err := h.requireAuth(ctx)
+	if err != nil {
+		return nil, err
+	}
+	bookingID, err := uuid.Parse(req.BookingId)
+	if err != nil {
+		return nil, status.Error(codes.InvalidArgument, "invalid booking_id")
+	}
+	b, err := h.svc.ApproveExtension(ctx, callerID, bookingID)
+	if err != nil {
+		return nil, h.mapErr("ApproveExtension", err)
+	}
+	return toBookingPB(b), nil
+}
+
+func (h *Handler) RejectExtension(ctx context.Context, req *pb.ExtensionActionRequest) (*pb.BookingExtensionResponse, error) {
+	callerID, err := h.requireAuth(ctx)
+	if err != nil {
+		return nil, err
+	}
+	bookingID, err := uuid.Parse(req.BookingId)
+	if err != nil {
+		return nil, status.Error(codes.InvalidArgument, "invalid booking_id")
+	}
+	ext, err := h.svc.RejectExtension(ctx, callerID, bookingID)
+	if err != nil {
+		return nil, h.mapErr("RejectExtension", err)
+	}
+	return toBookingExtensionPB(ext), nil
+}
+
+func (h *Handler) MarkNoShow(ctx context.Context, req *pb.MarkNoShowRequest) (*pb.BookingResponse, error) {
+	callerID, err := h.requireAuth(ctx)
+	if err != nil {
+		return nil, err
+	}
+	bookingID, err := uuid.Parse(req.BookingId)
+	if err != nil {
+		return nil, status.Error(codes.InvalidArgument, "invalid booking_id")
+	}
+	b, err := h.svc.MarkNoShow(ctx, callerID, bookingID)
+	if err != nil {
+		return nil, h.mapErr("MarkNoShow", err)
 	}
 	return toBookingPB(b), nil
 }
@@ -732,31 +783,48 @@ func toListingsSummaryPB(listings []postgres.Listing) []*pb.ListingSummaryRespon
 }
 
 func toBookingPB(b *postgres.Booking) *pb.BookingResponse {
-	return &pb.BookingResponse{
-		BookingId:  b.ID.String(),
-		ListingId:  b.ListingID.String(),
-		RenterId:   b.RenterID.String(),
-		Quantity:   b.Quantity,
-		StartTime:  b.StartTime.UTC().Format(time.RFC3339),
-		EndTime:    b.EndTime.UTC().Format(time.RFC3339),
-		Status:     b.Status,
-		TotalPrice: b.TotalPrice,
-		CreatedAt:  timestamppb.New(b.CreatedAt),
-		UpdatedAt:  timestamppb.New(b.UpdatedAt),
+	resp := &pb.BookingResponse{
+		BookingId:   b.ID.String(),
+		ListingId:   b.ListingID.String(),
+		RenterId:    b.RenterID.String(),
+		Quantity:    b.Quantity,
+		StartTime:   b.StartTime.UTC().Format(time.RFC3339),
+		EndTime:     b.EndTime.UTC().Format(time.RFC3339),
+		Status:      b.Status,
+		CancelledBy: b.CancelledBy,
+		TotalPrice:  b.TotalPrice,
+		CreatedAt:   timestamppb.New(b.CreatedAt),
+		UpdatedAt:   timestamppb.New(b.UpdatedAt),
+	}
+	if b.PendingExtension != nil {
+		resp.PendingExtension = toBookingExtensionPB(b.PendingExtension)
+	}
+	return resp
+}
+
+func toBookingExtensionPB(ext *postgres.BookingExtension) *pb.BookingExtensionResponse {
+	return &pb.BookingExtensionResponse{
+		Id:         ext.ID.String(),
+		BookingId:  ext.BookingID.String(),
+		NewEndTime: ext.NewEndTime.UTC().Format(time.RFC3339),
+		Status:     ext.Status,
+		CreatedAt:  timestamppb.New(ext.CreatedAt),
+		UpdatedAt:  timestamppb.New(ext.UpdatedAt),
 	}
 }
 
 func toBookingListItemPB(b *postgres.BookingListItem) *pb.BookingListItem {
 	item := &pb.BookingListItem{
-		BookingId:  b.ID.String(),
-		RenterId:   b.RenterID.String(),
-		Quantity:   b.Quantity,
-		StartTime:  b.StartTime.UTC().Format(time.RFC3339),
-		EndTime:    b.EndTime.UTC().Format(time.RFC3339),
-		Status:     b.Status,
-		TotalPrice: b.TotalPrice,
-		CreatedAt:  timestamppb.New(b.CreatedAt),
-		UpdatedAt:  timestamppb.New(b.UpdatedAt),
+		BookingId:   b.ID.String(),
+		RenterId:    b.RenterID.String(),
+		Quantity:    b.Quantity,
+		StartTime:   b.StartTime.UTC().Format(time.RFC3339),
+		EndTime:     b.EndTime.UTC().Format(time.RFC3339),
+		Status:      b.Status,
+		CancelledBy: b.CancelledBy,
+		TotalPrice:  b.TotalPrice,
+		CreatedAt:   timestamppb.New(b.CreatedAt),
+		UpdatedAt:   timestamppb.New(b.UpdatedAt),
 		Listing: &pb.BookingListingInfo{
 			ListingId:    b.Listing.ListingID.String(),
 			OwnerId:      b.Listing.OwnerID.String(),

@@ -101,7 +101,8 @@ CREATE TABLE bookings (
     quantity      INT           NOT NULL DEFAULT 1 CHECK (quantity > 0),
     booking_range TSTZRANGE     NOT NULL,
     status        TEXT          NOT NULL DEFAULT 'pending'
-                  CHECK (status IN ('pending', 'approved', 'rejected', 'active', 'completed', 'cancelled')),
+                  CHECK (status IN ('pending', 'approved', 'rejected', 'active', 'completed', 'cancelled', 'no_show')),
+    cancelled_by  TEXT          CHECK (cancelled_by IN ('owner', 'renter', 'system')),
     total_price   NUMERIC(12,2) NOT NULL,
     created_at    TIMESTAMPTZ   NOT NULL DEFAULT NOW(),
     updated_at    TIMESTAMPTZ   NOT NULL DEFAULT NOW()
@@ -111,6 +112,22 @@ CREATE INDEX idx_bookings_listing ON bookings(listing_id, status);
 CREATE INDEX idx_bookings_renter  ON bookings(renter_id);
 CREATE INDEX idx_bookings_range   ON bookings USING GIST(listing_id, booking_range)
     WHERE status IN ('pending', 'approved', 'active');
+
+-- ─── Запросы на продление ────────────────────────────────────────────────────
+
+CREATE TABLE booking_extensions (
+    id           UUID        PRIMARY KEY DEFAULT gen_random_uuid(),
+    booking_id   UUID        NOT NULL REFERENCES bookings(id),
+    new_end_time TIMESTAMPTZ NOT NULL,
+    status       TEXT        NOT NULL DEFAULT 'pending'
+                 CHECK (status IN ('pending', 'approved', 'rejected')),
+    created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- не более одного pending-запроса на бронь одновременно
+CREATE UNIQUE INDEX booking_extensions_one_pending ON booking_extensions(booking_id) WHERE status = 'pending';
+CREATE INDEX idx_extensions_booking ON booking_extensions(booking_id);
 
 -- ─── Отзывы ───────────────────────────────────────────────────────────────────
 

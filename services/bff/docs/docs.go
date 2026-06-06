@@ -1336,7 +1336,7 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "type": "string",
-                        "description": "Фильтр по статусу",
+                        "description": "Фильтр по статусу (pending | approved | rejected | active | completed | cancelled | no_show)",
                         "name": "status",
                         "in": "query"
                     },
@@ -1398,7 +1398,7 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "type": "string",
-                        "description": "Фильтр по статусу (pending | approved | active | completed | rejected | cancelled)",
+                        "description": "Фильтр по статусу (pending | approved | rejected | active | completed | cancelled | no_show)",
                         "name": "status",
                         "in": "query"
                     },
@@ -1631,13 +1631,14 @@ const docTemplate = `{
                 }
             }
         },
-        "/mobile/rent/bookings/{id}/extend": {
+        "/mobile/rent/bookings/{id}/extension": {
             "post": {
                 "security": [
                     {
                         "BearerAuth": []
                     }
                 ],
+                "description": "Арендатор запрашивает продление активной аренды. Владелец должен одобрить или отклонить.",
                 "consumes": [
                     "application/json"
                 ],
@@ -1647,7 +1648,7 @@ const docTemplate = `{
                 "tags": [
                     "Rent/Bookings"
                 ],
-                "summary": "Продлить бронирование",
+                "summary": "Запрос на продление аренды",
                 "parameters": [
                     {
                         "type": "string",
@@ -1662,8 +1663,84 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/http.ExtendBookingReq"
+                            "$ref": "#/definitions/http.RequestExtensionReq"
                         }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/http.APIResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/http.BookingExtensionResp"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/http.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/http.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/http.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/http.ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Запрос уже существует или слот занят",
+                        "schema": {
+                            "$ref": "#/definitions/http.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/mobile/rent/bookings/{id}/extension/approve": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Владелец одобряет pending-запрос на продление.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Rent/Bookings"
+                ],
+                "summary": "Одобрить продление аренды",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID бронирования",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
                     }
                 ],
                 "responses": {
@@ -1704,13 +1781,153 @@ const docTemplate = `{
                         }
                     },
                     "404": {
+                        "description": "Нет pending-запроса на продление",
+                        "schema": {
+                            "$ref": "#/definitions/http.ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Слот уже занят",
+                        "schema": {
+                            "$ref": "#/definitions/http.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/mobile/rent/bookings/{id}/extension/reject": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Владелец отклоняет pending-запрос на продление.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Rent/Bookings"
+                ],
+                "summary": "Отклонить продление аренды",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID бронирования",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/http.APIResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/http.BookingExtensionResp"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/http.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/http.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/http.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Нет pending-запроса на продление",
+                        "schema": {
+                            "$ref": "#/definitions/http.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/mobile/rent/bookings/{id}/no-show": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Доступно owner-у в первые 60 минут после начала аренды (статус active).",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Rent/Bookings"
+                ],
+                "summary": "Отметить неявку арендатора",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID бронирования",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/http.APIResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/http.BookingResp"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/http.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/http.ErrorResponse"
+                        }
+                    },
+                    "404": {
                         "description": "Not Found",
                         "schema": {
                             "$ref": "#/definitions/http.ErrorResponse"
                         }
                     },
                     "409": {
-                        "description": "Новый слот уже занят",
+                        "description": "Бронирование не активно или прошло 60 минут",
                         "schema": {
                             "$ref": "#/definitions/http.ErrorResponse"
                         }
@@ -2441,7 +2658,7 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
-                        "description": "Фильтр по статусу",
+                        "description": "Фильтр по статусу (pending | approved | rejected | active | completed | cancelled | no_show)",
                         "name": "status",
                         "in": "query"
                     },
@@ -5245,7 +5462,7 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "type": "string",
-                        "description": "Фильтр по статусу",
+                        "description": "Фильтр по статусу (pending | approved | rejected | active | completed | cancelled | no_show)",
                         "name": "status",
                         "in": "query"
                     },
@@ -5307,7 +5524,7 @@ const docTemplate = `{
                 "parameters": [
                     {
                         "type": "string",
-                        "description": "Фильтр по статусу (pending | approved | active | completed | rejected | cancelled)",
+                        "description": "Фильтр по статусу (pending | approved | rejected | active | completed | cancelled | no_show)",
                         "name": "status",
                         "in": "query"
                     },
@@ -5540,13 +5757,14 @@ const docTemplate = `{
                 }
             }
         },
-        "/web/rent/bookings/{id}/extend": {
+        "/web/rent/bookings/{id}/extension": {
             "post": {
                 "security": [
                     {
                         "BearerAuth": []
                     }
                 ],
+                "description": "Арендатор запрашивает продление активной аренды. Владелец должен одобрить или отклонить.",
                 "consumes": [
                     "application/json"
                 ],
@@ -5556,7 +5774,7 @@ const docTemplate = `{
                 "tags": [
                     "Rent/Bookings"
                 ],
-                "summary": "Продлить бронирование",
+                "summary": "Запрос на продление аренды",
                 "parameters": [
                     {
                         "type": "string",
@@ -5571,8 +5789,84 @@ const docTemplate = `{
                         "in": "body",
                         "required": true,
                         "schema": {
-                            "$ref": "#/definitions/http.ExtendBookingReq"
+                            "$ref": "#/definitions/http.RequestExtensionReq"
                         }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Created",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/http.APIResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/http.BookingExtensionResp"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/http.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/http.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/http.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/http.ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Запрос уже существует или слот занят",
+                        "schema": {
+                            "$ref": "#/definitions/http.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/web/rent/bookings/{id}/extension/approve": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Владелец одобряет pending-запрос на продление.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Rent/Bookings"
+                ],
+                "summary": "Одобрить продление аренды",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID бронирования",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
                     }
                 ],
                 "responses": {
@@ -5613,13 +5907,153 @@ const docTemplate = `{
                         }
                     },
                     "404": {
+                        "description": "Нет pending-запроса на продление",
+                        "schema": {
+                            "$ref": "#/definitions/http.ErrorResponse"
+                        }
+                    },
+                    "409": {
+                        "description": "Слот уже занят",
+                        "schema": {
+                            "$ref": "#/definitions/http.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/web/rent/bookings/{id}/extension/reject": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Владелец отклоняет pending-запрос на продление.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Rent/Bookings"
+                ],
+                "summary": "Отклонить продление аренды",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID бронирования",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/http.APIResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/http.BookingExtensionResp"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/http.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/http.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/http.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Нет pending-запроса на продление",
+                        "schema": {
+                            "$ref": "#/definitions/http.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
+        "/web/rent/bookings/{id}/no-show": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Доступно owner-у в первые 60 минут после начала аренды (статус active).",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Rent/Bookings"
+                ],
+                "summary": "Отметить неявку арендатора",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID бронирования",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/http.APIResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/http.BookingResp"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/http.ErrorResponse"
+                        }
+                    },
+                    "403": {
+                        "description": "Forbidden",
+                        "schema": {
+                            "$ref": "#/definitions/http.ErrorResponse"
+                        }
+                    },
+                    "404": {
                         "description": "Not Found",
                         "schema": {
                             "$ref": "#/definitions/http.ErrorResponse"
                         }
                     },
                     "409": {
-                        "description": "Новый слот уже занят",
+                        "description": "Бронирование не активно или прошло 60 минут",
                         "schema": {
                             "$ref": "#/definitions/http.ErrorResponse"
                         }
@@ -6350,7 +6784,7 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
-                        "description": "Фильтр по статусу",
+                        "description": "Фильтр по статусу (pending | approved | rejected | active | completed | cancelled | no_show)",
                         "name": "status",
                         "in": "query"
                     },
@@ -7830,12 +8264,45 @@ const docTemplate = `{
                 }
             }
         },
+        "http.BookingExtensionResp": {
+            "type": "object",
+            "properties": {
+                "booking_id": {
+                    "type": "string",
+                    "example": "550e8400-e29b-41d4-a716-446655440000"
+                },
+                "created_at": {
+                    "type": "string",
+                    "example": "2026-06-14T10:00:00Z"
+                },
+                "id": {
+                    "type": "string",
+                    "example": "770e8400-e29b-41d4-a716-446655440099"
+                },
+                "new_end_time": {
+                    "type": "string",
+                    "example": "2026-06-15T15:00:00Z"
+                },
+                "status": {
+                    "type": "string",
+                    "example": "pending"
+                },
+                "updated_at": {
+                    "type": "string",
+                    "example": "2026-06-14T10:00:00Z"
+                }
+            }
+        },
         "http.BookingListItemResp": {
             "type": "object",
             "properties": {
                 "booking_id": {
                     "type": "string",
                     "example": "550e8400-e29b-41d4-a716-446655440000"
+                },
+                "cancelled_by": {
+                    "type": "string",
+                    "example": "renter"
                 },
                 "created_at": {
                     "type": "string",
@@ -7922,6 +8389,10 @@ const docTemplate = `{
                     "type": "string",
                     "example": "550e8400-e29b-41d4-a716-446655440000"
                 },
+                "cancelled_by": {
+                    "type": "string",
+                    "example": "renter"
+                },
                 "created_at": {
                     "type": "string",
                     "example": "2026-05-20T08:00:00Z"
@@ -7933,6 +8404,9 @@ const docTemplate = `{
                 "listing_id": {
                     "type": "string",
                     "example": "550e8400-e29b-41d4-a716-446655440001"
+                },
+                "pending_extension": {
+                    "$ref": "#/definitions/http.BookingExtensionResp"
                 },
                 "quantity": {
                     "type": "integer",
@@ -8171,15 +8645,6 @@ const docTemplate = `{
                 "session_id": {
                     "type": "string",
                     "example": "550e8400-e29b-41d4-a716-446655440000"
-                }
-            }
-        },
-        "http.ExtendBookingReq": {
-            "type": "object",
-            "properties": {
-                "new_end_time": {
-                    "type": "string",
-                    "example": "2026-06-15T15:00:00Z"
                 }
             }
         },
@@ -8617,6 +9082,15 @@ const docTemplate = `{
                 "reason": {
                     "type": "string",
                     "example": "Уже сдано другому арендатору"
+                }
+            }
+        },
+        "http.RequestExtensionReq": {
+            "type": "object",
+            "properties": {
+                "new_end_time": {
+                    "type": "string",
+                    "example": "2026-06-15T15:00:00Z"
                 }
             }
         },

@@ -340,17 +340,31 @@ func (s *Service) InsertSystemMessage(ctx context.Context, listingID, renterID u
 // ── Booking system messages ───────────────────────────────────────────────────
 
 var bookingEventTexts = map[string]func(start, end string) string{
-	"booking.created":   func(s, e string) string { return "Бронь создана: " + s + " — " + e },
-	"booking.confirmed": func(_, _ string) string { return "Бронь подтверждена" },
-	"booking.rejected":  func(_, _ string) string { return "Бронь отклонена" },
-	"booking.cancelled": func(_, _ string) string { return "Бронь отменена" },
+	"booking.created":             func(s, e string) string { return "Бронь создана: " + s + " — " + e },
+	"booking.confirmed":           func(_, _ string) string { return "Бронь подтверждена" },
+	"booking.rejected":            func(_, _ string) string { return "Бронь отклонена" },
+	"booking.cancelled":           func(_, _ string) string { return "Бронь отменена" },
+	"booking.expired":             func(_, _ string) string { return "Заявка автоматически отменена" },
+	"booking.active":              func(_, _ string) string { return "Аренда началась" },
+	"booking.completed":           func(_, _ string) string { return "Аренда завершена" },
+	"booking.no_show":             func(_, _ string) string { return "Владелец отметил неявку" },
+	"booking.extension_requested": func(_, _ string) string { return "Запрос на продление аренды" },
+	"booking.extended":            func(_, _ string) string { return "Аренда продлена" },
+	"booking.extension_rejected":  func(_, _ string) string { return "Продление аренды отклонено" },
 }
 
 var bookingEventTypes = map[string]string{
-	"booking.created":   "booking_created",
-	"booking.confirmed": "booking_confirmed",
-	"booking.rejected":  "booking_rejected",
-	"booking.cancelled": "booking_cancelled",
+	"booking.created":             "booking_created",
+	"booking.confirmed":           "booking_confirmed",
+	"booking.rejected":            "booking_rejected",
+	"booking.cancelled":           "booking_cancelled",
+	"booking.expired":             "booking_expired",
+	"booking.active":              "booking_active",
+	"booking.completed":           "booking_completed",
+	"booking.no_show":             "booking_no_show",
+	"booking.extension_requested": "booking_extension_requested",
+	"booking.extended":            "booking_extended",
+	"booking.extension_rejected":  "booking_extension_rejected",
 }
 
 func (s *Service) HandleBookingEvent(ctx context.Context, event rabbitmq.BookingEvent) error {

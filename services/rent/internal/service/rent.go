@@ -47,8 +47,17 @@ type RentRepository interface {
 	CreateBooking(ctx context.Context, p postgres.CreateBookingParams) (*postgres.Booking, error)
 	GetBooking(ctx context.Context, bookingID uuid.UUID) (*postgres.Booking, error)
 	ListBookings(ctx context.Context, p postgres.ListBookingsParams) ([]postgres.BookingListItem, int64, error)
-	UpdateBookingStatus(ctx context.Context, bookingID uuid.UUID, status string) (*postgres.Booking, error)
+	UpdateBookingStatus(ctx context.Context, bookingID uuid.UUID, status string, cancelledBy *string) (*postgres.Booking, error)
 	ExtendBooking(ctx context.Context, bookingID uuid.UUID, newEnd time.Time) (*postgres.Booking, error)
+	ExpirePendingBookings(ctx context.Context) ([]postgres.Booking, error)
+	ActivateApprovedBookings(ctx context.Context) ([]postgres.Booking, error)
+	CompleteActiveBookings(ctx context.Context) ([]postgres.Booking, error)
+
+	// Booking Extensions
+	CreateExtensionRequest(ctx context.Context, bookingID uuid.UUID, newEndTime time.Time) (*postgres.BookingExtension, error)
+	GetPendingExtension(ctx context.Context, bookingID uuid.UUID) (*postgres.BookingExtension, error)
+	UpdateExtensionStatus(ctx context.Context, extensionID uuid.UUID, status string) (*postgres.BookingExtension, error)
+	RejectPendingExtension(ctx context.Context, bookingID uuid.UUID) (*postgres.BookingExtension, error)
 
 	// Reviews
 	CreateReview(ctx context.Context, p postgres.CreateReviewParams) (*postgres.Review, error)
@@ -481,8 +490,19 @@ func (s *RentService) GetBooking(ctx context.Context, callerID, bookingID uuid.U
 	if err != nil {
 		return nil, err
 	}
-	if !s.isBookingParticipant(ctx, callerID, b) {
-		return nil, postgres.ErrForbidden
+	if b.RenterID != callerID {
+		listing, err := s.repo.GetListing(ctx, b.ListingID)
+		if err != nil {
+			return nil, err
+		}
+		if listing.OwnerID != callerID {
+			return nil, postgres.ErrForbidden
+		}
+	}
+	if b.Status == "active" {
+		if ext, extErr := s.repo.GetPendingExtension(ctx, bookingID); extErr == nil {
+			b.PendingExtension = ext
+		}
 	}
 	return b, nil
 }
@@ -545,7 +565,7 @@ func (s *RentService) transformCoverURLs(items []postgres.BookingListItem) {
 }
 
 func (s *RentService) ApproveBooking(ctx context.Context, callerID, bookingID uuid.UUID) (*postgres.Booking, error) {
-	b, l, err := s.transitionBooking(ctx, callerID, bookingID, "approved", func(b *postgres.Booking, listing *postgres.Listing) error {
+	b, l, err := s.transitionBooking(ctx, callerID, bookingID, "approved", nil, func(b *postgres.Booking, listing *postgres.Listing) error {
 		if listing.OwnerID != callerID {
 			return postgres.ErrForbidden
 		}
@@ -562,7 +582,7 @@ func (s *RentService) ApproveBooking(ctx context.Context, callerID, bookingID uu
 }
 
 func (s *RentService) RejectBooking(ctx context.Context, callerID, bookingID uuid.UUID) (*postgres.Booking, error) {
-	b, l, err := s.transitionBooking(ctx, callerID, bookingID, "rejected", func(b *postgres.Booking, listing *postgres.Listing) error {
+	b, l, err := s.transitionBooking(ctx, callerID, bookingID, "rejected", nil, func(b *postgres.Booking, listing *postgres.Listing) error {
 		if listing.OwnerID != callerID {
 			return postgres.ErrForbidden
 		}
@@ -579,11 +599,53 @@ func (s *RentService) RejectBooking(ctx context.Context, callerID, bookingID uui
 }
 
 func (s *RentService) CancelBooking(ctx context.Context, callerID, bookingID uuid.UUID) (*postgres.Booking, error) {
-	b, l, err := s.transitionBooking(ctx, callerID, bookingID, "cancelled", func(b *postgres.Booking, listing *postgres.Listing) error {
-		if !s.isBookingParticipant(ctx, callerID, b) {
+	isOwner := false
+	cancelledBy := "renter"
+
+	b, l, err := s.transitionBooking(ctx, callerID, bookingID, "cancelled", &cancelledBy, func(b *postgres.Booking, listing *postgres.Listing) error {
+		isOwner = listing.OwnerID == callerID
+		isRenter := b.RenterID == callerID
+		if !isOwner && !isRenter {
 			return postgres.ErrForbidden
 		}
-		if b.Status != "pending" && b.Status != "approved" {
+		switch b.Status {
+		case "pending":
+			if !isRenter {
+				return postgres.ErrForbidden
+			}
+		case "approved":
+			if time.Until(b.StartTime) <= 24*time.Hour {
+				return postgres.ErrInvalidState
+			}
+		default:
+			return postgres.ErrInvalidState
+		}
+		if isOwner {
+			cancelledBy = "owner"
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	recipientID := l.OwnerID
+	if isOwner {
+		recipientID = b.RenterID
+	}
+	s.publishBookingEvent(ctx, "booking.cancelled", b, l, callerID, recipientID)
+	return b, nil
+}
+
+func (s *RentService) MarkNoShow(ctx context.Context, callerID, bookingID uuid.UUID) (*postgres.Booking, error) {
+	b, l, err := s.transitionBooking(ctx, callerID, bookingID, "no_show", nil, func(b *postgres.Booking, listing *postgres.Listing) error {
+		if listing.OwnerID != callerID {
+			return postgres.ErrForbidden
+		}
+		if b.Status != "active" {
+			return postgres.ErrInvalidState
+		}
+		if time.Since(b.StartTime) > 60*time.Minute {
 			return postgres.ErrInvalidState
 		}
 		return nil
@@ -591,15 +653,11 @@ func (s *RentService) CancelBooking(ctx context.Context, callerID, bookingID uui
 	if err != nil {
 		return nil, err
 	}
-	recipientID := l.OwnerID
-	if callerID == l.OwnerID {
-		recipientID = b.RenterID
-	}
-	s.publishBookingEvent(ctx, "booking.cancelled", b, l, callerID, recipientID)
+	s.publishBookingEvent(ctx, "booking.no_show", b, l, callerID, b.RenterID)
 	return b, nil
 }
 
-func (s *RentService) ExtendBooking(ctx context.Context, callerID, bookingID uuid.UUID, newEnd time.Time) (*postgres.Booking, error) {
+func (s *RentService) RequestExtension(ctx context.Context, callerID, bookingID uuid.UUID, newEndTime time.Time) (*postgres.BookingExtension, error) {
 	b, err := s.repo.GetBooking(ctx, bookingID)
 	if err != nil {
 		return nil, err
@@ -610,15 +668,91 @@ func (s *RentService) ExtendBooking(ctx context.Context, callerID, bookingID uui
 	if b.Status != "active" {
 		return nil, postgres.ErrInvalidState
 	}
-	if !newEnd.After(b.EndTime) {
+	if !newEndTime.After(b.EndTime) {
 		return nil, fmt.Errorf("%w: new end must be after current end", postgres.ErrInvalidState)
 	}
-
-	// Check availability for the extension period (excluding this booking itself)
-	if err = s.repo.CheckAvailability(ctx, b.ListingID, b.Quantity, b.EndTime, newEnd, &b.ID); err != nil {
+	if !newEndTime.After(time.Now()) {
+		return nil, fmt.Errorf("%w: new end must be in the future", postgres.ErrInvalidState)
+	}
+	if err = s.repo.CheckAvailability(ctx, b.ListingID, b.Quantity, b.EndTime, newEndTime, &b.ID); err != nil {
 		return nil, err
 	}
-	return s.repo.ExtendBooking(ctx, bookingID, newEnd)
+	ext, err := s.repo.CreateExtensionRequest(ctx, bookingID, newEndTime)
+	if err != nil {
+		return nil, err
+	}
+	listing, err := s.repo.GetListing(ctx, b.ListingID)
+	if err == nil {
+		s.publishBookingEvent(ctx, "booking.extension_requested", b, listing, b.RenterID, listing.OwnerID)
+	}
+	return ext, nil
+}
+
+func (s *RentService) ApproveExtension(ctx context.Context, callerID, bookingID uuid.UUID) (*postgres.Booking, error) {
+	b, err := s.repo.GetBooking(ctx, bookingID)
+	if err != nil {
+		return nil, err
+	}
+	listing, err := s.repo.GetListing(ctx, b.ListingID)
+	if err != nil {
+		return nil, err
+	}
+	if listing.OwnerID != callerID {
+		return nil, postgres.ErrForbidden
+	}
+	if b.Status != "active" {
+		return nil, postgres.ErrInvalidState
+	}
+	ext, err := s.repo.GetPendingExtension(ctx, bookingID)
+	if err != nil {
+		return nil, err
+	}
+	if ext == nil {
+		return nil, postgres.ErrNotFound
+	}
+	// повторная проверка доступности — мог появиться конфликт за время ожидания
+	if err = s.repo.CheckAvailability(ctx, b.ListingID, b.Quantity, b.EndTime, ext.NewEndTime, &b.ID); err != nil {
+		return nil, err
+	}
+	updated, err := s.repo.ExtendBooking(ctx, bookingID, ext.NewEndTime)
+	if err != nil {
+		return nil, err
+	}
+	if _, err = s.repo.UpdateExtensionStatus(ctx, ext.ID, "approved"); err != nil {
+		return nil, err
+	}
+	s.publishBookingEvent(ctx, "booking.extended", updated, listing, listing.OwnerID, b.RenterID)
+	return updated, nil
+}
+
+func (s *RentService) RejectExtension(ctx context.Context, callerID, bookingID uuid.UUID) (*postgres.BookingExtension, error) {
+	b, err := s.repo.GetBooking(ctx, bookingID)
+	if err != nil {
+		return nil, err
+	}
+	listing, err := s.repo.GetListing(ctx, b.ListingID)
+	if err != nil {
+		return nil, err
+	}
+	if listing.OwnerID != callerID {
+		return nil, postgres.ErrForbidden
+	}
+	if b.Status != "active" {
+		return nil, postgres.ErrInvalidState
+	}
+	ext, err := s.repo.GetPendingExtension(ctx, bookingID)
+	if err != nil {
+		return nil, err
+	}
+	if ext == nil {
+		return nil, postgres.ErrNotFound
+	}
+	updated, err := s.repo.UpdateExtensionStatus(ctx, ext.ID, "rejected")
+	if err != nil {
+		return nil, err
+	}
+	s.publishBookingEvent(ctx, "booking.extension_rejected", b, listing, listing.OwnerID, b.RenterID)
+	return updated, nil
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -630,10 +764,6 @@ func (s *RentService) CreateReview(ctx context.Context, callerID uuid.UUID, book
 	if err != nil {
 		return nil, err
 	}
-	if b.Status != "completed" {
-		return nil, fmt.Errorf("%w: booking must be completed to review", postgres.ErrInvalidState)
-	}
-
 	listing, err := s.repo.GetListing(ctx, b.ListingID)
 	if err != nil {
 		return nil, err
@@ -645,12 +775,20 @@ func (s *RentService) CreateReview(ctx context.Context, callerID uuid.UUID, book
 		if listing.OwnerID != callerID {
 			return nil, postgres.ErrForbidden
 		}
+		// owner оставляет отзыв при completed или no_show
+		if b.Status != "completed" && b.Status != "no_show" {
+			return nil, postgres.ErrInvalidState
+		}
 		targetID = &b.RenterID
 	case "renter_to_listing":
 		if b.RenterID != callerID {
 			return nil, postgres.ErrForbidden
 		}
-		// targetID = nil (review targets the listing, not a user)
+		// renter оставляет отзыв при completed или если owner отменил approved-бронь
+		ownerCancelled := b.Status == "cancelled" && b.CancelledBy != nil && *b.CancelledBy == "owner"
+		if b.Status != "completed" && !ownerCancelled {
+			return nil, postgres.ErrInvalidState
+		}
 	default:
 		return nil, fmt.Errorf("unknown review_type %q", reviewType)
 	}
@@ -723,9 +861,52 @@ func (s *RentService) GetUserReviews(ctx context.Context, userID uuid.UUID, page
 	})
 }
 
+// ═══════════════════════════════════════════════════════════════════════════════
+// Auto-transitions
+// ═══════════════════════════════════════════════════════════════════════════════
+
+func (s *RentService) RunAutoTransitions(ctx context.Context) {
+	if bookings, err := s.repo.ExpirePendingBookings(ctx); err != nil {
+		s.log.Warn("ExpirePendingBookings failed", "error", err)
+	} else {
+		for i := range bookings {
+			s.notifyAutoTransition(ctx, "booking.expired", &bookings[i])
+		}
+	}
+
+	if bookings, err := s.repo.ActivateApprovedBookings(ctx); err != nil {
+		s.log.Warn("ActivateApprovedBookings failed", "error", err)
+	} else {
+		for i := range bookings {
+			s.notifyAutoTransition(ctx, "booking.active", &bookings[i])
+		}
+	}
+
+	if bookings, err := s.repo.CompleteActiveBookings(ctx); err != nil {
+		s.log.Warn("CompleteActiveBookings failed", "error", err)
+	} else {
+		for i := range bookings {
+			s.notifyAutoTransition(ctx, "booking.completed", &bookings[i])
+			// авто-отклонение pending extension, если владелец не успел ответить
+			if _, extErr := s.repo.RejectPendingExtension(ctx, bookings[i].ID); extErr != nil {
+				s.log.Warn("RejectPendingExtension failed", "error", extErr, "booking_id", bookings[i].ID)
+			}
+		}
+	}
+}
+
+func (s *RentService) notifyAutoTransition(ctx context.Context, eventType string, b *postgres.Booking) {
+	listing, err := s.repo.GetListing(ctx, b.ListingID)
+	if err != nil {
+		s.log.Warn("notifyAutoTransition: GetListing failed", "error", err, "listing_id", b.ListingID)
+		return
+	}
+	s.publishBookingEvent(ctx, eventType, b, listing, listing.OwnerID, b.RenterID)
+}
+
 // ─── helpers ─────────────────────────────────────────────────────────────────
 
-func (s *RentService) transitionBooking(ctx context.Context, callerID, bookingID uuid.UUID, newStatus string, validate func(*postgres.Booking, *postgres.Listing) error) (*postgres.Booking, *postgres.Listing, error) {
+func (s *RentService) transitionBooking(ctx context.Context, callerID, bookingID uuid.UUID, newStatus string, cancelledBy *string, validate func(*postgres.Booking, *postgres.Listing) error) (*postgres.Booking, *postgres.Listing, error) {
 	b, err := s.repo.GetBooking(ctx, bookingID)
 	if err != nil {
 		return nil, nil, err
@@ -737,7 +918,7 @@ func (s *RentService) transitionBooking(ctx context.Context, callerID, bookingID
 	if err = validate(b, l); err != nil {
 		return nil, nil, err
 	}
-	updated, err := s.repo.UpdateBookingStatus(ctx, bookingID, newStatus)
+	updated, err := s.repo.UpdateBookingStatus(ctx, bookingID, newStatus, cancelledBy)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -766,8 +947,4 @@ func (s *RentService) publishBookingEvent(ctx context.Context, eventType string,
 	if err := s.publisher.PublishBookingEvent(ctx, event); err != nil {
 		s.log.Warn("failed to publish booking event", "event_type", eventType, "error", err)
 	}
-}
-
-func (s *RentService) isBookingParticipant(_ context.Context, callerID uuid.UUID, b *postgres.Booking) bool {
-	return b.RenterID == callerID
 }

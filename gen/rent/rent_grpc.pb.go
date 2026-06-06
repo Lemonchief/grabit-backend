@@ -44,7 +44,10 @@ const (
 	RentService_ApproveBooking_FullMethodName            = "/rent.v1.RentService/ApproveBooking"
 	RentService_RejectBooking_FullMethodName             = "/rent.v1.RentService/RejectBooking"
 	RentService_CancelBooking_FullMethodName             = "/rent.v1.RentService/CancelBooking"
-	RentService_ExtendBooking_FullMethodName             = "/rent.v1.RentService/ExtendBooking"
+	RentService_RequestExtension_FullMethodName          = "/rent.v1.RentService/RequestExtension"
+	RentService_ApproveExtension_FullMethodName          = "/rent.v1.RentService/ApproveExtension"
+	RentService_RejectExtension_FullMethodName           = "/rent.v1.RentService/RejectExtension"
+	RentService_MarkNoShow_FullMethodName                = "/rent.v1.RentService/MarkNoShow"
 	RentService_CreateReview_FullMethodName              = "/rent.v1.RentService/CreateReview"
 	RentService_GetListingReviews_FullMethodName         = "/rent.v1.RentService/GetListingReviews"
 	RentService_GetUserReviews_FullMethodName            = "/rent.v1.RentService/GetUserReviews"
@@ -93,7 +96,10 @@ type RentServiceClient interface {
 	ApproveBooking(ctx context.Context, in *ApproveBookingRequest, opts ...grpc.CallOption) (*BookingResponse, error)
 	RejectBooking(ctx context.Context, in *RejectBookingRequest, opts ...grpc.CallOption) (*BookingResponse, error)
 	CancelBooking(ctx context.Context, in *CancelBookingRequest, opts ...grpc.CallOption) (*BookingResponse, error)
-	ExtendBooking(ctx context.Context, in *ExtendBookingRequest, opts ...grpc.CallOption) (*BookingResponse, error)
+	RequestExtension(ctx context.Context, in *RequestExtensionRequest, opts ...grpc.CallOption) (*BookingExtensionResponse, error)
+	ApproveExtension(ctx context.Context, in *ExtensionActionRequest, opts ...grpc.CallOption) (*BookingResponse, error)
+	RejectExtension(ctx context.Context, in *ExtensionActionRequest, opts ...grpc.CallOption) (*BookingExtensionResponse, error)
+	MarkNoShow(ctx context.Context, in *MarkNoShowRequest, opts ...grpc.CallOption) (*BookingResponse, error)
 	// === Отзывы ===
 	CreateReview(ctx context.Context, in *CreateReviewRequest, opts ...grpc.CallOption) (*ReviewResponse, error)
 	GetListingReviews(ctx context.Context, in *GetListingReviewsRequest, opts ...grpc.CallOption) (*GetReviewsResponse, error)
@@ -348,10 +354,40 @@ func (c *rentServiceClient) CancelBooking(ctx context.Context, in *CancelBooking
 	return out, nil
 }
 
-func (c *rentServiceClient) ExtendBooking(ctx context.Context, in *ExtendBookingRequest, opts ...grpc.CallOption) (*BookingResponse, error) {
+func (c *rentServiceClient) RequestExtension(ctx context.Context, in *RequestExtensionRequest, opts ...grpc.CallOption) (*BookingExtensionResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(BookingExtensionResponse)
+	err := c.cc.Invoke(ctx, RentService_RequestExtension_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *rentServiceClient) ApproveExtension(ctx context.Context, in *ExtensionActionRequest, opts ...grpc.CallOption) (*BookingResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(BookingResponse)
-	err := c.cc.Invoke(ctx, RentService_ExtendBooking_FullMethodName, in, out, cOpts...)
+	err := c.cc.Invoke(ctx, RentService_ApproveExtension_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *rentServiceClient) RejectExtension(ctx context.Context, in *ExtensionActionRequest, opts ...grpc.CallOption) (*BookingExtensionResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(BookingExtensionResponse)
+	err := c.cc.Invoke(ctx, RentService_RejectExtension_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *rentServiceClient) MarkNoShow(ctx context.Context, in *MarkNoShowRequest, opts ...grpc.CallOption) (*BookingResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(BookingResponse)
+	err := c.cc.Invoke(ctx, RentService_MarkNoShow_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -431,7 +467,10 @@ type RentServiceServer interface {
 	ApproveBooking(context.Context, *ApproveBookingRequest) (*BookingResponse, error)
 	RejectBooking(context.Context, *RejectBookingRequest) (*BookingResponse, error)
 	CancelBooking(context.Context, *CancelBookingRequest) (*BookingResponse, error)
-	ExtendBooking(context.Context, *ExtendBookingRequest) (*BookingResponse, error)
+	RequestExtension(context.Context, *RequestExtensionRequest) (*BookingExtensionResponse, error)
+	ApproveExtension(context.Context, *ExtensionActionRequest) (*BookingResponse, error)
+	RejectExtension(context.Context, *ExtensionActionRequest) (*BookingExtensionResponse, error)
+	MarkNoShow(context.Context, *MarkNoShowRequest) (*BookingResponse, error)
 	// === Отзывы ===
 	CreateReview(context.Context, *CreateReviewRequest) (*ReviewResponse, error)
 	GetListingReviews(context.Context, *GetListingReviewsRequest) (*GetReviewsResponse, error)
@@ -518,8 +557,17 @@ func (UnimplementedRentServiceServer) RejectBooking(context.Context, *RejectBook
 func (UnimplementedRentServiceServer) CancelBooking(context.Context, *CancelBookingRequest) (*BookingResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method CancelBooking not implemented")
 }
-func (UnimplementedRentServiceServer) ExtendBooking(context.Context, *ExtendBookingRequest) (*BookingResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method ExtendBooking not implemented")
+func (UnimplementedRentServiceServer) RequestExtension(context.Context, *RequestExtensionRequest) (*BookingExtensionResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method RequestExtension not implemented")
+}
+func (UnimplementedRentServiceServer) ApproveExtension(context.Context, *ExtensionActionRequest) (*BookingResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ApproveExtension not implemented")
+}
+func (UnimplementedRentServiceServer) RejectExtension(context.Context, *ExtensionActionRequest) (*BookingExtensionResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method RejectExtension not implemented")
+}
+func (UnimplementedRentServiceServer) MarkNoShow(context.Context, *MarkNoShowRequest) (*BookingResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method MarkNoShow not implemented")
 }
 func (UnimplementedRentServiceServer) CreateReview(context.Context, *CreateReviewRequest) (*ReviewResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method CreateReview not implemented")
@@ -983,20 +1031,74 @@ func _RentService_CancelBooking_Handler(srv interface{}, ctx context.Context, de
 	return interceptor(ctx, in, info, handler)
 }
 
-func _RentService_ExtendBooking_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(ExtendBookingRequest)
+func _RentService_RequestExtension_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RequestExtensionRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(RentServiceServer).ExtendBooking(ctx, in)
+		return srv.(RentServiceServer).RequestExtension(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: RentService_ExtendBooking_FullMethodName,
+		FullMethod: RentService_RequestExtension_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(RentServiceServer).ExtendBooking(ctx, req.(*ExtendBookingRequest))
+		return srv.(RentServiceServer).RequestExtension(ctx, req.(*RequestExtensionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _RentService_ApproveExtension_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ExtensionActionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RentServiceServer).ApproveExtension(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: RentService_ApproveExtension_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RentServiceServer).ApproveExtension(ctx, req.(*ExtensionActionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _RentService_RejectExtension_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ExtensionActionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RentServiceServer).RejectExtension(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: RentService_RejectExtension_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RentServiceServer).RejectExtension(ctx, req.(*ExtensionActionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _RentService_MarkNoShow_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MarkNoShowRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RentServiceServer).MarkNoShow(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: RentService_MarkNoShow_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RentServiceServer).MarkNoShow(ctx, req.(*MarkNoShowRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -1159,8 +1261,20 @@ var RentService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _RentService_CancelBooking_Handler,
 		},
 		{
-			MethodName: "ExtendBooking",
-			Handler:    _RentService_ExtendBooking_Handler,
+			MethodName: "RequestExtension",
+			Handler:    _RentService_RequestExtension_Handler,
+		},
+		{
+			MethodName: "ApproveExtension",
+			Handler:    _RentService_ApproveExtension_Handler,
+		},
+		{
+			MethodName: "RejectExtension",
+			Handler:    _RentService_RejectExtension_Handler,
+		},
+		{
+			MethodName: "MarkNoShow",
+			Handler:    _RentService_MarkNoShow_Handler,
 		},
 		{
 			MethodName: "CreateReview",

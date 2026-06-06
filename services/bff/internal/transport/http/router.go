@@ -94,7 +94,10 @@ func NewRouter(log *slog.Logger, allowedOrigins []string, ssoH *SSOHandler, ssoM
 		mux.Handle("POST "+p+"/rent/bookings/{id}/approve", ssoM.VerifySession(http.HandlerFunc(rentH.ApproveBooking)))
 		mux.Handle("POST "+p+"/rent/bookings/{id}/reject", ssoM.VerifySession(http.HandlerFunc(rentH.RejectBooking)))
 		mux.Handle("POST "+p+"/rent/bookings/{id}/cancel", ssoM.VerifySession(http.HandlerFunc(rentH.CancelBooking)))
-		mux.Handle("POST "+p+"/rent/bookings/{id}/extend", ssoM.VerifySession(http.HandlerFunc(rentH.ExtendBooking)))
+		mux.Handle("POST "+p+"/rent/bookings/{id}/extension", ssoM.VerifySession(http.HandlerFunc(rentH.RequestExtension)))
+		mux.Handle("POST "+p+"/rent/bookings/{id}/extension/approve", ssoM.VerifySession(http.HandlerFunc(rentH.ApproveExtension)))
+		mux.Handle("POST "+p+"/rent/bookings/{id}/extension/reject", ssoM.VerifySession(http.HandlerFunc(rentH.RejectExtension)))
+		mux.Handle("POST "+p+"/rent/bookings/{id}/no-show", ssoM.VerifySession(http.HandlerFunc(rentH.MarkNoShow)))
 		mux.Handle("POST "+p+"/rent/bookings/{id}/reviews", ssoM.VerifySession(http.HandlerFunc(rentH.CreateReview)))
 	}
 

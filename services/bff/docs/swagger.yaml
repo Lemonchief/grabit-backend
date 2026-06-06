@@ -43,10 +43,34 @@ definitions:
         example: https://minio.example.com/avatars/abc.jpg
         type: string
     type: object
+  http.BookingExtensionResp:
+    properties:
+      booking_id:
+        example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+      created_at:
+        example: "2026-06-14T10:00:00Z"
+        type: string
+      id:
+        example: 770e8400-e29b-41d4-a716-446655440099
+        type: string
+      new_end_time:
+        example: "2026-06-15T15:00:00Z"
+        type: string
+      status:
+        example: pending
+        type: string
+      updated_at:
+        example: "2026-06-14T10:00:00Z"
+        type: string
+    type: object
   http.BookingListItemResp:
     properties:
       booking_id:
         example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+      cancelled_by:
+        example: renter
         type: string
       created_at:
         example: "2026-05-20T08:00:00Z"
@@ -110,6 +134,9 @@ definitions:
       booking_id:
         example: 550e8400-e29b-41d4-a716-446655440000
         type: string
+      cancelled_by:
+        example: renter
+        type: string
       created_at:
         example: "2026-05-20T08:00:00Z"
         type: string
@@ -119,6 +146,8 @@ definitions:
       listing_id:
         example: 550e8400-e29b-41d4-a716-446655440001
         type: string
+      pending_extension:
+        $ref: '#/definitions/http.BookingExtensionResp'
       quantity:
         example: 1
         type: integer
@@ -287,12 +316,6 @@ definitions:
         type: boolean
       session_id:
         example: 550e8400-e29b-41d4-a716-446655440000
-        type: string
-    type: object
-  http.ExtendBookingReq:
-    properties:
-      new_end_time:
-        example: "2026-06-15T15:00:00Z"
         type: string
     type: object
   http.GetBookingsResp:
@@ -604,6 +627,12 @@ definitions:
     properties:
       reason:
         example: Уже сдано другому арендатору
+        type: string
+    type: object
+  http.RequestExtensionReq:
+    properties:
+      new_end_time:
+        example: "2026-06-15T15:00:00Z"
         type: string
     type: object
   http.ReviewResp:
@@ -1750,10 +1779,12 @@ paths:
       summary: Отменить бронирование
       tags:
       - Rent/Bookings
-  /mobile/rent/bookings/{id}/extend:
+  /mobile/rent/bookings/{id}/extension:
     post:
       consumes:
       - application/json
+      description: Арендатор запрашивает продление активной аренды. Владелец должен
+        одобрить или отклонить.
       parameters:
       - description: ID бронирования
         in: path
@@ -1765,7 +1796,53 @@ paths:
         name: body
         required: true
         schema:
-          $ref: '#/definitions/http.ExtendBookingReq'
+          $ref: '#/definitions/http.RequestExtensionReq'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/http.BookingExtensionResp'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "409":
+          description: Запрос уже существует или слот занят
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Запрос на продление аренды
+      tags:
+      - Rent/Bookings
+  /mobile/rent/bookings/{id}/extension/approve:
+    post:
+      description: Владелец одобряет pending-запрос на продление.
+      parameters:
+      - description: ID бронирования
+        in: path
+        name: id
+        required: true
+        type: string
       produces:
       - application/json
       responses:
@@ -1791,16 +1868,101 @@ paths:
           schema:
             $ref: '#/definitions/http.ErrorResponse'
         "404":
-          description: Not Found
+          description: Нет pending-запроса на продление
           schema:
             $ref: '#/definitions/http.ErrorResponse'
         "409":
-          description: Новый слот уже занят
+          description: Слот уже занят
           schema:
             $ref: '#/definitions/http.ErrorResponse'
       security:
       - BearerAuth: []
-      summary: Продлить бронирование
+      summary: Одобрить продление аренды
+      tags:
+      - Rent/Bookings
+  /mobile/rent/bookings/{id}/extension/reject:
+    post:
+      description: Владелец отклоняет pending-запрос на продление.
+      parameters:
+      - description: ID бронирования
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/http.BookingExtensionResp'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Нет pending-запроса на продление
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Отклонить продление аренды
+      tags:
+      - Rent/Bookings
+  /mobile/rent/bookings/{id}/no-show:
+    post:
+      description: Доступно owner-у в первые 60 минут после начала аренды (статус
+        active).
+      parameters:
+      - description: ID бронирования
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/http.BookingResp'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "409":
+          description: Бронирование не активно или прошло 60 минут
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Отметить неявку арендатора
       tags:
       - Rent/Bookings
   /mobile/rent/bookings/{id}/reject:
@@ -1899,7 +2061,8 @@ paths:
   /mobile/rent/bookings/as-owner:
     get:
       parameters:
-      - description: Фильтр по статусу
+      - description: Фильтр по статусу (pending | approved | rejected | active | completed
+          | cancelled | no_show)
         in: query
         name: status
         type: string
@@ -1935,8 +2098,8 @@ paths:
   /mobile/rent/bookings/as-renter:
     get:
       parameters:
-      - description: Фильтр по статусу (pending | approved | active | completed |
-          rejected | cancelled)
+      - description: Фильтр по статусу (pending | approved | rejected | active | completed
+          | cancelled | no_show)
         in: query
         name: status
         type: string
@@ -2279,7 +2442,8 @@ paths:
         name: id
         required: true
         type: string
-      - description: Фильтр по статусу
+      - description: Фильтр по статусу (pending | approved | rejected | active | completed
+          | cancelled | no_show)
         in: query
         name: status
         type: string
@@ -4147,10 +4311,12 @@ paths:
       summary: Отменить бронирование
       tags:
       - Rent/Bookings
-  /web/rent/bookings/{id}/extend:
+  /web/rent/bookings/{id}/extension:
     post:
       consumes:
       - application/json
+      description: Арендатор запрашивает продление активной аренды. Владелец должен
+        одобрить или отклонить.
       parameters:
       - description: ID бронирования
         in: path
@@ -4162,7 +4328,53 @@ paths:
         name: body
         required: true
         schema:
-          $ref: '#/definitions/http.ExtendBookingReq'
+          $ref: '#/definitions/http.RequestExtensionReq'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/http.BookingExtensionResp'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "409":
+          description: Запрос уже существует или слот занят
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Запрос на продление аренды
+      tags:
+      - Rent/Bookings
+  /web/rent/bookings/{id}/extension/approve:
+    post:
+      description: Владелец одобряет pending-запрос на продление.
+      parameters:
+      - description: ID бронирования
+        in: path
+        name: id
+        required: true
+        type: string
       produces:
       - application/json
       responses:
@@ -4188,16 +4400,101 @@ paths:
           schema:
             $ref: '#/definitions/http.ErrorResponse'
         "404":
-          description: Not Found
+          description: Нет pending-запроса на продление
           schema:
             $ref: '#/definitions/http.ErrorResponse'
         "409":
-          description: Новый слот уже занят
+          description: Слот уже занят
           schema:
             $ref: '#/definitions/http.ErrorResponse'
       security:
       - BearerAuth: []
-      summary: Продлить бронирование
+      summary: Одобрить продление аренды
+      tags:
+      - Rent/Bookings
+  /web/rent/bookings/{id}/extension/reject:
+    post:
+      description: Владелец отклоняет pending-запрос на продление.
+      parameters:
+      - description: ID бронирования
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/http.BookingExtensionResp'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Нет pending-запроса на продление
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Отклонить продление аренды
+      tags:
+      - Rent/Bookings
+  /web/rent/bookings/{id}/no-show:
+    post:
+      description: Доступно owner-у в первые 60 минут после начала аренды (статус
+        active).
+      parameters:
+      - description: ID бронирования
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/http.BookingResp'
+              type: object
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "409":
+          description: Бронирование не активно или прошло 60 минут
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Отметить неявку арендатора
       tags:
       - Rent/Bookings
   /web/rent/bookings/{id}/reject:
@@ -4296,7 +4593,8 @@ paths:
   /web/rent/bookings/as-owner:
     get:
       parameters:
-      - description: Фильтр по статусу
+      - description: Фильтр по статусу (pending | approved | rejected | active | completed
+          | cancelled | no_show)
         in: query
         name: status
         type: string
@@ -4332,8 +4630,8 @@ paths:
   /web/rent/bookings/as-renter:
     get:
       parameters:
-      - description: Фильтр по статусу (pending | approved | active | completed |
-          rejected | cancelled)
+      - description: Фильтр по статусу (pending | approved | rejected | active | completed
+          | cancelled | no_show)
         in: query
         name: status
         type: string
@@ -4676,7 +4974,8 @@ paths:
         name: id
         required: true
         type: string
-      - description: Фильтр по статусу
+      - description: Фильтр по статусу (pending | approved | rejected | active | completed
+          | cancelled | no_show)
         in: query
         name: status
         type: string

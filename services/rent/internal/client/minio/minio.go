@@ -55,6 +55,7 @@ func New(endpoint, accessKey, secretKey, bucket, publicEndpoint string, useSSL b
 	presignMC, err := minio.New(pub.Host, &minio.Options{
 		Creds:  credentials.NewStaticV4(accessKey, secretKey, ""),
 		Secure: pub.Scheme == "https",
+		Region: "us-east-1",
 	})
 	if err != nil {
 		return nil, fmt.Errorf("minio.New: presign: %w", err)

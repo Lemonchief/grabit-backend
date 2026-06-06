@@ -406,8 +406,20 @@ func buildBookingText(event rabbitmq.BookingEvent, actorName string) (title, bod
 	case "booking.cancelled":
 		return "Бронирование отменено",
 			fmt.Sprintf("%s отменил аренду «%s»", actorName, event.ListingTitle)
+	case "booking.expired":
+		return "Заявка отменена",
+			fmt.Sprintf("Ваша заявка на «%s» автоматически отменена", event.ListingTitle)
+	case "booking.active":
+		return "Аренда началась",
+			fmt.Sprintf("Ваша аренда «%s» началась", event.ListingTitle)
+	case "booking.completed":
+		return "Аренда завершена",
+			fmt.Sprintf("Аренда «%s» завершена, оставьте отзыв", event.ListingTitle)
+	case "booking.no_show":
+		return "Неявка",
+			fmt.Sprintf("Владелец отметил вас как не явившегося на «%s»", event.ListingTitle)
 	case "booking.extension_requested":
-		return "Запрос на продление аренды",
+		return "Запрос на продление",
 			fmt.Sprintf("%s просит продлить аренду «%s»", actorName, event.ListingTitle)
 	case "booking.extended":
 		return "Аренда продлена",
@@ -415,9 +427,6 @@ func buildBookingText(event rabbitmq.BookingEvent, actorName string) (title, bod
 	case "booking.extension_rejected":
 		return "Продление отклонено",
 			fmt.Sprintf("Продление аренды «%s» отклонено", event.ListingTitle)
-	case "booking.ended":
-		return "Аренда завершена",
-			fmt.Sprintf("Аренда «%s» завершена", event.ListingTitle)
 	default:
 		return event.EventType, event.ListingTitle
 	}

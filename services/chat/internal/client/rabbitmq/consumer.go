@@ -20,6 +20,13 @@ var bookingRoutingKeys = []string{
 	"booking.confirmed",
 	"booking.rejected",
 	"booking.cancelled",
+	"booking.expired",
+	"booking.active",
+	"booking.completed",
+	"booking.no_show",
+	"booking.extension_requested",
+	"booking.extended",
+	"booking.extension_rejected",
 }
 
 type BookingEvent struct {

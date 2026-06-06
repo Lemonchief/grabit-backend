@@ -90,14 +90,25 @@ type AvailabilityPeriod struct {
 }
 
 type Booking struct {
+	ID               uuid.UUID
+	ListingID        uuid.UUID
+	RenterID         uuid.UUID
+	Quantity         int32
+	StartTime        time.Time
+	EndTime          time.Time
+	Status           string
+	CancelledBy      *string
+	TotalPrice       float64
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
+	PendingExtension *BookingExtension // заполняется только в GetBooking
+}
+
+type BookingExtension struct {
 	ID         uuid.UUID
-	ListingID  uuid.UUID
-	RenterID   uuid.UUID
-	Quantity   int32
-	StartTime  time.Time
-	EndTime    time.Time
+	BookingID  uuid.UUID
+	NewEndTime time.Time
 	Status     string
-	TotalPrice float64
 	CreatedAt  time.Time
 	UpdatedAt  time.Time
 }
@@ -115,17 +126,18 @@ type BookingListingInfo struct {
 }
 
 type BookingListItem struct {
-	ID         uuid.UUID
-	ListingID  uuid.UUID
-	RenterID   uuid.UUID
-	Quantity   int32
-	StartTime  time.Time
-	EndTime    time.Time
-	Status     string
-	TotalPrice float64
-	CreatedAt  time.Time
-	UpdatedAt  time.Time
-	Listing    BookingListingInfo
+	ID          uuid.UUID
+	ListingID   uuid.UUID
+	RenterID    uuid.UUID
+	Quantity    int32
+	StartTime   time.Time
+	EndTime     time.Time
+	Status      string
+	CancelledBy *string
+	TotalPrice  float64
+	CreatedAt   time.Time
+	UpdatedAt   time.Time
+	Listing     BookingListingInfo
 }
 
 type Review struct {
@@ -768,7 +780,7 @@ func (r *Repository) CreateBooking(ctx context.Context, p CreateBookingParams) (
 		VALUES ($1, $2, $3, tstzrange($4, $5, '[)'), $6)
 		RETURNING id, listing_id, renter_id, quantity,
 		          lower(booking_range), upper(booking_range),
-		          status, total_price, created_at, updated_at`
+		          status, cancelled_by, total_price, created_at, updated_at`
 
 	return r.scanBooking(ctx, r.db.QueryRow(ctx, query,
 		p.ListingID, p.RenterID, p.Quantity, p.StartTime, p.EndTime, p.TotalPrice))
@@ -778,7 +790,7 @@ func (r *Repository) GetBooking(ctx context.Context, bookingID uuid.UUID) (*Book
 	return r.scanBooking(ctx, r.db.QueryRow(ctx, `
 		SELECT id, listing_id, renter_id, quantity,
 		       lower(booking_range), upper(booking_range),
-		       status, total_price, created_at, updated_at
+		       status, cancelled_by, total_price, created_at, updated_at
 		FROM bookings WHERE id = $1`, bookingID))
 }
 
@@ -803,7 +815,7 @@ func (r *Repository) ListBookings(ctx context.Context, p ListBookingsParams) ([]
 	rows, err := r.db.Query(ctx, `
 		SELECT b.id, b.listing_id, b.renter_id, b.quantity,
 		       lower(b.booking_range), upper(b.booking_range),
-		       b.status, b.total_price, b.created_at, b.updated_at,
+		       b.status, b.cancelled_by, b.total_price, b.created_at, b.updated_at,
 		       l.owner_id, l.title, l.price_per_hour, l.address, l.status,
 		       l.avg_rating, l.review_count,
 		       (SELECT object_key FROM listing_media
@@ -832,7 +844,7 @@ func (r *Repository) ListBookings(ctx context.Context, p ListBookingsParams) ([]
 		if err = rows.Scan(
 			&b.ID, &b.ListingID, &b.RenterID, &b.Quantity,
 			&b.StartTime, &b.EndTime,
-			&b.Status, &b.TotalPrice, &b.CreatedAt, &b.UpdatedAt,
+			&b.Status, &b.CancelledBy, &b.TotalPrice, &b.CreatedAt, &b.UpdatedAt,
 			&b.Listing.OwnerID, &b.Listing.Title, &b.Listing.PricePerHour,
 			&b.Listing.Address, &b.Listing.Status,
 			&b.Listing.AvgRating, &b.Listing.ReviewCount,
@@ -849,13 +861,166 @@ func (r *Repository) ListBookings(ctx context.Context, p ListBookingsParams) ([]
 	return items, total, rows.Err()
 }
 
-func (r *Repository) UpdateBookingStatus(ctx context.Context, bookingID uuid.UUID, status string) (*Booking, error) {
+func (r *Repository) UpdateBookingStatus(ctx context.Context, bookingID uuid.UUID, status string, cancelledBy *string) (*Booking, error) {
 	return r.scanBooking(ctx, r.db.QueryRow(ctx, `
-		UPDATE bookings SET status = $2, updated_at = NOW() WHERE id = $1
+		UPDATE bookings
+		SET status       = $2,
+		    cancelled_by = CASE WHEN $3::text IS NOT NULL THEN $3 ELSE cancelled_by END,
+		    updated_at   = NOW()
+		WHERE id = $1
 		RETURNING id, listing_id, renter_id, quantity,
 		          lower(booking_range), upper(booking_range),
-		          status, total_price, created_at, updated_at`,
-		bookingID, status))
+		          status, cancelled_by, total_price, created_at, updated_at`,
+		bookingID, status, cancelledBy))
+}
+
+// ExpirePendingBookings переводит pending→cancelled(system) если created_at < NOW()-24h.
+func (r *Repository) ExpirePendingBookings(ctx context.Context) ([]Booking, error) {
+	rows, err := r.db.Query(ctx, `
+		UPDATE bookings
+		SET status       = 'cancelled',
+		    cancelled_by = 'system',
+		    updated_at   = NOW()
+		WHERE status = 'pending'
+		  AND created_at < NOW() - INTERVAL '24 hours'
+		RETURNING id, listing_id, renter_id, quantity,
+		          lower(booking_range), upper(booking_range),
+		          status, cancelled_by, total_price, created_at, updated_at`)
+	if err != nil {
+		return nil, fmt.Errorf("ExpirePendingBookings: %w", err)
+	}
+	defer rows.Close()
+	return scanBookingRows(rows)
+}
+
+// ActivateApprovedBookings переводит approved→active когда наступил start_time.
+func (r *Repository) ActivateApprovedBookings(ctx context.Context) ([]Booking, error) {
+	rows, err := r.db.Query(ctx, `
+		UPDATE bookings
+		SET status     = 'active',
+		    updated_at = NOW()
+		WHERE status = 'approved'
+		  AND lower(booking_range) <= NOW()
+		RETURNING id, listing_id, renter_id, quantity,
+		          lower(booking_range), upper(booking_range),
+		          status, cancelled_by, total_price, created_at, updated_at`)
+	if err != nil {
+		return nil, fmt.Errorf("ActivateApprovedBookings: %w", err)
+	}
+	defer rows.Close()
+	return scanBookingRows(rows)
+}
+
+// CompleteActiveBookings переводит active→completed когда наступил end_time.
+func (r *Repository) CompleteActiveBookings(ctx context.Context) ([]Booking, error) {
+	rows, err := r.db.Query(ctx, `
+		UPDATE bookings
+		SET status     = 'completed',
+		    updated_at = NOW()
+		WHERE status = 'active'
+		  AND upper(booking_range) <= NOW()
+		RETURNING id, listing_id, renter_id, quantity,
+		          lower(booking_range), upper(booking_range),
+		          status, cancelled_by, total_price, created_at, updated_at`)
+	if err != nil {
+		return nil, fmt.Errorf("CompleteActiveBookings: %w", err)
+	}
+	defer rows.Close()
+	return scanBookingRows(rows)
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// Booking Extensions
+// ═══════════════════════════════════════════════════════════════════════════════
+
+func (r *Repository) CreateExtensionRequest(ctx context.Context, bookingID uuid.UUID, newEndTime time.Time) (*BookingExtension, error) {
+	var ext BookingExtension
+	err := r.db.QueryRow(ctx, `
+		INSERT INTO booking_extensions (booking_id, new_end_time)
+		VALUES ($1, $2)
+		RETURNING id, booking_id, new_end_time, status, created_at, updated_at`,
+		bookingID, newEndTime).
+		Scan(&ext.ID, &ext.BookingID, &ext.NewEndTime, &ext.Status, &ext.CreatedAt, &ext.UpdatedAt)
+	if err != nil {
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
+			return nil, fmt.Errorf("%w: extension already pending", ErrConflict)
+		}
+		return nil, fmt.Errorf("CreateExtensionRequest: %w", err)
+	}
+	return &ext, nil
+}
+
+// GetPendingExtension возвращает nil, nil если pending-запроса нет.
+func (r *Repository) GetPendingExtension(ctx context.Context, bookingID uuid.UUID) (*BookingExtension, error) {
+	var ext BookingExtension
+	err := r.db.QueryRow(ctx, `
+		SELECT id, booking_id, new_end_time, status, created_at, updated_at
+		FROM booking_extensions
+		WHERE booking_id = $1 AND status = 'pending'`,
+		bookingID).
+		Scan(&ext.ID, &ext.BookingID, &ext.NewEndTime, &ext.Status, &ext.CreatedAt, &ext.UpdatedAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("GetPendingExtension: %w", err)
+	}
+	return &ext, nil
+}
+
+func (r *Repository) UpdateExtensionStatus(ctx context.Context, extensionID uuid.UUID, status string) (*BookingExtension, error) {
+	var ext BookingExtension
+	err := r.db.QueryRow(ctx, `
+		UPDATE booking_extensions
+		SET status = $2, updated_at = NOW()
+		WHERE id = $1
+		RETURNING id, booking_id, new_end_time, status, created_at, updated_at`,
+		extensionID, status).
+		Scan(&ext.ID, &ext.BookingID, &ext.NewEndTime, &ext.Status, &ext.CreatedAt, &ext.UpdatedAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, ErrNotFound
+	}
+	if err != nil {
+		return nil, fmt.Errorf("UpdateExtensionStatus: %w", err)
+	}
+	return &ext, nil
+}
+
+// RejectPendingExtension отклоняет pending-запрос на продление для брони.
+// Возвращает nil, nil если pending-запроса не было.
+func (r *Repository) RejectPendingExtension(ctx context.Context, bookingID uuid.UUID) (*BookingExtension, error) {
+	var ext BookingExtension
+	err := r.db.QueryRow(ctx, `
+		UPDATE booking_extensions
+		SET status = 'rejected', updated_at = NOW()
+		WHERE booking_id = $1 AND status = 'pending'
+		RETURNING id, booking_id, new_end_time, status, created_at, updated_at`,
+		bookingID).
+		Scan(&ext.ID, &ext.BookingID, &ext.NewEndTime, &ext.Status, &ext.CreatedAt, &ext.UpdatedAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("RejectPendingExtension: %w", err)
+	}
+	return &ext, nil
+}
+
+func scanBookingRows(rows pgx.Rows) ([]Booking, error) {
+	var bookings []Booking
+	for rows.Next() {
+		var b Booking
+		if err := rows.Scan(
+			&b.ID, &b.ListingID, &b.RenterID, &b.Quantity,
+			&b.StartTime, &b.EndTime,
+			&b.Status, &b.CancelledBy, &b.TotalPrice, &b.CreatedAt, &b.UpdatedAt,
+		); err != nil {
+			return nil, fmt.Errorf("scanBookingRows: %w", err)
+		}
+		bookings = append(bookings, b)
+	}
+	return bookings, rows.Err()
 }
 
 func (r *Repository) ExtendBooking(ctx context.Context, bookingID uuid.UUID, newEnd time.Time) (*Booking, error) {
@@ -866,7 +1031,7 @@ func (r *Repository) ExtendBooking(ctx context.Context, bookingID uuid.UUID, new
 		WHERE id = $1
 		RETURNING id, listing_id, renter_id, quantity,
 		          lower(booking_range), upper(booking_range),
-		          status, total_price, created_at, updated_at`,
+		          status, cancelled_by, total_price, created_at, updated_at`,
 		bookingID, newEnd))
 }
 
@@ -985,7 +1150,7 @@ func (r *Repository) scanBooking(ctx context.Context, row pgx.Row) (*Booking, er
 	err := row.Scan(
 		&b.ID, &b.ListingID, &b.RenterID, &b.Quantity,
 		&b.StartTime, &b.EndTime,
-		&b.Status, &b.TotalPrice, &b.CreatedAt, &b.UpdatedAt,
+		&b.Status, &b.CancelledBy, &b.TotalPrice, &b.CreatedAt, &b.UpdatedAt,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNotFound
