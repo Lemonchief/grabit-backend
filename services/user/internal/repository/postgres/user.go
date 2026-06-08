@@ -12,30 +12,39 @@ import (
 )
 
 type User struct {
-	ID                  uuid.UUID
-	KeycloakID          uuid.UUID
-	Email               string
-	Username            *string
-	FirstName           *string
-	LastName            *string
-	Gender              *string
-	BirthDate           *time.Time
-	Phone               *string
-	Language            string
-	AvatarKey           *string
-	AvgRatingAsOwner    float64
-	ReviewCountAsOwner  int32
-	AvgRatingAsRenter   float64
-	ReviewCountAsRenter int32
-	CreatedAt           time.Time
-	UpdatedAt           time.Time
-	DeletedAt           *time.Time
+	ID                    uuid.UUID
+	KeycloakID            uuid.UUID
+	Email                 string
+	Username              *string
+	FirstName             *string
+	LastName              *string
+	Gender                *string
+	BirthDate             *time.Time
+	Phone                 *string
+	Language              string
+	AvatarKey             *string
+	AvgRatingAsOwner      float64
+	ReviewCountAsOwner    int32
+	AvgRatingAsRenter     float64
+	ReviewCountAsRenter   int32
+	SubscriptionTier      string
+	SubscriptionExpiresAt *time.Time
+	CreatedAt             time.Time
+	UpdatedAt             time.Time
+	DeletedAt             *time.Time
 }
 
 // IsProfileComplete — единый критерий завершённости профиля.
 // Должен совпадать с критерием очистки в DeleteIncompleteOlderThan.
 func (u *User) IsProfileComplete() bool {
 	return u.Username != nil && u.FirstName != nil && u.LastName != nil && u.BirthDate != nil
+}
+
+// IsPremium — true если подписка активна и не истекла.
+func (u *User) IsPremium() bool {
+	return u.SubscriptionTier == "premium" &&
+		u.SubscriptionExpiresAt != nil &&
+		u.SubscriptionExpiresAt.After(time.Now())
 }
 
 var ErrNotFound = errors.New("user not found")
@@ -82,6 +91,7 @@ func (r *UserRepository) Upsert(ctx context.Context, keycloakID uuid.UUID, email
 		          gender, birth_date, phone, language, avatar_key,
 		          avg_rating_as_owner, review_count_as_owner,
 		          avg_rating_as_renter, review_count_as_renter,
+		          subscription_tier, subscription_expires_at,
 		          created_at, updated_at, deleted_at
 	`
 
@@ -104,6 +114,7 @@ func (r *UserRepository) GetByKeycloakID(ctx context.Context, keycloakID uuid.UU
 		       gender, birth_date, phone, language, avatar_key,
 		       avg_rating_as_owner, review_count_as_owner,
 		       avg_rating_as_renter, review_count_as_renter,
+		       subscription_tier, subscription_expires_at,
 		       created_at, updated_at, deleted_at
 		FROM users
 		WHERE keycloak_id = $1 AND deleted_at IS NULL
@@ -121,6 +132,7 @@ func (r *UserRepository) GetByID(ctx context.Context, id uuid.UUID) (*User, erro
 		       gender, birth_date, phone, language, avatar_key,
 		       avg_rating_as_owner, review_count_as_owner,
 		       avg_rating_as_renter, review_count_as_renter,
+		       subscription_tier, subscription_expires_at,
 		       created_at, updated_at, deleted_at
 		FROM users
 		WHERE id = $1 AND deleted_at IS NULL
@@ -138,6 +150,7 @@ func (r *UserRepository) GetByUsername(ctx context.Context, username string) (*U
 		       gender, birth_date, phone, language, avatar_key,
 		       avg_rating_as_owner, review_count_as_owner,
 		       avg_rating_as_renter, review_count_as_renter,
+		       subscription_tier, subscription_expires_at,
 		       created_at, updated_at, deleted_at
 		FROM users
 		WHERE username = $1 AND deleted_at IS NULL
@@ -179,6 +192,7 @@ func (r *UserRepository) CompleteProfile(ctx context.Context, keycloakID uuid.UU
 		          gender, birth_date, phone, language, avatar_key,
 		          avg_rating_as_owner, review_count_as_owner,
 		          avg_rating_as_renter, review_count_as_renter,
+		          subscription_tier, subscription_expires_at,
 		          created_at, updated_at, deleted_at
 	`
 
@@ -205,6 +219,7 @@ func (r *UserRepository) UpdateProfile(ctx context.Context, keycloakID uuid.UUID
 		          gender, birth_date, phone, language, avatar_key,
 		          avg_rating_as_owner, review_count_as_owner,
 		          avg_rating_as_renter, review_count_as_renter,
+		          subscription_tier, subscription_expires_at,
 		          created_at, updated_at, deleted_at
 	`
 
@@ -224,6 +239,7 @@ func (r *UserRepository) UpdateAvatarKey(ctx context.Context, keycloakID uuid.UU
 		          gender, birth_date, phone, language, avatar_key,
 		          avg_rating_as_owner, review_count_as_owner,
 		          avg_rating_as_renter, review_count_as_renter,
+		          subscription_tier, subscription_expires_at,
 		          created_at, updated_at, deleted_at
 	`
 
@@ -311,10 +327,58 @@ func (r *UserRepository) UpdateLanguage(ctx context.Context, keycloakID uuid.UUI
 		          gender, birth_date, phone, language, avatar_key,
 		          avg_rating_as_owner, review_count_as_owner,
 		          avg_rating_as_renter, review_count_as_renter,
+		          subscription_tier, subscription_expires_at,
 		          created_at, updated_at, deleted_at
 	`
 
 	return r.scanUser(ctx, op, r.db.QueryRow(ctx, query, language, keycloakID))
+}
+
+// ActivateSubscription устанавливает premium-подписку до указанного времени.
+func (r *UserRepository) ActivateSubscription(ctx context.Context, keycloakID uuid.UUID, expiresAt time.Time) error {
+	const op = "postgres.UserRepository.ActivateSubscription"
+
+	tag, err := r.db.Exec(ctx, `
+		UPDATE users
+		SET subscription_tier = 'premium', subscription_expires_at = $1, updated_at = NOW()
+		WHERE keycloak_id = $2 AND deleted_at IS NULL
+	`, expiresAt, keycloakID)
+	if err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+	if tag.RowsAffected() == 0 {
+		return fmt.Errorf("%s: %w", op, ErrNotFound)
+	}
+	return nil
+}
+
+// ResetExpiredSubscriptions сбрасывает истёкшие подписки в 'free'
+// и возвращает internal UUID затронутых пользователей.
+func (r *UserRepository) ResetExpiredSubscriptions(ctx context.Context) ([]uuid.UUID, error) {
+	const op = "postgres.UserRepository.ResetExpiredSubscriptions"
+
+	rows, err := r.db.Query(ctx, `
+		UPDATE users
+		SET subscription_tier = 'free', subscription_expires_at = NULL, updated_at = NOW()
+		WHERE subscription_tier = 'premium'
+		  AND subscription_expires_at <= NOW()
+		  AND deleted_at IS NULL
+		RETURNING id
+	`)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+	defer rows.Close()
+
+	var ids []uuid.UUID
+	for rows.Next() {
+		var id uuid.UUID
+		if err = rows.Scan(&id); err != nil {
+			return nil, fmt.Errorf("%s: scan: %w", op, err)
+		}
+		ids = append(ids, id)
+	}
+	return ids, rows.Err()
 }
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
@@ -327,6 +391,7 @@ func (r *UserRepository) scanUser(ctx context.Context, op string, row pgx.Row) (
 		&u.Gender, &u.BirthDate, &u.Phone, &u.Language, &u.AvatarKey,
 		&u.AvgRatingAsOwner, &u.ReviewCountAsOwner,
 		&u.AvgRatingAsRenter, &u.ReviewCountAsRenter,
+		&u.SubscriptionTier, &u.SubscriptionExpiresAt,
 		&u.CreatedAt, &u.UpdatedAt, &u.DeletedAt,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {

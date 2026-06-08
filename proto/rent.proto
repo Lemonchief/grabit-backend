@@ -167,6 +167,7 @@ message ListingSummaryResponse {
   int32  review_count   = 8;
   repeated ListingMedia media = 9; // только фото, максимум 5
   google.protobuf.Timestamp created_at = 10;
+  bool owner_is_premium = 11;
 }
 
 message SearchListingsResponse {
@@ -204,6 +205,7 @@ message ListingResponse {
   repeated ListingAttribute attributes = 16;
   google.protobuf.Timestamp created_at = 17;
   google.protobuf.Timestamp updated_at = 18;
+  bool owner_is_premium = 19;
 }
 
 // ─── Медиа ───────────────────────────────────────────────────────────────────
@@ -351,6 +353,7 @@ message BookingResponse {
   google.protobuf.Timestamp created_at = 10;
   google.protobuf.Timestamp updated_at = 11;
   optional BookingExtensionResponse pending_extension = 12; // только при status=active
+  bool renter_is_premium = 13;
 }
 
 // BookingListingInfo — краткая информация об объявлении внутри списка бронирований.
@@ -364,6 +367,7 @@ message BookingListingInfo {
   double avg_rating         = 7;
   int32  review_count       = 8;
   optional string cover_url = 9;  // URL первого фото; null если фото нет
+  bool owner_is_premium     = 10;
 }
 
 // BookingListItem — элемент списка бронирований с вложенным объявлением.
@@ -379,6 +383,7 @@ message BookingListItem {
   google.protobuf.Timestamp created_at = 9;
   google.protobuf.Timestamp updated_at = 10;
   BookingListingInfo listing   = 11;
+  bool renter_is_premium       = 12;
 }
 
 message GetBookingsResponse {
@@ -419,6 +424,7 @@ message ReviewResponse {
   int32          rating      = 7;
   string         comment     = 8;
   google.protobuf.Timestamp created_at = 9;
+  bool           author_is_premium = 10;
 }
 
 message GetReviewsResponse {

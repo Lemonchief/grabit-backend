@@ -3585,6 +3585,69 @@ const docTemplate = `{
                 }
             }
         },
+        "/mobile/subscriptions": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Активирует premium-подписку на выбранный срок. Планы: weekly (7д), monthly (30д), quarterly (90д), yearly (365д).",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Subscriptions"
+                ],
+                "summary": "Активировать подписку",
+                "parameters": [
+                    {
+                        "description": "План подписки",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/http.ActivateSubscriptionReq"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/http.APIResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/http.SubscriptionResp"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Неверный план",
+                        "schema": {
+                            "$ref": "#/definitions/http.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/http.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/mobile/users/id/{id}": {
             "get": {
                 "description": "Возвращает публичный профиль пользователя по внутреннему ID. Авторизация не требуется.",
@@ -7692,6 +7755,69 @@ const docTemplate = `{
                 }
             }
         },
+        "/web/subscriptions": {
+            "post": {
+                "security": [
+                    {
+                        "BearerAuth": []
+                    }
+                ],
+                "description": "Активирует premium-подписку на выбранный срок. Планы: weekly (7д), monthly (30д), quarterly (90д), yearly (365д).",
+                "consumes": [
+                    "application/json"
+                ],
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Subscriptions"
+                ],
+                "summary": "Активировать подписку",
+                "parameters": [
+                    {
+                        "description": "План подписки",
+                        "name": "body",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/http.ActivateSubscriptionReq"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/http.APIResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/http.SubscriptionResp"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Неверный план",
+                        "schema": {
+                            "$ref": "#/definitions/http.ErrorResponse"
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized",
+                        "schema": {
+                            "$ref": "#/definitions/http.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/web/users/id/{id}": {
             "get": {
                 "description": "Возвращает публичный профиль пользователя по внутреннему ID. Авторизация не требуется.",
@@ -8211,6 +8337,16 @@ const docTemplate = `{
                 }
             }
         },
+        "http.ActivateSubscriptionReq": {
+            "type": "object",
+            "properties": {
+                "plan": {
+                    "description": "weekly | monthly | quarterly | yearly",
+                    "type": "string",
+                    "example": "monthly"
+                }
+            }
+        },
         "http.AttributeItemReq": {
             "type": "object",
             "properties": {
@@ -8323,6 +8459,10 @@ const docTemplate = `{
                     "type": "string",
                     "example": "660e8400-e29b-41d4-a716-446655440002"
                 },
+                "renter_is_premium": {
+                    "type": "boolean",
+                    "example": false
+                },
                 "start_time": {
                     "type": "string",
                     "example": "2026-06-15T10:00:00Z"
@@ -8363,6 +8503,10 @@ const docTemplate = `{
                 "owner_id": {
                     "type": "string",
                     "example": "660e8400-e29b-41d4-a716-446655440002"
+                },
+                "owner_is_premium": {
+                    "type": "boolean",
+                    "example": false
                 },
                 "price_per_hour": {
                     "type": "number",
@@ -8415,6 +8559,10 @@ const docTemplate = `{
                 "renter_id": {
                     "type": "string",
                     "example": "660e8400-e29b-41d4-a716-446655440002"
+                },
+                "renter_is_premium": {
+                    "type": "boolean",
+                    "example": false
                 },
                 "start_time": {
                     "type": "string",
@@ -8808,6 +8956,10 @@ const docTemplate = `{
                     "type": "string",
                     "example": "660e8400-e29b-41d4-a716-446655440001"
                 },
+                "owner_is_premium": {
+                    "type": "boolean",
+                    "example": false
+                },
                 "price_per_hour": {
                     "type": "number",
                     "example": 150
@@ -8862,6 +9014,10 @@ const docTemplate = `{
                 "owner_id": {
                     "type": "string",
                     "example": "660e8400-e29b-41d4-a716-446655440001"
+                },
+                "owner_is_premium": {
+                    "type": "boolean",
+                    "example": false
                 },
                 "price_per_hour": {
                     "type": "number",
@@ -9014,6 +9170,10 @@ const docTemplate = `{
                     "type": "string",
                     "example": "550e8400-e29b-41d4-a716-446655440000"
                 },
+                "is_premium": {
+                    "type": "boolean",
+                    "example": false
+                },
                 "last_name": {
                     "type": "string",
                     "example": "Беляев"
@@ -9101,6 +9261,10 @@ const docTemplate = `{
                     "type": "string",
                     "example": "660e8400-e29b-41d4-a716-446655440003"
                 },
+                "author_is_premium": {
+                    "type": "boolean",
+                    "example": false
+                },
                 "booking_id": {
                     "type": "string",
                     "example": "550e8400-e29b-41d4-a716-446655440001"
@@ -9174,6 +9338,19 @@ const docTemplate = `{
                     "items": {
                         "$ref": "#/definitions/http.AvailabilityPeriodReq"
                     }
+                }
+            }
+        },
+        "http.SubscriptionResp": {
+            "type": "object",
+            "properties": {
+                "subscription_expires_at": {
+                    "type": "string",
+                    "example": "2026-07-08T12:00:00Z"
+                },
+                "subscription_tier": {
+                    "type": "string",
+                    "example": "premium"
                 }
             }
         },
@@ -9355,6 +9532,10 @@ const docTemplate = `{
                     "type": "string",
                     "example": "550e8400-e29b-41d4-a716-446655440000"
                 },
+                "is_premium": {
+                    "type": "boolean",
+                    "example": false
+                },
                 "language": {
                     "type": "string",
                     "example": "ru"
@@ -9378,6 +9559,14 @@ const docTemplate = `{
                 "review_count_as_renter": {
                     "type": "integer",
                     "example": 5
+                },
+                "subscription_expires_at": {
+                    "type": "string",
+                    "example": "2026-07-08T12:00:00Z"
+                },
+                "subscription_tier": {
+                    "type": "string",
+                    "example": "free"
                 },
                 "username": {
                     "type": "string",

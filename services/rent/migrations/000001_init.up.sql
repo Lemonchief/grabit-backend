@@ -28,11 +28,12 @@ CREATE TABLE listings (
     address         TEXT,
     status          TEXT          NOT NULL DEFAULT 'active'
                     CHECK (status IN ('active', 'paused', 'deleted')),
-    avg_rating      NUMERIC(3,2)  NOT NULL DEFAULT 0,
-    review_count    INT           NOT NULL DEFAULT 0,
-    search_vector   TSVECTOR,
-    created_at      TIMESTAMPTZ   NOT NULL DEFAULT NOW(),
-    updated_at      TIMESTAMPTZ   NOT NULL DEFAULT NOW()
+    avg_rating       NUMERIC(3,2)  NOT NULL DEFAULT 0,
+    review_count     INT           NOT NULL DEFAULT 0,
+    owner_is_premium BOOLEAN       NOT NULL DEFAULT false,
+    search_vector    TSVECTOR,
+    created_at       TIMESTAMPTZ   NOT NULL DEFAULT NOW(),
+    updated_at       TIMESTAMPTZ   NOT NULL DEFAULT NOW()
 );
 
 CREATE INDEX idx_listings_owner    ON listings(owner_id) WHERE status != 'deleted';
@@ -102,10 +103,11 @@ CREATE TABLE bookings (
     booking_range TSTZRANGE     NOT NULL,
     status        TEXT          NOT NULL DEFAULT 'pending'
                   CHECK (status IN ('pending', 'approved', 'rejected', 'active', 'completed', 'cancelled', 'no_show')),
-    cancelled_by  TEXT          CHECK (cancelled_by IN ('owner', 'renter', 'system')),
-    total_price   NUMERIC(12,2) NOT NULL,
-    created_at    TIMESTAMPTZ   NOT NULL DEFAULT NOW(),
-    updated_at    TIMESTAMPTZ   NOT NULL DEFAULT NOW()
+    cancelled_by      TEXT          CHECK (cancelled_by IN ('owner', 'renter', 'system')),
+    total_price       NUMERIC(12,2) NOT NULL,
+    renter_is_premium BOOLEAN       NOT NULL DEFAULT false,
+    created_at        TIMESTAMPTZ   NOT NULL DEFAULT NOW(),
+    updated_at        TIMESTAMPTZ   NOT NULL DEFAULT NOW()
 );
 
 CREATE INDEX idx_bookings_listing ON bookings(listing_id, status);
@@ -139,10 +141,11 @@ CREATE TABLE reviews (
     listing_id  UUID NOT NULL REFERENCES listings(id),
     author_id   UUID NOT NULL,
     target_id   UUID,
-    review_type TEXT NOT NULL CHECK (review_type IN ('owner_to_renter', 'renter_to_listing')),
-    rating      INT  NOT NULL CHECK (rating BETWEEN 1 AND 5),
-    comment     TEXT NOT NULL DEFAULT '',
-    created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    review_type       TEXT    NOT NULL CHECK (review_type IN ('owner_to_renter', 'renter_to_listing')),
+    rating            INT     NOT NULL CHECK (rating BETWEEN 1 AND 5),
+    comment           TEXT    NOT NULL DEFAULT '',
+    author_is_premium BOOLEAN NOT NULL DEFAULT false,
+    created_at        TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     UNIQUE (booking_id, review_type)
 );
 

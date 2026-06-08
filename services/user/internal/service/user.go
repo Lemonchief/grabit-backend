@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"time"
@@ -27,6 +28,8 @@ type UserRepository interface {
 	SoftDelete(ctx context.Context, keycloakID uuid.UUID) error
 	UpdateRating(ctx context.Context, userID uuid.UUID, role string, newAvg float64, newCount int32) error
 	DeleteIncompleteOlderThan(ctx context.Context, days int) (int64, error)
+	ActivateSubscription(ctx context.Context, keycloakID uuid.UUID, expiresAt time.Time) error
+	ResetExpiredSubscriptions(ctx context.Context) ([]uuid.UUID, error)
 }
 
 type AvatarStorage interface {
@@ -35,16 +38,21 @@ type AvatarStorage interface {
 	URL(objectKey string) string
 }
 
+type SubscriptionPublisher interface {
+	PublishSubscriptionChanged(ctx context.Context, event rabbitmq.SubscriptionChangedEvent) error
+}
+
 // ─── Service ──────────────────────────────────────────────────────────────────
 
 type UserService struct {
-	log     *slog.Logger
-	repo    UserRepository
-	storage AvatarStorage
+	log       *slog.Logger
+	repo      UserRepository
+	storage   AvatarStorage
+	publisher SubscriptionPublisher
 }
 
-func NewUserService(log *slog.Logger, repo UserRepository, storage AvatarStorage) *UserService {
-	return &UserService{log: log, repo: repo, storage: storage}
+func NewUserService(log *slog.Logger, repo UserRepository, storage AvatarStorage, publisher SubscriptionPublisher) *UserService {
+	return &UserService{log: log, repo: repo, storage: storage, publisher: publisher}
 }
 
 // CreateUser выполняет upsert по keycloak_id и возвращает внутренний ID и флаг завершённости профиля.
@@ -226,9 +234,8 @@ func (s *UserService) HandleReviewCreated(ctx context.Context, event rabbitmq.Re
 		return fmt.Errorf("%s: invalid user_id %q: %w", op, event.UserID, err)
 	}
 
-	user, err := s.repo.GetByKeycloakID(ctx, userID)
+	user, err := s.repo.GetByID(ctx, userID)
 	if err != nil {
-		// Пробуем найти по internal ID (Rent Service может хранить internal ID)
 		return fmt.Errorf("%s: get user: %w", op, err)
 	}
 
@@ -254,7 +261,48 @@ func (s *UserService) HandleReviewCreated(ctx context.Context, event rabbitmq.Re
 	return nil
 }
 
-// RunCleanup запускает фоновую очистку незавершённых регистраций.
+var ErrInvalidPlan = errors.New("invalid subscription plan")
+
+// ActivateSubscription активирует premium-подписку. plan: "weekly"|"monthly"|"quarterly"|"yearly".
+func (s *UserService) ActivateSubscription(ctx context.Context, keycloakID uuid.UUID, plan string) error {
+	const op = "service.UserService.ActivateSubscription"
+
+	var duration time.Duration
+	switch plan {
+	case "weekly":
+		duration = 7 * 24 * time.Hour
+	case "monthly":
+		duration = 30 * 24 * time.Hour
+	case "quarterly":
+		duration = 90 * 24 * time.Hour
+	case "yearly":
+		duration = 365 * 24 * time.Hour
+	default:
+		return fmt.Errorf("%s: %w: %q", op, ErrInvalidPlan, plan)
+	}
+
+	expiresAt := time.Now().Add(duration)
+	if err := s.repo.ActivateSubscription(ctx, keycloakID, expiresAt); err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+
+	user, err := s.repo.GetByKeycloakID(ctx, keycloakID)
+	if err != nil {
+		return fmt.Errorf("%s: get user after activate: %w", op, err)
+	}
+
+	if err = s.publisher.PublishSubscriptionChanged(ctx, rabbitmq.SubscriptionChangedEvent{
+		UserID:    user.ID.String(),
+		IsPremium: true,
+	}); err != nil {
+		s.log.Warn("failed to publish subscription.changed", "user_id", user.ID, "error", err)
+	}
+
+	s.log.Info("subscription activated", "user_id", user.ID, "plan", plan, "expires_at", expiresAt)
+	return nil
+}
+
+// RunCleanup запускает фоновую очистку незавершённых регистраций и истёкших подписок.
 // Блокирует горутину до отмены ctx.
 func (s *UserService) RunCleanup(ctx context.Context, incompleteDays int, interval time.Duration) {
 	ticker := time.NewTicker(interval)
@@ -270,6 +318,23 @@ func (s *UserService) RunCleanup(ctx context.Context, incompleteDays int, interv
 				s.log.Error("cleanup failed", "error", err)
 			} else if n > 0 {
 				s.log.Info("incomplete profiles cleaned up", "count", n)
+			}
+
+			expiredIDs, err := s.repo.ResetExpiredSubscriptions(ctx)
+			if err != nil {
+				s.log.Error("subscription reset failed", "error", err)
+				continue
+			}
+			for _, id := range expiredIDs {
+				if pubErr := s.publisher.PublishSubscriptionChanged(ctx, rabbitmq.SubscriptionChangedEvent{
+					UserID:    id.String(),
+					IsPremium: false,
+				}); pubErr != nil {
+					s.log.Warn("failed to publish subscription.changed on expiry", "user_id", id, "error", pubErr)
+				}
+			}
+			if len(expiredIDs) > 0 {
+				s.log.Info("expired subscriptions reset", "count", len(expiredIDs))
 			}
 		}
 	}

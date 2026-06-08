@@ -18,6 +18,9 @@ CREATE TABLE users (
     review_count_as_owner  INT          NOT NULL DEFAULT 0,
     avg_rating_as_renter   NUMERIC(3,2) NOT NULL DEFAULT 0,
     review_count_as_renter INT          NOT NULL DEFAULT 0,
+    subscription_tier       TEXT        NOT NULL DEFAULT 'free'
+                            CHECK (subscription_tier IN ('free', 'premium')),
+    subscription_expires_at TIMESTAMPTZ,
     created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     deleted_at      TIMESTAMPTZ

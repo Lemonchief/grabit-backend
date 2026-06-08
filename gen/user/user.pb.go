@@ -455,6 +455,102 @@ func (x *GetContactByUserIDRequest) GetUserId() string {
 	return ""
 }
 
+type ActivateSubscriptionRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Plan          string                 `protobuf:"bytes,1,opt,name=plan,proto3" json:"plan,omitempty"` // "weekly" | "monthly" | "quarterly" | "yearly"
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ActivateSubscriptionRequest) Reset() {
+	*x = ActivateSubscriptionRequest{}
+	mi := &file_user_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ActivateSubscriptionRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ActivateSubscriptionRequest) ProtoMessage() {}
+
+func (x *ActivateSubscriptionRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_user_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ActivateSubscriptionRequest.ProtoReflect.Descriptor instead.
+func (*ActivateSubscriptionRequest) Descriptor() ([]byte, []int) {
+	return file_user_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *ActivateSubscriptionRequest) GetPlan() string {
+	if x != nil {
+		return x.Plan
+	}
+	return ""
+}
+
+type SubscriptionResponse struct {
+	state                 protoimpl.MessageState `protogen:"open.v1"`
+	SubscriptionTier      string                 `protobuf:"bytes,1,opt,name=subscription_tier,json=subscriptionTier,proto3" json:"subscription_tier,omitempty"` // "free" | "premium"
+	SubscriptionExpiresAt *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=subscription_expires_at,json=subscriptionExpiresAt,proto3" json:"subscription_expires_at,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
+}
+
+func (x *SubscriptionResponse) Reset() {
+	*x = SubscriptionResponse{}
+	mi := &file_user_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SubscriptionResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SubscriptionResponse) ProtoMessage() {}
+
+func (x *SubscriptionResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_user_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SubscriptionResponse.ProtoReflect.Descriptor instead.
+func (*SubscriptionResponse) Descriptor() ([]byte, []int) {
+	return file_user_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *SubscriptionResponse) GetSubscriptionTier() string {
+	if x != nil {
+		return x.SubscriptionTier
+	}
+	return ""
+}
+
+func (x *SubscriptionResponse) GetSubscriptionExpiresAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.SubscriptionExpiresAt
+	}
+	return nil
+}
+
 type CreateUserResponse struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	UserId          string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
@@ -465,7 +561,7 @@ type CreateUserResponse struct {
 
 func (x *CreateUserResponse) Reset() {
 	*x = CreateUserResponse{}
-	mi := &file_user_proto_msgTypes[8]
+	mi := &file_user_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -477,7 +573,7 @@ func (x *CreateUserResponse) String() string {
 func (*CreateUserResponse) ProtoMessage() {}
 
 func (x *CreateUserResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_user_proto_msgTypes[8]
+	mi := &file_user_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -490,7 +586,7 @@ func (x *CreateUserResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateUserResponse.ProtoReflect.Descriptor instead.
 func (*CreateUserResponse) Descriptor() ([]byte, []int) {
-	return file_user_proto_rawDescGZIP(), []int{8}
+	return file_user_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *CreateUserResponse) GetUserId() string {
@@ -516,7 +612,7 @@ type UploadAvatarResponse struct {
 
 func (x *UploadAvatarResponse) Reset() {
 	*x = UploadAvatarResponse{}
-	mi := &file_user_proto_msgTypes[9]
+	mi := &file_user_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -528,7 +624,7 @@ func (x *UploadAvatarResponse) String() string {
 func (*UploadAvatarResponse) ProtoMessage() {}
 
 func (x *UploadAvatarResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_user_proto_msgTypes[9]
+	mi := &file_user_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -541,7 +637,7 @@ func (x *UploadAvatarResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UploadAvatarResponse.ProtoReflect.Descriptor instead.
 func (*UploadAvatarResponse) Descriptor() ([]byte, []int) {
-	return file_user_proto_rawDescGZIP(), []int{9}
+	return file_user_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *UploadAvatarResponse) GetAvatarUrl() string {
@@ -560,7 +656,7 @@ type CheckUsernameResponse struct {
 
 func (x *CheckUsernameResponse) Reset() {
 	*x = CheckUsernameResponse{}
-	mi := &file_user_proto_msgTypes[10]
+	mi := &file_user_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -572,7 +668,7 @@ func (x *CheckUsernameResponse) String() string {
 func (*CheckUsernameResponse) ProtoMessage() {}
 
 func (x *CheckUsernameResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_user_proto_msgTypes[10]
+	mi := &file_user_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -585,7 +681,7 @@ func (x *CheckUsernameResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CheckUsernameResponse.ProtoReflect.Descriptor instead.
 func (*CheckUsernameResponse) Descriptor() ([]byte, []int) {
-	return file_user_proto_rawDescGZIP(), []int{10}
+	return file_user_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *CheckUsernameResponse) GetAvailable() bool {
@@ -597,30 +693,33 @@ func (x *CheckUsernameResponse) GetAvailable() bool {
 
 // Полный профиль — только для самого пользователя (GetMe).
 type UserResponse struct {
-	state               protoimpl.MessageState `protogen:"open.v1"`
-	Id                  string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Email               string                 `protobuf:"bytes,2,opt,name=email,proto3" json:"email,omitempty"`
-	Username            string                 `protobuf:"bytes,3,opt,name=username,proto3" json:"username,omitempty"`
-	FirstName           string                 `protobuf:"bytes,4,opt,name=first_name,json=firstName,proto3" json:"first_name,omitempty"`
-	LastName            string                 `protobuf:"bytes,5,opt,name=last_name,json=lastName,proto3" json:"last_name,omitempty"`
-	Gender              *string                `protobuf:"bytes,6,opt,name=gender,proto3,oneof" json:"gender,omitempty"`
-	BirthDate           *string                `protobuf:"bytes,7,opt,name=birth_date,json=birthDate,proto3,oneof" json:"birth_date,omitempty"` // ISO 8601: YYYY-MM-DD
-	Phone               *string                `protobuf:"bytes,8,opt,name=phone,proto3,oneof" json:"phone,omitempty"`
-	AvatarUrl           *string                `protobuf:"bytes,9,opt,name=avatar_url,json=avatarUrl,proto3,oneof" json:"avatar_url,omitempty"`
-	ProfileComplete     bool                   `protobuf:"varint,10,opt,name=profile_complete,json=profileComplete,proto3" json:"profile_complete,omitempty"`
-	Language            string                 `protobuf:"bytes,16,opt,name=language,proto3" json:"language,omitempty"` // "en" | "ru"
-	AvgRatingAsOwner    float64                `protobuf:"fixed64,11,opt,name=avg_rating_as_owner,json=avgRatingAsOwner,proto3" json:"avg_rating_as_owner,omitempty"`
-	ReviewCountAsOwner  int32                  `protobuf:"varint,12,opt,name=review_count_as_owner,json=reviewCountAsOwner,proto3" json:"review_count_as_owner,omitempty"`
-	AvgRatingAsRenter   float64                `protobuf:"fixed64,13,opt,name=avg_rating_as_renter,json=avgRatingAsRenter,proto3" json:"avg_rating_as_renter,omitempty"`
-	ReviewCountAsRenter int32                  `protobuf:"varint,14,opt,name=review_count_as_renter,json=reviewCountAsRenter,proto3" json:"review_count_as_renter,omitempty"`
-	CreatedAt           *timestamppb.Timestamp `protobuf:"bytes,15,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	unknownFields       protoimpl.UnknownFields
-	sizeCache           protoimpl.SizeCache
+	state                 protoimpl.MessageState `protogen:"open.v1"`
+	Id                    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Email                 string                 `protobuf:"bytes,2,opt,name=email,proto3" json:"email,omitempty"`
+	Username              string                 `protobuf:"bytes,3,opt,name=username,proto3" json:"username,omitempty"`
+	FirstName             string                 `protobuf:"bytes,4,opt,name=first_name,json=firstName,proto3" json:"first_name,omitempty"`
+	LastName              string                 `protobuf:"bytes,5,opt,name=last_name,json=lastName,proto3" json:"last_name,omitempty"`
+	Gender                *string                `protobuf:"bytes,6,opt,name=gender,proto3,oneof" json:"gender,omitempty"`
+	BirthDate             *string                `protobuf:"bytes,7,opt,name=birth_date,json=birthDate,proto3,oneof" json:"birth_date,omitempty"` // ISO 8601: YYYY-MM-DD
+	Phone                 *string                `protobuf:"bytes,8,opt,name=phone,proto3,oneof" json:"phone,omitempty"`
+	AvatarUrl             *string                `protobuf:"bytes,9,opt,name=avatar_url,json=avatarUrl,proto3,oneof" json:"avatar_url,omitempty"`
+	ProfileComplete       bool                   `protobuf:"varint,10,opt,name=profile_complete,json=profileComplete,proto3" json:"profile_complete,omitempty"`
+	Language              string                 `protobuf:"bytes,16,opt,name=language,proto3" json:"language,omitempty"` // "en" | "ru"
+	AvgRatingAsOwner      float64                `protobuf:"fixed64,11,opt,name=avg_rating_as_owner,json=avgRatingAsOwner,proto3" json:"avg_rating_as_owner,omitempty"`
+	ReviewCountAsOwner    int32                  `protobuf:"varint,12,opt,name=review_count_as_owner,json=reviewCountAsOwner,proto3" json:"review_count_as_owner,omitempty"`
+	AvgRatingAsRenter     float64                `protobuf:"fixed64,13,opt,name=avg_rating_as_renter,json=avgRatingAsRenter,proto3" json:"avg_rating_as_renter,omitempty"`
+	ReviewCountAsRenter   int32                  `protobuf:"varint,14,opt,name=review_count_as_renter,json=reviewCountAsRenter,proto3" json:"review_count_as_renter,omitempty"`
+	CreatedAt             *timestamppb.Timestamp `protobuf:"bytes,15,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	IsPremium             bool                   `protobuf:"varint,17,opt,name=is_premium,json=isPremium,proto3" json:"is_premium,omitempty"`
+	SubscriptionTier      string                 `protobuf:"bytes,18,opt,name=subscription_tier,json=subscriptionTier,proto3" json:"subscription_tier,omitempty"` // "free" | "premium"
+	SubscriptionExpiresAt *timestamppb.Timestamp `protobuf:"bytes,19,opt,name=subscription_expires_at,json=subscriptionExpiresAt,proto3,oneof" json:"subscription_expires_at,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
 }
 
 func (x *UserResponse) Reset() {
 	*x = UserResponse{}
-	mi := &file_user_proto_msgTypes[11]
+	mi := &file_user_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -632,7 +731,7 @@ func (x *UserResponse) String() string {
 func (*UserResponse) ProtoMessage() {}
 
 func (x *UserResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_user_proto_msgTypes[11]
+	mi := &file_user_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -645,7 +744,7 @@ func (x *UserResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UserResponse.ProtoReflect.Descriptor instead.
 func (*UserResponse) Descriptor() ([]byte, []int) {
-	return file_user_proto_rawDescGZIP(), []int{11}
+	return file_user_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *UserResponse) GetId() string {
@@ -760,6 +859,27 @@ func (x *UserResponse) GetCreatedAt() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *UserResponse) GetIsPremium() bool {
+	if x != nil {
+		return x.IsPremium
+	}
+	return false
+}
+
+func (x *UserResponse) GetSubscriptionTier() string {
+	if x != nil {
+		return x.SubscriptionTier
+	}
+	return ""
+}
+
+func (x *UserResponse) GetSubscriptionExpiresAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.SubscriptionExpiresAt
+	}
+	return nil
+}
+
 type ContactResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
@@ -772,7 +892,7 @@ type ContactResponse struct {
 
 func (x *ContactResponse) Reset() {
 	*x = ContactResponse{}
-	mi := &file_user_proto_msgTypes[12]
+	mi := &file_user_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -784,7 +904,7 @@ func (x *ContactResponse) String() string {
 func (*ContactResponse) ProtoMessage() {}
 
 func (x *ContactResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_user_proto_msgTypes[12]
+	mi := &file_user_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -797,7 +917,7 @@ func (x *ContactResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ContactResponse.ProtoReflect.Descriptor instead.
 func (*ContactResponse) Descriptor() ([]byte, []int) {
-	return file_user_proto_rawDescGZIP(), []int{12}
+	return file_user_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *ContactResponse) GetUserId() string {
@@ -841,13 +961,14 @@ type PublicUserResponse struct {
 	AvgRatingAsRenter   float64                `protobuf:"fixed64,8,opt,name=avg_rating_as_renter,json=avgRatingAsRenter,proto3" json:"avg_rating_as_renter,omitempty"`
 	ReviewCountAsRenter int32                  `protobuf:"varint,9,opt,name=review_count_as_renter,json=reviewCountAsRenter,proto3" json:"review_count_as_renter,omitempty"`
 	CreatedAt           *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	IsPremium           bool                   `protobuf:"varint,11,opt,name=is_premium,json=isPremium,proto3" json:"is_premium,omitempty"`
 	unknownFields       protoimpl.UnknownFields
 	sizeCache           protoimpl.SizeCache
 }
 
 func (x *PublicUserResponse) Reset() {
 	*x = PublicUserResponse{}
-	mi := &file_user_proto_msgTypes[13]
+	mi := &file_user_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -859,7 +980,7 @@ func (x *PublicUserResponse) String() string {
 func (*PublicUserResponse) ProtoMessage() {}
 
 func (x *PublicUserResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_user_proto_msgTypes[13]
+	mi := &file_user_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -872,7 +993,7 @@ func (x *PublicUserResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PublicUserResponse.ProtoReflect.Descriptor instead.
 func (*PublicUserResponse) Descriptor() ([]byte, []int) {
-	return file_user_proto_rawDescGZIP(), []int{13}
+	return file_user_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *PublicUserResponse) GetId() string {
@@ -945,6 +1066,13 @@ func (x *PublicUserResponse) GetCreatedAt() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *PublicUserResponse) GetIsPremium() bool {
+	if x != nil {
+		return x.IsPremium
+	}
+	return false
+}
+
 var File_user_proto protoreflect.FileDescriptor
 
 const file_user_proto_rawDesc = "" +
@@ -988,7 +1116,12 @@ const file_user_proto_rawDesc = "" +
 	"\x19GetUserProfileByIDRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\"4\n" +
 	"\x19GetContactByUserIDRequest\x12\x17\n" +
-	"\auser_id\x18\x01 \x01(\tR\x06userId\"X\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\"1\n" +
+	"\x1bActivateSubscriptionRequest\x12\x12\n" +
+	"\x04plan\x18\x01 \x01(\tR\x04plan\"\x97\x01\n" +
+	"\x14SubscriptionResponse\x12+\n" +
+	"\x11subscription_tier\x18\x01 \x01(\tR\x10subscriptionTier\x12R\n" +
+	"\x17subscription_expires_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x15subscriptionExpiresAt\"X\n" +
 	"\x12CreateUserResponse\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12)\n" +
 	"\x10profile_complete\x18\x02 \x01(\bR\x0fprofileComplete\"5\n" +
@@ -996,7 +1129,7 @@ const file_user_proto_rawDesc = "" +
 	"\n" +
 	"avatar_url\x18\x01 \x01(\tR\tavatarUrl\"5\n" +
 	"\x15CheckUsernameResponse\x12\x1c\n" +
-	"\tavailable\x18\x01 \x01(\bR\tavailable\"\x89\x05\n" +
+	"\tavailable\x18\x01 \x01(\bR\tavailable\"\xca\x06\n" +
 	"\fUserResponse\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05email\x18\x02 \x01(\tR\x05email\x12\x1a\n" +
@@ -1018,17 +1151,22 @@ const file_user_proto_rawDesc = "" +
 	"\x14avg_rating_as_renter\x18\r \x01(\x01R\x11avgRatingAsRenter\x123\n" +
 	"\x16review_count_as_renter\x18\x0e \x01(\x05R\x13reviewCountAsRenter\x129\n" +
 	"\n" +
-	"created_at\x18\x0f \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAtB\t\n" +
+	"created_at\x18\x0f \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x12\x1d\n" +
+	"\n" +
+	"is_premium\x18\x11 \x01(\bR\tisPremium\x12+\n" +
+	"\x11subscription_tier\x18\x12 \x01(\tR\x10subscriptionTier\x12W\n" +
+	"\x17subscription_expires_at\x18\x13 \x01(\v2\x1a.google.protobuf.TimestampH\x04R\x15subscriptionExpiresAt\x88\x01\x01B\t\n" +
 	"\a_genderB\r\n" +
 	"\v_birth_dateB\b\n" +
 	"\x06_phoneB\r\n" +
-	"\v_avatar_url\"|\n" +
+	"\v_avatar_urlB\x1a\n" +
+	"\x18_subscription_expires_at\"|\n" +
 	"\x0fContactResponse\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x14\n" +
 	"\x05email\x18\x02 \x01(\tR\x05email\x12\x1d\n" +
 	"\n" +
 	"first_name\x18\x03 \x01(\tR\tfirstName\x12\x1b\n" +
-	"\tlast_name\x18\x04 \x01(\tR\blastName\"\xb2\x03\n" +
+	"\tlast_name\x18\x04 \x01(\tR\blastName\"\xd1\x03\n" +
 	"\x12PublicUserResponse\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1a\n" +
 	"\busername\x18\x02 \x01(\tR\busername\x12\x1d\n" +
@@ -1043,8 +1181,10 @@ const file_user_proto_rawDesc = "" +
 	"\x16review_count_as_renter\x18\t \x01(\x05R\x13reviewCountAsRenter\x129\n" +
 	"\n" +
 	"created_at\x18\n" +
-	" \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAtB\r\n" +
-	"\v_avatar_url2\xf8\x06\n" +
+	" \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x12\x1d\n" +
+	"\n" +
+	"is_premium\x18\v \x01(\bR\tisPremiumB\r\n" +
+	"\v_avatar_url2\xd5\a\n" +
 	"\vUserService\x12A\n" +
 	"\n" +
 	"CreateUser\x12\x16.google.protobuf.Empty\x1a\x1b.user.v1.CreateUserResponse\x12I\n" +
@@ -1059,7 +1199,8 @@ const file_user_proto_rawDesc = "" +
 	"\rCheckUsername\x12\x1d.user.v1.CheckUsernameRequest\x1a\x1e.user.v1.CheckUsernameResponse\x12G\n" +
 	"\x0eUpdateLanguage\x12\x1e.user.v1.UpdateLanguageRequest\x1a\x15.user.v1.UserResponse\x12U\n" +
 	"\x12GetUserProfileByID\x12\".user.v1.GetUserProfileByIDRequest\x1a\x1b.user.v1.PublicUserResponse\x12R\n" +
-	"\x12GetContactByUserID\x12\".user.v1.GetContactByUserIDRequest\x1a\x18.user.v1.ContactResponseB/Z-github.com/GrabIt-org/grabit-backend/gen/userb\x06proto3"
+	"\x12GetContactByUserID\x12\".user.v1.GetContactByUserIDRequest\x1a\x18.user.v1.ContactResponse\x12[\n" +
+	"\x14ActivateSubscription\x12$.user.v1.ActivateSubscriptionRequest\x1a\x1d.user.v1.SubscriptionResponseB/Z-github.com/GrabIt-org/grabit-backend/gen/userb\x06proto3"
 
 var (
 	file_user_proto_rawDescOnce sync.Once
@@ -1073,57 +1214,63 @@ func file_user_proto_rawDescGZIP() []byte {
 	return file_user_proto_rawDescData
 }
 
-var file_user_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
+var file_user_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
 var file_user_proto_goTypes = []any{
-	(*CompleteProfileRequest)(nil),    // 0: user.v1.CompleteProfileRequest
-	(*UpdateProfileRequest)(nil),      // 1: user.v1.UpdateProfileRequest
-	(*GetUserProfileRequest)(nil),     // 2: user.v1.GetUserProfileRequest
-	(*UploadAvatarRequest)(nil),       // 3: user.v1.UploadAvatarRequest
-	(*CheckUsernameRequest)(nil),      // 4: user.v1.CheckUsernameRequest
-	(*UpdateLanguageRequest)(nil),     // 5: user.v1.UpdateLanguageRequest
-	(*GetUserProfileByIDRequest)(nil), // 6: user.v1.GetUserProfileByIDRequest
-	(*GetContactByUserIDRequest)(nil), // 7: user.v1.GetContactByUserIDRequest
-	(*CreateUserResponse)(nil),        // 8: user.v1.CreateUserResponse
-	(*UploadAvatarResponse)(nil),      // 9: user.v1.UploadAvatarResponse
-	(*CheckUsernameResponse)(nil),     // 10: user.v1.CheckUsernameResponse
-	(*UserResponse)(nil),              // 11: user.v1.UserResponse
-	(*ContactResponse)(nil),           // 12: user.v1.ContactResponse
-	(*PublicUserResponse)(nil),        // 13: user.v1.PublicUserResponse
-	(*timestamppb.Timestamp)(nil),     // 14: google.protobuf.Timestamp
-	(*emptypb.Empty)(nil),             // 15: google.protobuf.Empty
+	(*CompleteProfileRequest)(nil),      // 0: user.v1.CompleteProfileRequest
+	(*UpdateProfileRequest)(nil),        // 1: user.v1.UpdateProfileRequest
+	(*GetUserProfileRequest)(nil),       // 2: user.v1.GetUserProfileRequest
+	(*UploadAvatarRequest)(nil),         // 3: user.v1.UploadAvatarRequest
+	(*CheckUsernameRequest)(nil),        // 4: user.v1.CheckUsernameRequest
+	(*UpdateLanguageRequest)(nil),       // 5: user.v1.UpdateLanguageRequest
+	(*GetUserProfileByIDRequest)(nil),   // 6: user.v1.GetUserProfileByIDRequest
+	(*GetContactByUserIDRequest)(nil),   // 7: user.v1.GetContactByUserIDRequest
+	(*ActivateSubscriptionRequest)(nil), // 8: user.v1.ActivateSubscriptionRequest
+	(*SubscriptionResponse)(nil),        // 9: user.v1.SubscriptionResponse
+	(*CreateUserResponse)(nil),          // 10: user.v1.CreateUserResponse
+	(*UploadAvatarResponse)(nil),        // 11: user.v1.UploadAvatarResponse
+	(*CheckUsernameResponse)(nil),       // 12: user.v1.CheckUsernameResponse
+	(*UserResponse)(nil),                // 13: user.v1.UserResponse
+	(*ContactResponse)(nil),             // 14: user.v1.ContactResponse
+	(*PublicUserResponse)(nil),          // 15: user.v1.PublicUserResponse
+	(*timestamppb.Timestamp)(nil),       // 16: google.protobuf.Timestamp
+	(*emptypb.Empty)(nil),               // 17: google.protobuf.Empty
 }
 var file_user_proto_depIdxs = []int32{
-	14, // 0: user.v1.UserResponse.created_at:type_name -> google.protobuf.Timestamp
-	14, // 1: user.v1.PublicUserResponse.created_at:type_name -> google.protobuf.Timestamp
-	15, // 2: user.v1.UserService.CreateUser:input_type -> google.protobuf.Empty
-	0,  // 3: user.v1.UserService.CompleteProfile:input_type -> user.v1.CompleteProfileRequest
-	1,  // 4: user.v1.UserService.UpdateProfile:input_type -> user.v1.UpdateProfileRequest
-	15, // 5: user.v1.UserService.GetMe:input_type -> google.protobuf.Empty
-	3,  // 6: user.v1.UserService.UploadAvatar:input_type -> user.v1.UploadAvatarRequest
-	15, // 7: user.v1.UserService.RemoveAvatar:input_type -> google.protobuf.Empty
-	15, // 8: user.v1.UserService.DeleteUser:input_type -> google.protobuf.Empty
-	2,  // 9: user.v1.UserService.GetUserProfile:input_type -> user.v1.GetUserProfileRequest
-	4,  // 10: user.v1.UserService.CheckUsername:input_type -> user.v1.CheckUsernameRequest
-	5,  // 11: user.v1.UserService.UpdateLanguage:input_type -> user.v1.UpdateLanguageRequest
-	6,  // 12: user.v1.UserService.GetUserProfileByID:input_type -> user.v1.GetUserProfileByIDRequest
-	7,  // 13: user.v1.UserService.GetContactByUserID:input_type -> user.v1.GetContactByUserIDRequest
-	8,  // 14: user.v1.UserService.CreateUser:output_type -> user.v1.CreateUserResponse
-	11, // 15: user.v1.UserService.CompleteProfile:output_type -> user.v1.UserResponse
-	11, // 16: user.v1.UserService.UpdateProfile:output_type -> user.v1.UserResponse
-	11, // 17: user.v1.UserService.GetMe:output_type -> user.v1.UserResponse
-	9,  // 18: user.v1.UserService.UploadAvatar:output_type -> user.v1.UploadAvatarResponse
-	15, // 19: user.v1.UserService.RemoveAvatar:output_type -> google.protobuf.Empty
-	15, // 20: user.v1.UserService.DeleteUser:output_type -> google.protobuf.Empty
-	13, // 21: user.v1.UserService.GetUserProfile:output_type -> user.v1.PublicUserResponse
-	10, // 22: user.v1.UserService.CheckUsername:output_type -> user.v1.CheckUsernameResponse
-	11, // 23: user.v1.UserService.UpdateLanguage:output_type -> user.v1.UserResponse
-	13, // 24: user.v1.UserService.GetUserProfileByID:output_type -> user.v1.PublicUserResponse
-	12, // 25: user.v1.UserService.GetContactByUserID:output_type -> user.v1.ContactResponse
-	14, // [14:26] is the sub-list for method output_type
-	2,  // [2:14] is the sub-list for method input_type
-	2,  // [2:2] is the sub-list for extension type_name
-	2,  // [2:2] is the sub-list for extension extendee
-	0,  // [0:2] is the sub-list for field type_name
+	16, // 0: user.v1.SubscriptionResponse.subscription_expires_at:type_name -> google.protobuf.Timestamp
+	16, // 1: user.v1.UserResponse.created_at:type_name -> google.protobuf.Timestamp
+	16, // 2: user.v1.UserResponse.subscription_expires_at:type_name -> google.protobuf.Timestamp
+	16, // 3: user.v1.PublicUserResponse.created_at:type_name -> google.protobuf.Timestamp
+	17, // 4: user.v1.UserService.CreateUser:input_type -> google.protobuf.Empty
+	0,  // 5: user.v1.UserService.CompleteProfile:input_type -> user.v1.CompleteProfileRequest
+	1,  // 6: user.v1.UserService.UpdateProfile:input_type -> user.v1.UpdateProfileRequest
+	17, // 7: user.v1.UserService.GetMe:input_type -> google.protobuf.Empty
+	3,  // 8: user.v1.UserService.UploadAvatar:input_type -> user.v1.UploadAvatarRequest
+	17, // 9: user.v1.UserService.RemoveAvatar:input_type -> google.protobuf.Empty
+	17, // 10: user.v1.UserService.DeleteUser:input_type -> google.protobuf.Empty
+	2,  // 11: user.v1.UserService.GetUserProfile:input_type -> user.v1.GetUserProfileRequest
+	4,  // 12: user.v1.UserService.CheckUsername:input_type -> user.v1.CheckUsernameRequest
+	5,  // 13: user.v1.UserService.UpdateLanguage:input_type -> user.v1.UpdateLanguageRequest
+	6,  // 14: user.v1.UserService.GetUserProfileByID:input_type -> user.v1.GetUserProfileByIDRequest
+	7,  // 15: user.v1.UserService.GetContactByUserID:input_type -> user.v1.GetContactByUserIDRequest
+	8,  // 16: user.v1.UserService.ActivateSubscription:input_type -> user.v1.ActivateSubscriptionRequest
+	10, // 17: user.v1.UserService.CreateUser:output_type -> user.v1.CreateUserResponse
+	13, // 18: user.v1.UserService.CompleteProfile:output_type -> user.v1.UserResponse
+	13, // 19: user.v1.UserService.UpdateProfile:output_type -> user.v1.UserResponse
+	13, // 20: user.v1.UserService.GetMe:output_type -> user.v1.UserResponse
+	11, // 21: user.v1.UserService.UploadAvatar:output_type -> user.v1.UploadAvatarResponse
+	17, // 22: user.v1.UserService.RemoveAvatar:output_type -> google.protobuf.Empty
+	17, // 23: user.v1.UserService.DeleteUser:output_type -> google.protobuf.Empty
+	15, // 24: user.v1.UserService.GetUserProfile:output_type -> user.v1.PublicUserResponse
+	12, // 25: user.v1.UserService.CheckUsername:output_type -> user.v1.CheckUsernameResponse
+	13, // 26: user.v1.UserService.UpdateLanguage:output_type -> user.v1.UserResponse
+	15, // 27: user.v1.UserService.GetUserProfileByID:output_type -> user.v1.PublicUserResponse
+	14, // 28: user.v1.UserService.GetContactByUserID:output_type -> user.v1.ContactResponse
+	9,  // 29: user.v1.UserService.ActivateSubscription:output_type -> user.v1.SubscriptionResponse
+	17, // [17:30] is the sub-list for method output_type
+	4,  // [4:17] is the sub-list for method input_type
+	4,  // [4:4] is the sub-list for extension type_name
+	4,  // [4:4] is the sub-list for extension extendee
+	0,  // [0:4] is the sub-list for field type_name
 }
 
 func init() { file_user_proto_init() }
@@ -1133,15 +1280,15 @@ func file_user_proto_init() {
 	}
 	file_user_proto_msgTypes[0].OneofWrappers = []any{}
 	file_user_proto_msgTypes[1].OneofWrappers = []any{}
-	file_user_proto_msgTypes[11].OneofWrappers = []any{}
 	file_user_proto_msgTypes[13].OneofWrappers = []any{}
+	file_user_proto_msgTypes[15].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_user_proto_rawDesc), len(file_user_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   14,
+			NumMessages:   16,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

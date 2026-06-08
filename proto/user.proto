@@ -54,6 +54,9 @@ service UserService {
   // Без JWT — вызывается только Notification Service изнутри Docker-сети.
   rpc GetContactByUserID(GetContactByUserIDRequest) returns (ContactResponse);
 
+  // Активация подписки. plan: "weekly" | "monthly" | "quarterly" | "yearly".
+  rpc ActivateSubscription(ActivateSubscriptionRequest) returns (SubscriptionResponse);
+
   // Рейтинг обновляется через RabbitMQ consumer (review.created от Rent Service).
   // gRPC-метод для этого не нужен.
 }
@@ -102,6 +105,15 @@ message GetContactByUserIDRequest {
   string user_id = 1;
 }
 
+message ActivateSubscriptionRequest {
+  string plan = 1; // "weekly" | "monthly" | "quarterly" | "yearly"
+}
+
+message SubscriptionResponse {
+  string                    subscription_tier       = 1; // "free" | "premium"
+  google.protobuf.Timestamp subscription_expires_at = 2;
+}
+
 // ─── Responses ───────────────────────────────────────────────────────────────
 
 message CreateUserResponse {
@@ -135,6 +147,9 @@ message UserResponse {
   double avg_rating_as_renter   = 13;
   int32  review_count_as_renter = 14;
   google.protobuf.Timestamp created_at = 15;
+  bool   is_premium                             = 17;
+  string subscription_tier                      = 18; // "free" | "premium"
+  optional google.protobuf.Timestamp subscription_expires_at = 19;
 }
 
 message ContactResponse {
@@ -156,4 +171,5 @@ message PublicUserResponse {
   double avg_rating_as_renter          = 8;
   int32  review_count_as_renter        = 9;
   google.protobuf.Timestamp created_at = 10;
+  bool   is_premium                    = 11;
 }

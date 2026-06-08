@@ -88,23 +88,26 @@ type OKResponse struct {
 
 // UserProfileResp — полный профиль пользователя (только для владельца).
 type UserProfileResp struct {
-	ID                  string  `json:"id"                     example:"550e8400-e29b-41d4-a716-446655440000"`
-	Email               string  `json:"email"                  example:"user@example.com"`
-	Username            string  `json:"username,omitempty"     example:"alex_92"`
-	FirstName           string  `json:"first_name,omitempty"   example:"Александр"`
-	LastName            string  `json:"last_name,omitempty"    example:"Беляев"`
-	Gender              *string `json:"gender,omitempty"       example:"male"`
-	BirthDate           *string `json:"birth_date,omitempty"   example:"1992-06-15"`
-	Phone               *string `json:"phone,omitempty"        example:"+79161234567"`
-	Language            string  `json:"language"               example:"ru"`
-	AvatarURL           *string `json:"avatar_url,omitempty"   example:"https://minio.example.com/avatars/abc.jpg"`
-	ProfileComplete     bool    `json:"profile_complete"       example:"false"`
-	ActiveListingsCount int32   `json:"active_listings_count"  example:"3"`
-	AvgRatingAsOwner    float64 `json:"avg_rating_as_owner"    example:"4.8"`
-	ReviewCountAsOwner  int32   `json:"review_count_as_owner"  example:"12"`
-	AvgRatingAsRenter   float64 `json:"avg_rating_as_renter"   example:"4.9"`
-	ReviewCountAsRenter int32   `json:"review_count_as_renter" example:"5"`
-	CreatedAt           string  `json:"created_at"             example:"2024-01-15T10:30:00Z"`
+	ID                    string  `json:"id"                     example:"550e8400-e29b-41d4-a716-446655440000"`
+	Email                 string  `json:"email"                  example:"user@example.com"`
+	Username              string  `json:"username,omitempty"     example:"alex_92"`
+	FirstName             string  `json:"first_name,omitempty"   example:"Александр"`
+	LastName              string  `json:"last_name,omitempty"    example:"Беляев"`
+	Gender                *string `json:"gender,omitempty"       example:"male"`
+	BirthDate             *string `json:"birth_date,omitempty"   example:"1992-06-15"`
+	Phone                 *string `json:"phone,omitempty"        example:"+79161234567"`
+	Language              string  `json:"language"               example:"ru"`
+	AvatarURL             *string `json:"avatar_url,omitempty"   example:"https://minio.example.com/avatars/abc.jpg"`
+	ProfileComplete       bool    `json:"profile_complete"                  example:"false"`
+	IsPremium             bool    `json:"is_premium"                        example:"false"`
+	SubscriptionTier      string  `json:"subscription_tier"                 example:"free"`
+	SubscriptionExpiresAt *string `json:"subscription_expires_at,omitempty" example:"2026-07-08T12:00:00Z"`
+	ActiveListingsCount   int32   `json:"active_listings_count"             example:"3"`
+	AvgRatingAsOwner      float64 `json:"avg_rating_as_owner"               example:"4.8"`
+	ReviewCountAsOwner    int32   `json:"review_count_as_owner"             example:"12"`
+	AvgRatingAsRenter     float64 `json:"avg_rating_as_renter"              example:"4.9"`
+	ReviewCountAsRenter   int32   `json:"review_count_as_renter"            example:"5"`
+	CreatedAt             string  `json:"created_at"                        example:"2024-01-15T10:30:00Z"`
 }
 
 // PublicUserProfileResp — публичный профиль (виден всем без авторизации).
@@ -114,6 +117,7 @@ type PublicUserProfileResp struct {
 	FirstName           string  `json:"first_name"             example:"Александр"`
 	LastName            string  `json:"last_name"              example:"Беляев"`
 	AvatarURL           *string `json:"avatar_url,omitempty"   example:"https://minio.example.com/avatars/abc.jpg"`
+	IsPremium           bool    `json:"is_premium"             example:"false"`
 	ActiveListingsCount int32   `json:"active_listings_count"  example:"3"`
 	AvgRatingAsOwner    float64 `json:"avg_rating_as_owner"    example:"4.8"`
 	ReviewCountAsOwner  int32   `json:"review_count_as_owner"  example:"12"`
@@ -590,6 +594,8 @@ func toUserProfileResp(u *pb.UserResponse) UserProfileResp {
 		Language:            u.Language,
 		AvatarURL:           u.AvatarUrl,
 		ProfileComplete:     u.ProfileComplete,
+		IsPremium:           u.IsPremium,
+		SubscriptionTier:    u.SubscriptionTier,
 		AvgRatingAsOwner:    u.AvgRatingAsOwner,
 		ReviewCountAsOwner:  u.ReviewCountAsOwner,
 		AvgRatingAsRenter:   u.AvgRatingAsRenter,
@@ -597,6 +603,10 @@ func toUserProfileResp(u *pb.UserResponse) UserProfileResp {
 	}
 	if u.CreatedAt != nil {
 		r.CreatedAt = u.CreatedAt.AsTime().Format(time.RFC3339)
+	}
+	if u.SubscriptionExpiresAt != nil {
+		s := u.SubscriptionExpiresAt.AsTime().Format(time.RFC3339)
+		r.SubscriptionExpiresAt = &s
 	}
 	return r
 }
@@ -608,6 +618,7 @@ func toPublicUserProfileResp(u *pb.PublicUserResponse) PublicUserProfileResp {
 		FirstName:           u.FirstName,
 		LastName:            u.LastName,
 		AvatarURL:           u.AvatarUrl,
+		IsPremium:           u.IsPremium,
 		AvgRatingAsOwner:    u.AvgRatingAsOwner,
 		ReviewCountAsOwner:  u.ReviewCountAsOwner,
 		AvgRatingAsRenter:   u.AvgRatingAsRenter,

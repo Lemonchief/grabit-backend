@@ -9,14 +9,19 @@ import (
 )
 
 type Config struct {
-	ServiceName string         `yaml:"service_name" env-default:"rent_service"`
-	Env         string         `yaml:"env" env-default:"local"`
-	GRPC        GRPCConfig     `yaml:"grpc"`
-	Postgres    PostgresConfig `yaml:"postgres"`
-	Minio       MinioConfig    `yaml:"minio"`
-	RabbitMQ    RabbitMQConfig `yaml:"rabbitmq"`
-	Keycloak    KeycloakConfig `yaml:"keycloak"`
-	Media       MediaConfig    `yaml:"media"`
+	ServiceName string            `yaml:"service_name" env-default:"rent_service"`
+	Env         string            `yaml:"env" env-default:"local"`
+	GRPC        GRPCConfig        `yaml:"grpc"`
+	Postgres    PostgresConfig    `yaml:"postgres"`
+	Minio       MinioConfig       `yaml:"minio"`
+	RabbitMQ    RabbitMQConfig    `yaml:"rabbitmq"`
+	Keycloak    KeycloakConfig    `yaml:"keycloak"`
+	Media       MediaConfig       `yaml:"media"`
+	UserService UserServiceConfig `yaml:"user_service"`
+}
+
+type UserServiceConfig struct {
+	Addr string `yaml:"addr" env:"USER_SERVICE_ADDR" env-default:"user_service:50051"`
 }
 
 type MediaConfig struct {

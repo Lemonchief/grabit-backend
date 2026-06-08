@@ -684,6 +684,8 @@ func (h *Handler) mapErr(op string, err error) error {
 		return status.Error(codes.AlreadyExists, err.Error())
 	case errors.Is(err, postgres.ErrUnsupportedFileType):
 		return status.Error(codes.InvalidArgument, err.Error())
+	case errors.Is(err, service.ErrListingLimitReached):
+		return status.Error(codes.FailedPrecondition, err.Error())
 	default:
 		return h.internalErr(op, err)
 	}
@@ -718,22 +720,23 @@ func toListingPB(l *postgres.Listing, lang string) *pb.ListingResponse {
 		cat = &pb.CategoryResponse{Id: l.CategoryID}
 	}
 	resp := &pb.ListingResponse{
-		ListingId:    l.ID.String(),
-		OwnerId:      l.OwnerID.String(),
-		Title:        l.Title,
-		Description:  l.Description,
-		Category:     cat,
-		PricePerHour: l.PricePerHour,
-		Quantity:     l.Quantity,
-		BufferHours:  l.BufferHours,
-		Lat:          l.Lat,
-		Lon:          l.Lon,
-		Address:      l.Address,
-		Status:       l.Status,
-		AvgRating:    l.AvgRating,
-		ReviewCount:  l.ReviewCount,
-		CreatedAt:    timestamppb.New(l.CreatedAt),
-		UpdatedAt:    timestamppb.New(l.UpdatedAt),
+		ListingId:      l.ID.String(),
+		OwnerId:        l.OwnerID.String(),
+		Title:          l.Title,
+		Description:    l.Description,
+		Category:       cat,
+		PricePerHour:   l.PricePerHour,
+		Quantity:       l.Quantity,
+		BufferHours:    l.BufferHours,
+		Lat:            l.Lat,
+		Lon:            l.Lon,
+		Address:        l.Address,
+		Status:         l.Status,
+		AvgRating:      l.AvgRating,
+		ReviewCount:    l.ReviewCount,
+		OwnerIsPremium: l.OwnerIsPremium,
+		CreatedAt:      timestamppb.New(l.CreatedAt),
+		UpdatedAt:      timestamppb.New(l.UpdatedAt),
 	}
 	for _, m := range l.Media {
 		resp.Media = append(resp.Media, &pb.ListingMedia{
@@ -756,15 +759,16 @@ func toListingsPB(listings []postgres.Listing, lang string) []*pb.ListingRespons
 
 func toListingSummaryPB(l *postgres.Listing) *pb.ListingSummaryResponse {
 	resp := &pb.ListingSummaryResponse{
-		ListingId:    l.ID.String(),
-		OwnerId:      l.OwnerID.String(),
-		Title:        l.Title,
-		PricePerHour: l.PricePerHour,
-		Address:      l.Address,
-		Status:       l.Status,
-		AvgRating:    l.AvgRating,
-		ReviewCount:  l.ReviewCount,
-		CreatedAt:    timestamppb.New(l.CreatedAt),
+		ListingId:      l.ID.String(),
+		OwnerId:        l.OwnerID.String(),
+		Title:          l.Title,
+		PricePerHour:   l.PricePerHour,
+		Address:        l.Address,
+		Status:         l.Status,
+		AvgRating:      l.AvgRating,
+		ReviewCount:    l.ReviewCount,
+		OwnerIsPremium: l.OwnerIsPremium,
+		CreatedAt:      timestamppb.New(l.CreatedAt),
 	}
 	for _, m := range l.Media {
 		resp.Media = append(resp.Media, &pb.ListingMedia{
@@ -784,17 +788,18 @@ func toListingsSummaryPB(listings []postgres.Listing) []*pb.ListingSummaryRespon
 
 func toBookingPB(b *postgres.Booking) *pb.BookingResponse {
 	resp := &pb.BookingResponse{
-		BookingId:   b.ID.String(),
-		ListingId:   b.ListingID.String(),
-		RenterId:    b.RenterID.String(),
-		Quantity:    b.Quantity,
-		StartTime:   b.StartTime.UTC().Format(time.RFC3339),
-		EndTime:     b.EndTime.UTC().Format(time.RFC3339),
-		Status:      b.Status,
-		CancelledBy: b.CancelledBy,
-		TotalPrice:  b.TotalPrice,
-		CreatedAt:   timestamppb.New(b.CreatedAt),
-		UpdatedAt:   timestamppb.New(b.UpdatedAt),
+		BookingId:       b.ID.String(),
+		ListingId:       b.ListingID.String(),
+		RenterId:        b.RenterID.String(),
+		Quantity:        b.Quantity,
+		StartTime:       b.StartTime.UTC().Format(time.RFC3339),
+		EndTime:         b.EndTime.UTC().Format(time.RFC3339),
+		Status:          b.Status,
+		CancelledBy:     b.CancelledBy,
+		TotalPrice:      b.TotalPrice,
+		RenterIsPremium: b.RenterIsPremium,
+		CreatedAt:       timestamppb.New(b.CreatedAt),
+		UpdatedAt:       timestamppb.New(b.UpdatedAt),
 	}
 	if b.PendingExtension != nil {
 		resp.PendingExtension = toBookingExtensionPB(b.PendingExtension)
@@ -815,25 +820,27 @@ func toBookingExtensionPB(ext *postgres.BookingExtension) *pb.BookingExtensionRe
 
 func toBookingListItemPB(b *postgres.BookingListItem) *pb.BookingListItem {
 	item := &pb.BookingListItem{
-		BookingId:   b.ID.String(),
-		RenterId:    b.RenterID.String(),
-		Quantity:    b.Quantity,
-		StartTime:   b.StartTime.UTC().Format(time.RFC3339),
-		EndTime:     b.EndTime.UTC().Format(time.RFC3339),
-		Status:      b.Status,
-		CancelledBy: b.CancelledBy,
-		TotalPrice:  b.TotalPrice,
-		CreatedAt:   timestamppb.New(b.CreatedAt),
-		UpdatedAt:   timestamppb.New(b.UpdatedAt),
+		BookingId:       b.ID.String(),
+		RenterId:        b.RenterID.String(),
+		Quantity:        b.Quantity,
+		StartTime:       b.StartTime.UTC().Format(time.RFC3339),
+		EndTime:         b.EndTime.UTC().Format(time.RFC3339),
+		Status:          b.Status,
+		CancelledBy:     b.CancelledBy,
+		TotalPrice:      b.TotalPrice,
+		RenterIsPremium: b.RenterIsPremium,
+		CreatedAt:       timestamppb.New(b.CreatedAt),
+		UpdatedAt:       timestamppb.New(b.UpdatedAt),
 		Listing: &pb.BookingListingInfo{
-			ListingId:    b.Listing.ListingID.String(),
-			OwnerId:      b.Listing.OwnerID.String(),
-			Title:        b.Listing.Title,
-			PricePerHour: b.Listing.PricePerHour,
-			Address:      b.Listing.Address,
-			Status:       b.Listing.Status,
-			AvgRating:    b.Listing.AvgRating,
-			ReviewCount:  b.Listing.ReviewCount,
+			ListingId:      b.Listing.ListingID.String(),
+			OwnerId:        b.Listing.OwnerID.String(),
+			Title:          b.Listing.Title,
+			PricePerHour:   b.Listing.PricePerHour,
+			Address:        b.Listing.Address,
+			Status:         b.Listing.Status,
+			AvgRating:      b.Listing.AvgRating,
+			ReviewCount:    b.Listing.ReviewCount,
+			OwnerIsPremium: b.Listing.OwnerIsPremium,
 		},
 	}
 	if b.Listing.CoverURL != "" {
@@ -852,14 +859,15 @@ func toBookingListItemsPB(items []postgres.BookingListItem) []*pb.BookingListIte
 
 func toReviewPB(r *postgres.Review) *pb.ReviewResponse {
 	resp := &pb.ReviewResponse{
-		ReviewId:   r.ID.String(),
-		BookingId:  r.BookingID.String(),
-		ListingId:  r.ListingID.String(),
-		AuthorId:   r.AuthorID.String(),
-		ReviewType: r.ReviewType,
-		Rating:     r.Rating,
-		Comment:    r.Comment,
-		CreatedAt:  timestamppb.New(r.CreatedAt),
+		ReviewId:        r.ID.String(),
+		BookingId:       r.BookingID.String(),
+		ListingId:       r.ListingID.String(),
+		AuthorId:        r.AuthorID.String(),
+		ReviewType:      r.ReviewType,
+		Rating:          r.Rating,
+		Comment:         r.Comment,
+		AuthorIsPremium: r.AuthorIsPremium,
+		CreatedAt:       timestamppb.New(r.CreatedAt),
 	}
 	if r.TargetID != nil {
 		s := r.TargetID.String()

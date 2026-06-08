@@ -25,10 +25,11 @@ import (
 )
 
 type App struct {
-	GRPCSrv  *grpcserver.Server
-	userSvc  *service.UserService
-	consumer *rabbitmq.Consumer
-	cfg      *config.Config
+	GRPCSrv   *grpcserver.Server
+	userSvc   *service.UserService
+	consumer  *rabbitmq.Consumer
+	publisher *rabbitmq.Publisher
+	cfg       *config.Config
 }
 
 func New(ctx context.Context, log *slog.Logger, cfg *config.Config) *App {
@@ -74,9 +75,13 @@ func New(ctx context.Context, log *slog.Logger, cfg *config.Config) *App {
 		panic(err)
 	}
 
-	// ── 5. Repository & Service ──────────────────────────────────────────────
+	// ── 5. Repository, Publisher & Service ──────────────────────────────────
 	repo := postgres.NewUserRepository(pool)
-	userSvc := service.NewUserService(log, repo, minioClient)
+	publisher := rabbitmq.NewPublisher(cfg.RabbitMQ.URL, cfg.RabbitMQ.ReconnectWait, log)
+	if err = publisher.Connect(ctx); err != nil {
+		log.Warn("rabbitmq publisher connect failed, will retry on first publish", "error", err)
+	}
+	userSvc := service.NewUserService(log, repo, minioClient, publisher)
 
 	// ── 6. RabbitMQ consumer ─────────────────────────────────────────────────
 	consumer := rabbitmq.NewConsumer(
@@ -97,10 +102,11 @@ func New(ctx context.Context, log *slog.Logger, cfg *config.Config) *App {
 	pb.RegisterUserServiceServer(grpcSrv.GRPCServer(), handler)
 
 	return &App{
-		GRPCSrv:  grpcSrv,
-		userSvc:  userSvc,
-		consumer: consumer,
-		cfg:      cfg,
+		GRPCSrv:   grpcSrv,
+		userSvc:   userSvc,
+		consumer:  consumer,
+		publisher: publisher,
+		cfg:       cfg,
 	}
 }
 

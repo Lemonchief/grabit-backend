@@ -854,19 +854,20 @@ func (x *SearchListingsRequest) GetOwnerId() string {
 }
 
 type ListingSummaryResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	ListingId     string                 `protobuf:"bytes,1,opt,name=listing_id,json=listingId,proto3" json:"listing_id,omitempty"`
-	OwnerId       string                 `protobuf:"bytes,2,opt,name=owner_id,json=ownerId,proto3" json:"owner_id,omitempty"`
-	Title         string                 `protobuf:"bytes,3,opt,name=title,proto3" json:"title,omitempty"`
-	PricePerHour  float64                `protobuf:"fixed64,4,opt,name=price_per_hour,json=pricePerHour,proto3" json:"price_per_hour,omitempty"`
-	Address       *string                `protobuf:"bytes,5,opt,name=address,proto3,oneof" json:"address,omitempty"`
-	Status        string                 `protobuf:"bytes,6,opt,name=status,proto3" json:"status,omitempty"`
-	AvgRating     float64                `protobuf:"fixed64,7,opt,name=avg_rating,json=avgRating,proto3" json:"avg_rating,omitempty"`
-	ReviewCount   int32                  `protobuf:"varint,8,opt,name=review_count,json=reviewCount,proto3" json:"review_count,omitempty"`
-	Media         []*ListingMedia        `protobuf:"bytes,9,rep,name=media,proto3" json:"media,omitempty"` // только фото, максимум 5
-	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	ListingId      string                 `protobuf:"bytes,1,opt,name=listing_id,json=listingId,proto3" json:"listing_id,omitempty"`
+	OwnerId        string                 `protobuf:"bytes,2,opt,name=owner_id,json=ownerId,proto3" json:"owner_id,omitempty"`
+	Title          string                 `protobuf:"bytes,3,opt,name=title,proto3" json:"title,omitempty"`
+	PricePerHour   float64                `protobuf:"fixed64,4,opt,name=price_per_hour,json=pricePerHour,proto3" json:"price_per_hour,omitempty"`
+	Address        *string                `protobuf:"bytes,5,opt,name=address,proto3,oneof" json:"address,omitempty"`
+	Status         string                 `protobuf:"bytes,6,opt,name=status,proto3" json:"status,omitempty"`
+	AvgRating      float64                `protobuf:"fixed64,7,opt,name=avg_rating,json=avgRating,proto3" json:"avg_rating,omitempty"`
+	ReviewCount    int32                  `protobuf:"varint,8,opt,name=review_count,json=reviewCount,proto3" json:"review_count,omitempty"`
+	Media          []*ListingMedia        `protobuf:"bytes,9,rep,name=media,proto3" json:"media,omitempty"` // только фото, максимум 5
+	CreatedAt      *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	OwnerIsPremium bool                   `protobuf:"varint,11,opt,name=owner_is_premium,json=ownerIsPremium,proto3" json:"owner_is_premium,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *ListingSummaryResponse) Reset() {
@@ -967,6 +968,13 @@ func (x *ListingSummaryResponse) GetCreatedAt() *timestamppb.Timestamp {
 		return x.CreatedAt
 	}
 	return nil
+}
+
+func (x *ListingSummaryResponse) GetOwnerIsPremium() bool {
+	if x != nil {
+		return x.OwnerIsPremium
+	}
+	return false
 }
 
 type SearchListingsResponse struct {
@@ -1202,27 +1210,28 @@ func (x *ResumeListingRequest) GetLang() string {
 }
 
 type ListingResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	ListingId     string                 `protobuf:"bytes,1,opt,name=listing_id,json=listingId,proto3" json:"listing_id,omitempty"`
-	OwnerId       string                 `protobuf:"bytes,2,opt,name=owner_id,json=ownerId,proto3" json:"owner_id,omitempty"` // internal user UUID владельца
-	Title         string                 `protobuf:"bytes,3,opt,name=title,proto3" json:"title,omitempty"`
-	Description   string                 `protobuf:"bytes,4,opt,name=description,proto3" json:"description,omitempty"`
-	Category      *CategoryResponse      `protobuf:"bytes,5,opt,name=category,proto3" json:"category,omitempty"`
-	PricePerHour  float64                `protobuf:"fixed64,6,opt,name=price_per_hour,json=pricePerHour,proto3" json:"price_per_hour,omitempty"`
-	Quantity      int32                  `protobuf:"varint,7,opt,name=quantity,proto3" json:"quantity,omitempty"`
-	BufferHours   int32                  `protobuf:"varint,8,opt,name=buffer_hours,json=bufferHours,proto3" json:"buffer_hours,omitempty"`
-	Lat           *float64               `protobuf:"fixed64,9,opt,name=lat,proto3,oneof" json:"lat,omitempty"`
-	Lon           *float64               `protobuf:"fixed64,10,opt,name=lon,proto3,oneof" json:"lon,omitempty"`
-	Address       *string                `protobuf:"bytes,11,opt,name=address,proto3,oneof" json:"address,omitempty"`
-	Status        string                 `protobuf:"bytes,12,opt,name=status,proto3" json:"status,omitempty"`
-	AvgRating     float64                `protobuf:"fixed64,13,opt,name=avg_rating,json=avgRating,proto3" json:"avg_rating,omitempty"`
-	ReviewCount   int32                  `protobuf:"varint,14,opt,name=review_count,json=reviewCount,proto3" json:"review_count,omitempty"`
-	Media         []*ListingMedia        `protobuf:"bytes,15,rep,name=media,proto3" json:"media,omitempty"`
-	Attributes    []*ListingAttribute    `protobuf:"bytes,16,rep,name=attributes,proto3" json:"attributes,omitempty"`
-	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,17,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	UpdatedAt     *timestamppb.Timestamp `protobuf:"bytes,18,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	ListingId      string                 `protobuf:"bytes,1,opt,name=listing_id,json=listingId,proto3" json:"listing_id,omitempty"`
+	OwnerId        string                 `protobuf:"bytes,2,opt,name=owner_id,json=ownerId,proto3" json:"owner_id,omitempty"` // internal user UUID владельца
+	Title          string                 `protobuf:"bytes,3,opt,name=title,proto3" json:"title,omitempty"`
+	Description    string                 `protobuf:"bytes,4,opt,name=description,proto3" json:"description,omitempty"`
+	Category       *CategoryResponse      `protobuf:"bytes,5,opt,name=category,proto3" json:"category,omitempty"`
+	PricePerHour   float64                `protobuf:"fixed64,6,opt,name=price_per_hour,json=pricePerHour,proto3" json:"price_per_hour,omitempty"`
+	Quantity       int32                  `protobuf:"varint,7,opt,name=quantity,proto3" json:"quantity,omitempty"`
+	BufferHours    int32                  `protobuf:"varint,8,opt,name=buffer_hours,json=bufferHours,proto3" json:"buffer_hours,omitempty"`
+	Lat            *float64               `protobuf:"fixed64,9,opt,name=lat,proto3,oneof" json:"lat,omitempty"`
+	Lon            *float64               `protobuf:"fixed64,10,opt,name=lon,proto3,oneof" json:"lon,omitempty"`
+	Address        *string                `protobuf:"bytes,11,opt,name=address,proto3,oneof" json:"address,omitempty"`
+	Status         string                 `protobuf:"bytes,12,opt,name=status,proto3" json:"status,omitempty"`
+	AvgRating      float64                `protobuf:"fixed64,13,opt,name=avg_rating,json=avgRating,proto3" json:"avg_rating,omitempty"`
+	ReviewCount    int32                  `protobuf:"varint,14,opt,name=review_count,json=reviewCount,proto3" json:"review_count,omitempty"`
+	Media          []*ListingMedia        `protobuf:"bytes,15,rep,name=media,proto3" json:"media,omitempty"`
+	Attributes     []*ListingAttribute    `protobuf:"bytes,16,rep,name=attributes,proto3" json:"attributes,omitempty"`
+	CreatedAt      *timestamppb.Timestamp `protobuf:"bytes,17,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	UpdatedAt      *timestamppb.Timestamp `protobuf:"bytes,18,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	OwnerIsPremium bool                   `protobuf:"varint,19,opt,name=owner_is_premium,json=ownerIsPremium,proto3" json:"owner_is_premium,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *ListingResponse) Reset() {
@@ -1379,6 +1388,13 @@ func (x *ListingResponse) GetUpdatedAt() *timestamppb.Timestamp {
 		return x.UpdatedAt
 	}
 	return nil
+}
+
+func (x *ListingResponse) GetOwnerIsPremium() bool {
+	if x != nil {
+		return x.OwnerIsPremium
+	}
+	return false
 }
 
 type UploadListingPhotoRequest struct {
@@ -2725,6 +2741,7 @@ type BookingResponse struct {
 	CreatedAt        *timestamppb.Timestamp    `protobuf:"bytes,10,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	UpdatedAt        *timestamppb.Timestamp    `protobuf:"bytes,11,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
 	PendingExtension *BookingExtensionResponse `protobuf:"bytes,12,opt,name=pending_extension,json=pendingExtension,proto3,oneof" json:"pending_extension,omitempty"` // только при status=active
+	RenterIsPremium  bool                      `protobuf:"varint,13,opt,name=renter_is_premium,json=renterIsPremium,proto3" json:"renter_is_premium,omitempty"`
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
@@ -2843,20 +2860,28 @@ func (x *BookingResponse) GetPendingExtension() *BookingExtensionResponse {
 	return nil
 }
 
+func (x *BookingResponse) GetRenterIsPremium() bool {
+	if x != nil {
+		return x.RenterIsPremium
+	}
+	return false
+}
+
 // BookingListingInfo — краткая информация об объявлении внутри списка бронирований.
 type BookingListingInfo struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	ListingId     string                 `protobuf:"bytes,1,opt,name=listing_id,json=listingId,proto3" json:"listing_id,omitempty"`
-	OwnerId       string                 `protobuf:"bytes,2,opt,name=owner_id,json=ownerId,proto3" json:"owner_id,omitempty"`
-	Title         string                 `protobuf:"bytes,3,opt,name=title,proto3" json:"title,omitempty"`
-	PricePerHour  float64                `protobuf:"fixed64,4,opt,name=price_per_hour,json=pricePerHour,proto3" json:"price_per_hour,omitempty"`
-	Address       *string                `protobuf:"bytes,5,opt,name=address,proto3,oneof" json:"address,omitempty"`
-	Status        string                 `protobuf:"bytes,6,opt,name=status,proto3" json:"status,omitempty"`
-	AvgRating     float64                `protobuf:"fixed64,7,opt,name=avg_rating,json=avgRating,proto3" json:"avg_rating,omitempty"`
-	ReviewCount   int32                  `protobuf:"varint,8,opt,name=review_count,json=reviewCount,proto3" json:"review_count,omitempty"`
-	CoverUrl      *string                `protobuf:"bytes,9,opt,name=cover_url,json=coverUrl,proto3,oneof" json:"cover_url,omitempty"` // URL первого фото; null если фото нет
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	ListingId      string                 `protobuf:"bytes,1,opt,name=listing_id,json=listingId,proto3" json:"listing_id,omitempty"`
+	OwnerId        string                 `protobuf:"bytes,2,opt,name=owner_id,json=ownerId,proto3" json:"owner_id,omitempty"`
+	Title          string                 `protobuf:"bytes,3,opt,name=title,proto3" json:"title,omitempty"`
+	PricePerHour   float64                `protobuf:"fixed64,4,opt,name=price_per_hour,json=pricePerHour,proto3" json:"price_per_hour,omitempty"`
+	Address        *string                `protobuf:"bytes,5,opt,name=address,proto3,oneof" json:"address,omitempty"`
+	Status         string                 `protobuf:"bytes,6,opt,name=status,proto3" json:"status,omitempty"`
+	AvgRating      float64                `protobuf:"fixed64,7,opt,name=avg_rating,json=avgRating,proto3" json:"avg_rating,omitempty"`
+	ReviewCount    int32                  `protobuf:"varint,8,opt,name=review_count,json=reviewCount,proto3" json:"review_count,omitempty"`
+	CoverUrl       *string                `protobuf:"bytes,9,opt,name=cover_url,json=coverUrl,proto3,oneof" json:"cover_url,omitempty"` // URL первого фото; null если фото нет
+	OwnerIsPremium bool                   `protobuf:"varint,10,opt,name=owner_is_premium,json=ownerIsPremium,proto3" json:"owner_is_premium,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *BookingListingInfo) Reset() {
@@ -2952,22 +2977,30 @@ func (x *BookingListingInfo) GetCoverUrl() string {
 	return ""
 }
 
+func (x *BookingListingInfo) GetOwnerIsPremium() bool {
+	if x != nil {
+		return x.OwnerIsPremium
+	}
+	return false
+}
+
 // BookingListItem — элемент списка бронирований с вложенным объявлением.
 type BookingListItem struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	BookingId     string                 `protobuf:"bytes,1,opt,name=booking_id,json=bookingId,proto3" json:"booking_id,omitempty"`
-	RenterId      string                 `protobuf:"bytes,2,opt,name=renter_id,json=renterId,proto3" json:"renter_id,omitempty"`
-	Quantity      int32                  `protobuf:"varint,3,opt,name=quantity,proto3" json:"quantity,omitempty"`
-	StartTime     string                 `protobuf:"bytes,4,opt,name=start_time,json=startTime,proto3" json:"start_time,omitempty"` // RFC3339
-	EndTime       string                 `protobuf:"bytes,5,opt,name=end_time,json=endTime,proto3" json:"end_time,omitempty"`       // RFC3339
-	Status        string                 `protobuf:"bytes,6,opt,name=status,proto3" json:"status,omitempty"`
-	CancelledBy   *string                `protobuf:"bytes,7,opt,name=cancelled_by,json=cancelledBy,proto3,oneof" json:"cancelled_by,omitempty"` // "owner" | "renter" | "system"; только при status=cancelled
-	TotalPrice    float64                `protobuf:"fixed64,8,opt,name=total_price,json=totalPrice,proto3" json:"total_price,omitempty"`
-	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	UpdatedAt     *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
-	Listing       *BookingListingInfo    `protobuf:"bytes,11,opt,name=listing,proto3" json:"listing,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	BookingId       string                 `protobuf:"bytes,1,opt,name=booking_id,json=bookingId,proto3" json:"booking_id,omitempty"`
+	RenterId        string                 `protobuf:"bytes,2,opt,name=renter_id,json=renterId,proto3" json:"renter_id,omitempty"`
+	Quantity        int32                  `protobuf:"varint,3,opt,name=quantity,proto3" json:"quantity,omitempty"`
+	StartTime       string                 `protobuf:"bytes,4,opt,name=start_time,json=startTime,proto3" json:"start_time,omitempty"` // RFC3339
+	EndTime         string                 `protobuf:"bytes,5,opt,name=end_time,json=endTime,proto3" json:"end_time,omitempty"`       // RFC3339
+	Status          string                 `protobuf:"bytes,6,opt,name=status,proto3" json:"status,omitempty"`
+	CancelledBy     *string                `protobuf:"bytes,7,opt,name=cancelled_by,json=cancelledBy,proto3,oneof" json:"cancelled_by,omitempty"` // "owner" | "renter" | "system"; только при status=cancelled
+	TotalPrice      float64                `protobuf:"fixed64,8,opt,name=total_price,json=totalPrice,proto3" json:"total_price,omitempty"`
+	CreatedAt       *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	UpdatedAt       *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	Listing         *BookingListingInfo    `protobuf:"bytes,11,opt,name=listing,proto3" json:"listing,omitempty"`
+	RenterIsPremium bool                   `protobuf:"varint,12,opt,name=renter_is_premium,json=renterIsPremium,proto3" json:"renter_is_premium,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *BookingListItem) Reset() {
@@ -3075,6 +3108,13 @@ func (x *BookingListItem) GetListing() *BookingListingInfo {
 		return x.Listing
 	}
 	return nil
+}
+
+func (x *BookingListItem) GetRenterIsPremium() bool {
+	if x != nil {
+		return x.RenterIsPremium
+	}
+	return false
 }
 
 type GetBookingsResponse struct {
@@ -3334,18 +3374,19 @@ func (x *GetUserReviewsRequest) GetPageSize() int32 {
 }
 
 type ReviewResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	ReviewId      string                 `protobuf:"bytes,1,opt,name=review_id,json=reviewId,proto3" json:"review_id,omitempty"`
-	BookingId     string                 `protobuf:"bytes,2,opt,name=booking_id,json=bookingId,proto3" json:"booking_id,omitempty"`
-	ListingId     string                 `protobuf:"bytes,3,opt,name=listing_id,json=listingId,proto3" json:"listing_id,omitempty"`
-	AuthorId      string                 `protobuf:"bytes,4,opt,name=author_id,json=authorId,proto3" json:"author_id,omitempty"`       // internal user UUID
-	TargetId      *string                `protobuf:"bytes,5,opt,name=target_id,json=targetId,proto3,oneof" json:"target_id,omitempty"` // internal user UUID (NULL для renter_to_listing)
-	ReviewType    string                 `protobuf:"bytes,6,opt,name=review_type,json=reviewType,proto3" json:"review_type,omitempty"`
-	Rating        int32                  `protobuf:"varint,7,opt,name=rating,proto3" json:"rating,omitempty"`
-	Comment       string                 `protobuf:"bytes,8,opt,name=comment,proto3" json:"comment,omitempty"`
-	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	ReviewId        string                 `protobuf:"bytes,1,opt,name=review_id,json=reviewId,proto3" json:"review_id,omitempty"`
+	BookingId       string                 `protobuf:"bytes,2,opt,name=booking_id,json=bookingId,proto3" json:"booking_id,omitempty"`
+	ListingId       string                 `protobuf:"bytes,3,opt,name=listing_id,json=listingId,proto3" json:"listing_id,omitempty"`
+	AuthorId        string                 `protobuf:"bytes,4,opt,name=author_id,json=authorId,proto3" json:"author_id,omitempty"`       // internal user UUID
+	TargetId        *string                `protobuf:"bytes,5,opt,name=target_id,json=targetId,proto3,oneof" json:"target_id,omitempty"` // internal user UUID (NULL для renter_to_listing)
+	ReviewType      string                 `protobuf:"bytes,6,opt,name=review_type,json=reviewType,proto3" json:"review_type,omitempty"`
+	Rating          int32                  `protobuf:"varint,7,opt,name=rating,proto3" json:"rating,omitempty"`
+	Comment         string                 `protobuf:"bytes,8,opt,name=comment,proto3" json:"comment,omitempty"`
+	CreatedAt       *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	AuthorIsPremium bool                   `protobuf:"varint,10,opt,name=author_is_premium,json=authorIsPremium,proto3" json:"author_is_premium,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *ReviewResponse) Reset() {
@@ -3439,6 +3480,13 @@ func (x *ReviewResponse) GetCreatedAt() *timestamppb.Timestamp {
 		return x.CreatedAt
 	}
 	return nil
+}
+
+func (x *ReviewResponse) GetAuthorIsPremium() bool {
+	if x != nil {
+		return x.AuthorIsPremium
+	}
+	return false
 }
 
 type GetReviewsResponse struct {
@@ -3636,7 +3684,7 @@ const file_rent_proto_rawDesc = "" +
 	"\v_start_timeB\v\n" +
 	"\t_end_timeB\v\n" +
 	"\t_quantityB\v\n" +
-	"\t_owner_id\"\xfb\x02\n" +
+	"\t_owner_id\"\xa5\x03\n" +
 	"\x16ListingSummaryResponse\x12\x1d\n" +
 	"\n" +
 	"listing_id\x18\x01 \x01(\tR\tlistingId\x12\x19\n" +
@@ -3651,7 +3699,8 @@ const file_rent_proto_rawDesc = "" +
 	"\x05media\x18\t \x03(\v2\x15.rent.v1.ListingMediaR\x05media\x129\n" +
 	"\n" +
 	"created_at\x18\n" +
-	" \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAtB\n" +
+	" \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x12(\n" +
+	"\x10owner_is_premium\x18\v \x01(\bR\x0eownerIsPremiumB\n" +
 	"\n" +
 	"\b_address\"\x96\x01\n" +
 	"\x16SearchListingsResponse\x125\n" +
@@ -3673,7 +3722,7 @@ const file_rent_proto_rawDesc = "" +
 	"\n" +
 	"listing_id\x18\x01 \x01(\tR\tlistingId\x12\x17\n" +
 	"\x04lang\x18\x02 \x01(\tH\x00R\x04lang\x88\x01\x01B\a\n" +
-	"\x05_lang\"\xc0\x05\n" +
+	"\x05_lang\"\xea\x05\n" +
 	"\x0fListingResponse\x12\x1d\n" +
 	"\n" +
 	"listing_id\x18\x01 \x01(\tR\tlistingId\x12\x19\n" +
@@ -3699,7 +3748,8 @@ const file_rent_proto_rawDesc = "" +
 	"\n" +
 	"created_at\x18\x11 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
 	"\n" +
-	"updated_at\x18\x12 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAtB\x06\n" +
+	"updated_at\x18\x12 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\x12(\n" +
+	"\x10owner_is_premium\x18\x13 \x01(\bR\x0eownerIsPremiumB\x06\n" +
 	"\x04_latB\x06\n" +
 	"\x04_lonB\n" +
 	"\n" +
@@ -3825,7 +3875,7 @@ const file_rent_proto_rawDesc = "" +
 	"updated_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"2\n" +
 	"\x11MarkNoShowRequest\x12\x1d\n" +
 	"\n" +
-	"booking_id\x18\x01 \x01(\tR\tbookingId\"\x95\x04\n" +
+	"booking_id\x18\x01 \x01(\tR\tbookingId\"\xc1\x04\n" +
 	"\x0fBookingResponse\x12\x1d\n" +
 	"\n" +
 	"booking_id\x18\x01 \x01(\tR\tbookingId\x12\x1d\n" +
@@ -3845,9 +3895,10 @@ const file_rent_proto_rawDesc = "" +
 	" \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
 	"\n" +
 	"updated_at\x18\v \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\x12S\n" +
-	"\x11pending_extension\x18\f \x01(\v2!.rent.v1.BookingExtensionResponseH\x01R\x10pendingExtension\x88\x01\x01B\x0f\n" +
+	"\x11pending_extension\x18\f \x01(\v2!.rent.v1.BookingExtensionResponseH\x01R\x10pendingExtension\x88\x01\x01\x12*\n" +
+	"\x11renter_is_premium\x18\r \x01(\bR\x0frenterIsPremiumB\x0f\n" +
 	"\r_cancelled_byB\x14\n" +
-	"\x12_pending_extension\"\xbf\x02\n" +
+	"\x12_pending_extension\"\xe9\x02\n" +
 	"\x12BookingListingInfo\x12\x1d\n" +
 	"\n" +
 	"listing_id\x18\x01 \x01(\tR\tlistingId\x12\x19\n" +
@@ -3859,11 +3910,13 @@ const file_rent_proto_rawDesc = "" +
 	"\n" +
 	"avg_rating\x18\a \x01(\x01R\tavgRating\x12!\n" +
 	"\freview_count\x18\b \x01(\x05R\vreviewCount\x12 \n" +
-	"\tcover_url\x18\t \x01(\tH\x01R\bcoverUrl\x88\x01\x01B\n" +
+	"\tcover_url\x18\t \x01(\tH\x01R\bcoverUrl\x88\x01\x01\x12(\n" +
+	"\x10owner_is_premium\x18\n" +
+	" \x01(\bR\x0eownerIsPremiumB\n" +
 	"\n" +
 	"\b_addressB\f\n" +
 	"\n" +
-	"_cover_url\"\xc2\x03\n" +
+	"_cover_url\"\xee\x03\n" +
 	"\x0fBookingListItem\x12\x1d\n" +
 	"\n" +
 	"booking_id\x18\x01 \x01(\tR\tbookingId\x12\x1b\n" +
@@ -3881,7 +3934,8 @@ const file_rent_proto_rawDesc = "" +
 	"\n" +
 	"updated_at\x18\n" +
 	" \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\x125\n" +
-	"\alisting\x18\v \x01(\v2\x1b.rent.v1.BookingListingInfoR\alistingB\x0f\n" +
+	"\alisting\x18\v \x01(\v2\x1b.rent.v1.BookingListingInfoR\alisting\x12*\n" +
+	"\x11renter_is_premium\x18\f \x01(\bR\x0frenterIsPremiumB\x0f\n" +
 	"\r_cancelled_by\"\x8c\x01\n" +
 	"\x13GetBookingsResponse\x12.\n" +
 	"\x05items\x18\x01 \x03(\v2\x18.rent.v1.BookingListItemR\x05items\x12\x14\n" +
@@ -3905,7 +3959,7 @@ const file_rent_proto_rawDesc = "" +
 	"\x15GetUserReviewsRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x12\n" +
 	"\x04page\x18\x02 \x01(\x05R\x04page\x12\x1b\n" +
-	"\tpage_size\x18\x03 \x01(\x05R\bpageSize\"\xc6\x02\n" +
+	"\tpage_size\x18\x03 \x01(\x05R\bpageSize\"\xf2\x02\n" +
 	"\x0eReviewResponse\x12\x1b\n" +
 	"\treview_id\x18\x01 \x01(\tR\breviewId\x12\x1d\n" +
 	"\n" +
@@ -3919,7 +3973,9 @@ const file_rent_proto_rawDesc = "" +
 	"\x06rating\x18\a \x01(\x05R\x06rating\x12\x18\n" +
 	"\acomment\x18\b \x01(\tR\acomment\x129\n" +
 	"\n" +
-	"created_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAtB\f\n" +
+	"created_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x12*\n" +
+	"\x11author_is_premium\x18\n" +
+	" \x01(\bR\x0fauthorIsPremiumB\f\n" +
 	"\n" +
 	"_target_id\"\x8a\x01\n" +
 	"\x12GetReviewsResponse\x12-\n" +

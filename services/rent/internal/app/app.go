@@ -11,6 +11,7 @@ import (
 	grpcserver "github.com/GrabIt-org/grabit-backend/services/rent/internal/app/grpc"
 	minioclient "github.com/GrabIt-org/grabit-backend/services/rent/internal/client/minio"
 	"github.com/GrabIt-org/grabit-backend/services/rent/internal/client/rabbitmq"
+	userclient "github.com/GrabIt-org/grabit-backend/services/rent/internal/client/user"
 	"github.com/GrabIt-org/grabit-backend/services/rent/internal/config"
 	"github.com/GrabIt-org/grabit-backend/services/rent/internal/repository/postgres"
 	"github.com/GrabIt-org/grabit-backend/services/rent/internal/service"
@@ -25,8 +26,28 @@ import (
 )
 
 type App struct {
-	GRPCSrv   *grpcserver.Server
-	publisher *rabbitmq.Publisher
+	GRPCSrv    *grpcserver.Server
+	publisher  *rabbitmq.Publisher
+	consumer   *rabbitmq.Consumer
+	userClient *userclient.Client
+}
+
+// userProfileAdapter adapts userclient.Client to service.UserClient.
+type userProfileAdapter struct{ client *userclient.Client }
+
+func (a *userProfileAdapter) GetUserProfileByID(ctx context.Context, userID string) (service.UserProfile, error) {
+	resp, err := a.client.GetUserProfileByID(ctx, userID)
+	if err != nil {
+		return service.UserProfile{}, err
+	}
+	return service.UserProfile{IsPremium: resp.IsPremium}, nil
+}
+
+// subscriptionHandlerAdapter adapts RentService to rabbitmq.SubscriptionHandler.
+type subscriptionHandlerAdapter struct{ svc *service.RentService }
+
+func (a *subscriptionHandlerAdapter) HandleSubscriptionChanged(ctx context.Context, event rabbitmq.SubscriptionChangedEvent) error {
+	return a.svc.HandleSubscriptionChanged(ctx, event)
 }
 
 func New(ctx context.Context, log *slog.Logger, cfg *config.Config) *App {
@@ -75,15 +96,24 @@ func New(ctx context.Context, log *slog.Logger, cfg *config.Config) *App {
 	// ── 5. RabbitMQ publisher ────────────────────────────────────────────────
 	pub := rabbitmq.NewPublisher(cfg.RabbitMQ.URL, cfg.RabbitMQ.ReconnectWait, log)
 	if err = pub.Connect(ctx); err != nil {
-		// Non-fatal: publisher retries on each Publish call
 		log.Warn("rabbitmq publisher initial connect failed, will retry on publish", "error", err)
 	}
 
-	// ── 6. Repository & Service ──────────────────────────────────────────────
-	repo := postgres.New(pool)
-	rentSvc := service.New(log, repo, minioClient, pub, cfg.Media)
+	// ── 6. User Service gRPC client ──────────────────────────────────────────
+	userClient, err := userclient.New(cfg.UserService.Addr)
+	if err != nil {
+		log.Error("failed to connect to user service", "error", err)
+		panic(err)
+	}
 
-	// ── 7. Auto-transition worker ─────────────────────────────────────────────
+	// ── 7. Repository & Service ──────────────────────────────────────────────
+	repo := postgres.New(pool)
+	rentSvc := service.New(log, repo, minioClient, pub, &userProfileAdapter{client: userClient}, cfg.Media)
+
+	// ── 8. RabbitMQ consumer (subscription.changed) ──────────────────────────
+	consumer := rabbitmq.NewConsumer(cfg.RabbitMQ.URL, cfg.RabbitMQ.ReconnectWait, log, &subscriptionHandlerAdapter{svc: rentSvc})
+
+	// ── 9. Auto-transition worker ─────────────────────────────────────────────
 	go func() {
 		ticker := time.NewTicker(time.Minute)
 		defer ticker.Stop()
@@ -97,7 +127,7 @@ func New(ctx context.Context, log *slog.Logger, cfg *config.Config) *App {
 		}
 	}()
 
-	// ── 8. gRPC handler + server ─────────────────────────────────────────────
+	// ── 10. gRPC handler + server ─────────────────────────────────────────────
 	handler := transport.NewHandler(log, rentSvc)
 
 	grpcSrv := grpcserver.NewServer(log, cfg.GRPC.Port,
@@ -107,11 +137,16 @@ func New(ctx context.Context, log *slog.Logger, cfg *config.Config) *App {
 	)
 	pb.RegisterRentServiceServer(grpcSrv.GRPCServer(), handler)
 
-	return &App{GRPCSrv: grpcSrv, publisher: pub}
+	return &App{GRPCSrv: grpcSrv, publisher: pub, consumer: consumer, userClient: userClient}
+}
+
+func (a *App) StartConsumer(ctx context.Context) {
+	go a.consumer.Run(ctx)
 }
 
 func (a *App) Shutdown() {
 	a.publisher.Close()
+	a.userClient.Close()
 }
 
 func runMigrations(dsn string, log *slog.Logger) error {

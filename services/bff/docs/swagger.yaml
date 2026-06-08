@@ -7,6 +7,13 @@ definitions:
         example: true
         type: boolean
     type: object
+  http.ActivateSubscriptionReq:
+    properties:
+      plan:
+        description: weekly | monthly | quarterly | yearly
+        example: monthly
+        type: string
+    type: object
   http.AttributeItemReq:
     properties:
       key:
@@ -86,6 +93,9 @@ definitions:
       renter_id:
         example: 660e8400-e29b-41d4-a716-446655440002
         type: string
+      renter_is_premium:
+        example: false
+        type: boolean
       start_time:
         example: "2026-06-15T10:00:00Z"
         type: string
@@ -116,6 +126,9 @@ definitions:
       owner_id:
         example: 660e8400-e29b-41d4-a716-446655440002
         type: string
+      owner_is_premium:
+        example: false
+        type: boolean
       price_per_hour:
         example: 150
         type: number
@@ -154,6 +167,9 @@ definitions:
       renter_id:
         example: 660e8400-e29b-41d4-a716-446655440002
         type: string
+      renter_is_premium:
+        example: false
+        type: boolean
       start_time:
         example: "2026-06-15T10:00:00Z"
         type: string
@@ -430,6 +446,9 @@ definitions:
       owner_id:
         example: 660e8400-e29b-41d4-a716-446655440001
         type: string
+      owner_is_premium:
+        example: false
+        type: boolean
       price_per_hour:
         example: 150
         type: number
@@ -470,6 +489,9 @@ definitions:
       owner_id:
         example: 660e8400-e29b-41d4-a716-446655440001
         type: string
+      owner_is_premium:
+        example: false
+        type: boolean
       price_per_hour:
         example: 150
         type: number
@@ -579,6 +601,9 @@ definitions:
       id:
         example: 550e8400-e29b-41d4-a716-446655440000
         type: string
+      is_premium:
+        example: false
+        type: boolean
       last_name:
         example: Беляев
         type: string
@@ -640,6 +665,9 @@ definitions:
       author_id:
         example: 660e8400-e29b-41d4-a716-446655440003
         type: string
+      author_is_premium:
+        example: false
+        type: boolean
       booking_id:
         example: 550e8400-e29b-41d4-a716-446655440001
         type: string
@@ -692,6 +720,15 @@ definitions:
         items:
           $ref: '#/definitions/http.AvailabilityPeriodReq'
         type: array
+    type: object
+  http.SubscriptionResp:
+    properties:
+      subscription_expires_at:
+        example: "2026-07-08T12:00:00Z"
+        type: string
+      subscription_tier:
+        example: premium
+        type: string
     type: object
   http.UnreadCountResp:
     properties:
@@ -822,6 +859,9 @@ definitions:
       id:
         example: 550e8400-e29b-41d4-a716-446655440000
         type: string
+      is_premium:
+        example: false
+        type: boolean
       language:
         example: ru
         type: string
@@ -840,6 +880,12 @@ definitions:
       review_count_as_renter:
         example: 5
         type: integer
+      subscription_expires_at:
+        example: "2026-07-08T12:00:00Z"
+        type: string
+      subscription_tier:
+        example: free
+        type: string
       username:
         example: alex_92
         type: string
@@ -3070,6 +3116,44 @@ paths:
       summary: SSO Logout
       tags:
       - SSO
+  /mobile/subscriptions:
+    post:
+      consumes:
+      - application/json
+      description: 'Активирует premium-подписку на выбранный срок. Планы: weekly (7д),
+        monthly (30д), quarterly (90д), yearly (365д).'
+      parameters:
+      - description: План подписки
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/http.ActivateSubscriptionReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/http.SubscriptionResp'
+              type: object
+        "400":
+          description: Неверный план
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Активировать подписку
+      tags:
+      - Subscriptions
   /mobile/users/{username}:
     get:
       description: Возвращает публичный профиль пользователя по username. Авторизация
@@ -5593,6 +5677,44 @@ paths:
       summary: SSO Logout
       tags:
       - SSO
+  /web/subscriptions:
+    post:
+      consumes:
+      - application/json
+      description: 'Активирует premium-подписку на выбранный срок. Планы: weekly (7д),
+        monthly (30д), quarterly (90д), yearly (365д).'
+      parameters:
+      - description: План подписки
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/http.ActivateSubscriptionReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/http.SubscriptionResp'
+              type: object
+        "400":
+          description: Неверный план
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - BearerAuth: []
+      summary: Активировать подписку
+      tags:
+      - Subscriptions
   /web/users/{username}:
     get:
       description: Возвращает публичный профиль пользователя по username. Авторизация

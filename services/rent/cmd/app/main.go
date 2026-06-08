@@ -17,7 +17,11 @@ func main() {
 	log, logCloser := logger.New(cfg.ServiceName)
 	defer logCloser.Close()
 
-	application := app.New(context.Background(), log, cfg)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	application := app.New(ctx, log, cfg)
+	application.StartConsumer(ctx)
 
 	errCh := make(chan error, 1)
 	go func() {

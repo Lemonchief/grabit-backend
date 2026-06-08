@@ -24,6 +24,9 @@ keycloak:
   jwks_url: "http://keycloak:8080/realms/grabit/protocol/openid-connect/certs"
   jwks_refresh_ttl: 1h
 
+user_service:
+  addr: "user:50051"
+
 media:
   max_photos: 10
   max_videos: 1

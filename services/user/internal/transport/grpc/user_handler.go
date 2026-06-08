@@ -8,6 +8,7 @@ import (
 
 	pb "github.com/GrabIt-org/grabit-backend/gen/user"
 	"github.com/GrabIt-org/grabit-backend/services/user/internal/repository/postgres"
+	"github.com/GrabIt-org/grabit-backend/services/user/internal/service"
 	"github.com/google/uuid"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -28,6 +29,7 @@ type UserServiceServer interface {
 	RemoveAvatar(ctx context.Context, keycloakID uuid.UUID) error
 	DeleteUser(ctx context.Context, keycloakID uuid.UUID) error
 	CheckUsername(ctx context.Context, username string) (bool, error)
+	ActivateSubscription(ctx context.Context, keycloakID uuid.UUID, plan string) error
 }
 
 type UserHandler struct {
@@ -277,6 +279,36 @@ func (h *UserHandler) CheckUsername(ctx context.Context, req *pb.CheckUsernameRe
 	return &pb.CheckUsernameResponse{Available: available}, nil
 }
 
+func (h *UserHandler) ActivateSubscription(ctx context.Context, req *pb.ActivateSubscriptionRequest) (*pb.SubscriptionResponse, error) {
+	keycloakID, _, err := h.authFromCtx(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	if err = h.svc.ActivateSubscription(ctx, keycloakID, req.Plan); err != nil {
+		if errors.Is(err, postgres.ErrNotFound) {
+			return nil, status.Error(codes.NotFound, "user not found")
+		}
+		if errors.Is(err, service.ErrInvalidPlan) {
+			return nil, status.Errorf(codes.InvalidArgument, "invalid plan: %s", req.Plan)
+		}
+		h.log.Error("ActivateSubscription failed", "error", err)
+		return nil, status.Error(codes.Internal, "internal error")
+	}
+
+	user, err := h.svc.GetMe(ctx, keycloakID)
+	if err != nil {
+		h.log.Error("ActivateSubscription: GetMe failed", "error", err)
+		return nil, status.Error(codes.Internal, "internal error")
+	}
+
+	resp := &pb.SubscriptionResponse{SubscriptionTier: user.SubscriptionTier}
+	if user.SubscriptionExpiresAt != nil {
+		resp.SubscriptionExpiresAt = timestamppb.New(*user.SubscriptionExpiresAt)
+	}
+	return resp, nil
+}
+
 // ─── helpers ─────────────────────────────────────────────────────────────────
 
 // authFromCtx извлекает keycloak_id и email из контекста (установлен интерцептором).
@@ -320,6 +352,11 @@ func toUserResponse(u *postgres.User) *pb.UserResponse {
 	resp.Phone = u.Phone
 	resp.AvatarUrl = u.AvatarKey
 	resp.Language = u.Language
+	resp.IsPremium = u.IsPremium()
+	resp.SubscriptionTier = u.SubscriptionTier
+	if u.SubscriptionExpiresAt != nil {
+		resp.SubscriptionExpiresAt = timestamppb.New(*u.SubscriptionExpiresAt)
+	}
 	return resp
 }
 
@@ -342,6 +379,7 @@ func toPublicUserResponse(u *postgres.User) *pb.PublicUserResponse {
 	if u.LastName != nil {
 		resp.LastName = *u.LastName
 	}
+	resp.IsPremium = u.IsPremium()
 	return resp
 }
 

@@ -20,18 +20,19 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	UserService_CreateUser_FullMethodName         = "/user.v1.UserService/CreateUser"
-	UserService_CompleteProfile_FullMethodName    = "/user.v1.UserService/CompleteProfile"
-	UserService_UpdateProfile_FullMethodName      = "/user.v1.UserService/UpdateProfile"
-	UserService_GetMe_FullMethodName              = "/user.v1.UserService/GetMe"
-	UserService_UploadAvatar_FullMethodName       = "/user.v1.UserService/UploadAvatar"
-	UserService_RemoveAvatar_FullMethodName       = "/user.v1.UserService/RemoveAvatar"
-	UserService_DeleteUser_FullMethodName         = "/user.v1.UserService/DeleteUser"
-	UserService_GetUserProfile_FullMethodName     = "/user.v1.UserService/GetUserProfile"
-	UserService_CheckUsername_FullMethodName      = "/user.v1.UserService/CheckUsername"
-	UserService_UpdateLanguage_FullMethodName     = "/user.v1.UserService/UpdateLanguage"
-	UserService_GetUserProfileByID_FullMethodName = "/user.v1.UserService/GetUserProfileByID"
-	UserService_GetContactByUserID_FullMethodName = "/user.v1.UserService/GetContactByUserID"
+	UserService_CreateUser_FullMethodName           = "/user.v1.UserService/CreateUser"
+	UserService_CompleteProfile_FullMethodName      = "/user.v1.UserService/CompleteProfile"
+	UserService_UpdateProfile_FullMethodName        = "/user.v1.UserService/UpdateProfile"
+	UserService_GetMe_FullMethodName                = "/user.v1.UserService/GetMe"
+	UserService_UploadAvatar_FullMethodName         = "/user.v1.UserService/UploadAvatar"
+	UserService_RemoveAvatar_FullMethodName         = "/user.v1.UserService/RemoveAvatar"
+	UserService_DeleteUser_FullMethodName           = "/user.v1.UserService/DeleteUser"
+	UserService_GetUserProfile_FullMethodName       = "/user.v1.UserService/GetUserProfile"
+	UserService_CheckUsername_FullMethodName        = "/user.v1.UserService/CheckUsername"
+	UserService_UpdateLanguage_FullMethodName       = "/user.v1.UserService/UpdateLanguage"
+	UserService_GetUserProfileByID_FullMethodName   = "/user.v1.UserService/GetUserProfileByID"
+	UserService_GetContactByUserID_FullMethodName   = "/user.v1.UserService/GetContactByUserID"
+	UserService_ActivateSubscription_FullMethodName = "/user.v1.UserService/ActivateSubscription"
 )
 
 // UserServiceClient is the client API for UserService service.
@@ -73,6 +74,8 @@ type UserServiceClient interface {
 	// Internal: email + имя пользователя по internal UUID.
 	// Без JWT — вызывается только Notification Service изнутри Docker-сети.
 	GetContactByUserID(ctx context.Context, in *GetContactByUserIDRequest, opts ...grpc.CallOption) (*ContactResponse, error)
+	// Активация подписки. plan: "weekly" | "monthly" | "quarterly" | "yearly".
+	ActivateSubscription(ctx context.Context, in *ActivateSubscriptionRequest, opts ...grpc.CallOption) (*SubscriptionResponse, error)
 }
 
 type userServiceClient struct {
@@ -203,6 +206,16 @@ func (c *userServiceClient) GetContactByUserID(ctx context.Context, in *GetConta
 	return out, nil
 }
 
+func (c *userServiceClient) ActivateSubscription(ctx context.Context, in *ActivateSubscriptionRequest, opts ...grpc.CallOption) (*SubscriptionResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SubscriptionResponse)
+	err := c.cc.Invoke(ctx, UserService_ActivateSubscription_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // UserServiceServer is the server API for UserService service.
 // All implementations must embed UnimplementedUserServiceServer
 // for forward compatibility.
@@ -242,6 +255,8 @@ type UserServiceServer interface {
 	// Internal: email + имя пользователя по internal UUID.
 	// Без JWT — вызывается только Notification Service изнутри Docker-сети.
 	GetContactByUserID(context.Context, *GetContactByUserIDRequest) (*ContactResponse, error)
+	// Активация подписки. plan: "weekly" | "monthly" | "quarterly" | "yearly".
+	ActivateSubscription(context.Context, *ActivateSubscriptionRequest) (*SubscriptionResponse, error)
 	mustEmbedUnimplementedUserServiceServer()
 }
 
@@ -287,6 +302,9 @@ func (UnimplementedUserServiceServer) GetUserProfileByID(context.Context, *GetUs
 }
 func (UnimplementedUserServiceServer) GetContactByUserID(context.Context, *GetContactByUserIDRequest) (*ContactResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetContactByUserID not implemented")
+}
+func (UnimplementedUserServiceServer) ActivateSubscription(context.Context, *ActivateSubscriptionRequest) (*SubscriptionResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ActivateSubscription not implemented")
 }
 func (UnimplementedUserServiceServer) mustEmbedUnimplementedUserServiceServer() {}
 func (UnimplementedUserServiceServer) testEmbeddedByValue()                     {}
@@ -525,6 +543,24 @@ func _UserService_GetContactByUserID_Handler(srv interface{}, ctx context.Contex
 	return interceptor(ctx, in, info, handler)
 }
 
+func _UserService_ActivateSubscription_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ActivateSubscriptionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(UserServiceServer).ActivateSubscription(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: UserService_ActivateSubscription_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(UserServiceServer).ActivateSubscription(ctx, req.(*ActivateSubscriptionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // UserService_ServiceDesc is the grpc.ServiceDesc for UserService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -579,6 +615,10 @@ var UserService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetContactByUserID",
 			Handler:    _UserService_GetContactByUserID_Handler,
+		},
+		{
+			MethodName: "ActivateSubscription",
+			Handler:    _UserService_ActivateSubscription_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

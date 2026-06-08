@@ -140,6 +140,16 @@ func (c *Client) CheckUsername(ctx context.Context, username string) (bool, erro
 	return resp.Available, nil
 }
 
+// ActivateSubscription активирует premium-подписку пользователя.
+func (c *Client) ActivateSubscription(ctx context.Context, accessToken, plan string) (*pb.SubscriptionResponse, error) {
+	ctx = withToken(ctx, accessToken)
+	resp, err := c.client.ActivateSubscription(ctx, &pb.ActivateSubscriptionRequest{Plan: plan})
+	if err != nil {
+		return nil, fmt.Errorf("UserService.ActivateSubscription: %w", err)
+	}
+	return resp, nil
+}
+
 // withToken добавляет Bearer токен в gRPC-метаданные запроса.
 func withToken(ctx context.Context, token string) context.Context {
 	return metadata.AppendToOutgoingContext(ctx, "authorization", "Bearer "+token)

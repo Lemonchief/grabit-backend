@@ -10,7 +10,7 @@ import (
 	"github.com/swaggo/swag"
 )
 
-func NewRouter(log *slog.Logger, allowedOrigins []string, ssoH *SSOHandler, ssoM *SSOMiddleware, userH *UserHandler, rentH *RentHandler, notificationH *NotificationHandler, chatH *ChatHandler) http.Handler {
+func NewRouter(log *slog.Logger, allowedOrigins []string, ssoH *SSOHandler, ssoM *SSOMiddleware, userH *UserHandler, rentH *RentHandler, notificationH *NotificationHandler, chatH *ChatHandler, subscriptionH *SubscriptionHandler) http.Handler {
 	mux := http.NewServeMux()
 
 	// Healthcheck
@@ -45,6 +45,12 @@ func NewRouter(log *slog.Logger, allowedOrigins []string, ssoH *SSOHandler, ssoM
 		mux.HandleFunc("GET "+p+"/users/username-check", userH.CheckUsername)
 		mux.HandleFunc("GET "+p+"/users/id/{id}", userH.GetUserProfileByID)
 		mux.HandleFunc("GET "+p+"/users/{username}", userH.GetUserProfile)
+	}
+
+	// --- SUBSCRIPTIONS: protected ---
+	for _, prefix := range []string{"web", "mobile"} {
+		p := "/api/v1/" + prefix
+		mux.Handle("POST "+p+"/subscriptions", ssoM.VerifySession(http.HandlerFunc(subscriptionH.ActivateSubscription)))
 	}
 
 	// --- USERS: protected (VerifySession middleware) ---

@@ -3,6 +3,7 @@ package service
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -16,7 +17,19 @@ import (
 	"github.com/google/uuid"
 )
 
+var ErrListingLimitReached = errors.New("listing limit reached: upgrade to premium")
+
 // ─── Interfaces ───────────────────────────────────────────────────────────────
+
+// UserProfile — минимальный срез данных пользователя, нужный Rent Service.
+type UserProfile struct {
+	IsPremium bool
+}
+
+// UserClient — интерфейс для обращения к User Service.
+type UserClient interface {
+	GetUserProfileByID(ctx context.Context, userID string) (UserProfile, error)
+}
 
 type RentRepository interface {
 	// Categories
@@ -63,6 +76,11 @@ type RentRepository interface {
 	CreateReview(ctx context.Context, p postgres.CreateReviewParams) (*postgres.Review, error)
 	ListReviews(ctx context.Context, p postgres.ListReviewsParams) ([]postgres.Review, int64, error)
 	UpdateListingRating(ctx context.Context, listingID uuid.UUID, newAvg float64, newCount int32) error
+
+	// Premium
+	CountActiveListingsByOwner(ctx context.Context, ownerID uuid.UUID) (int64, error)
+	UpdateOwnerPremiumStatus(ctx context.Context, ownerID uuid.UUID, isPremium bool) error
+	UpdateRenterPremiumInBookings(ctx context.Context, renterID uuid.UUID, isPremium bool) error
 }
 
 type MediaStorage interface {
@@ -81,15 +99,16 @@ type EventPublisher interface {
 // ─── Service ──────────────────────────────────────────────────────────────────
 
 type RentService struct {
-	log       *slog.Logger
-	repo      RentRepository
-	storage   MediaStorage
-	publisher EventPublisher
-	mediaCfg  config.MediaConfig
+	log        *slog.Logger
+	repo       RentRepository
+	storage    MediaStorage
+	publisher  EventPublisher
+	userClient UserClient
+	mediaCfg   config.MediaConfig
 }
 
-func New(log *slog.Logger, repo RentRepository, storage MediaStorage, publisher EventPublisher, mediaCfg config.MediaConfig) *RentService {
-	return &RentService{log: log, repo: repo, storage: storage, publisher: publisher, mediaCfg: mediaCfg}
+func New(log *slog.Logger, repo RentRepository, storage MediaStorage, publisher EventPublisher, userClient UserClient, mediaCfg config.MediaConfig) *RentService {
+	return &RentService{log: log, repo: repo, storage: storage, publisher: publisher, userClient: userClient, mediaCfg: mediaCfg}
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -106,6 +125,30 @@ func (s *RentService) GetCategories(ctx context.Context, parentID *int32) ([]pos
 
 func (s *RentService) CreateListing(ctx context.Context, ownerID uuid.UUID, p postgres.CreateListingParams) (*postgres.Listing, error) {
 	p.OwnerID = ownerID
+
+	count, err := s.repo.CountActiveListingsByOwner(ctx, ownerID)
+	if err != nil {
+		return nil, fmt.Errorf("service.CreateListing: count listings: %w", err)
+	}
+	if count >= 3 {
+		profile, err := s.userClient.GetUserProfileByID(ctx, ownerID.String())
+		if err != nil {
+			s.log.Warn("CreateListing: failed to check premium status, treating as non-premium", "owner_id", ownerID, "error", err)
+			return nil, ErrListingLimitReached
+		}
+		if !profile.IsPremium {
+			return nil, ErrListingLimitReached
+		}
+		p.OwnerIsPremium = true
+	} else {
+		profile, err := s.userClient.GetUserProfileByID(ctx, ownerID.String())
+		if err != nil {
+			s.log.Warn("CreateListing: failed to get user profile, defaulting owner_is_premium=false", "owner_id", ownerID, "error", err)
+		} else {
+			p.OwnerIsPremium = profile.IsPremium
+		}
+	}
+
 	listing, err := s.repo.CreateListing(ctx, p)
 	if err != nil {
 		return nil, fmt.Errorf("service.CreateListing: %w", err)
@@ -454,13 +497,21 @@ func (s *RentService) CreateBooking(ctx context.Context, renterID uuid.UUID, lis
 	hours := end.Sub(start).Hours()
 	totalPrice := float64(listing.PricePerHour) * float64(quantity) * hours
 
+	var renterIsPremium bool
+	if profile, err := s.userClient.GetUserProfileByID(ctx, renterID.String()); err == nil {
+		renterIsPremium = profile.IsPremium
+	} else {
+		s.log.Warn("CreateBooking: failed to get renter profile, treating as non-premium", "renter_id", renterID, "error", err)
+	}
+
 	booking, err := s.repo.CreateBooking(ctx, postgres.CreateBookingParams{
-		ListingID:  listingID,
-		RenterID:   renterID,
-		Quantity:   quantity,
-		StartTime:  start,
-		EndTime:    end,
-		TotalPrice: totalPrice,
+		ListingID:       listingID,
+		RenterID:        renterID,
+		Quantity:        quantity,
+		StartTime:       start,
+		EndTime:         end,
+		TotalPrice:      totalPrice,
+		RenterIsPremium: renterIsPremium,
 	})
 	if err != nil {
 		return nil, err
@@ -793,14 +844,22 @@ func (s *RentService) CreateReview(ctx context.Context, callerID uuid.UUID, book
 		return nil, fmt.Errorf("unknown review_type %q", reviewType)
 	}
 
+	var authorIsPremium bool
+	if profile, err := s.userClient.GetUserProfileByID(ctx, callerID.String()); err == nil {
+		authorIsPremium = profile.IsPremium
+	} else {
+		s.log.Warn("CreateReview: failed to get author profile", "author_id", callerID, "error", err)
+	}
+
 	review, err := s.repo.CreateReview(ctx, postgres.CreateReviewParams{
-		BookingID:  bookingID,
-		ListingID:  b.ListingID,
-		AuthorID:   callerID,
-		TargetID:   targetID,
-		ReviewType: reviewType,
-		Rating:     rating,
-		Comment:    comment,
+		BookingID:       bookingID,
+		ListingID:       b.ListingID,
+		AuthorID:        callerID,
+		TargetID:        targetID,
+		ReviewType:      reviewType,
+		Rating:          rating,
+		Comment:         comment,
+		AuthorIsPremium: authorIsPremium,
 	})
 	if err != nil {
 		return nil, err
@@ -923,6 +982,23 @@ func (s *RentService) transitionBooking(ctx context.Context, callerID, bookingID
 		return nil, nil, err
 	}
 	return updated, l, nil
+}
+
+// HandleSubscriptionChanged обрабатывает событие subscription.changed из RabbitMQ.
+// Обновляет owner_is_premium в объявлениях и renter_is_premium в активных бронях.
+func (s *RentService) HandleSubscriptionChanged(ctx context.Context, event rabbitmq.SubscriptionChangedEvent) error {
+	userID, err := uuid.Parse(event.UserID)
+	if err != nil {
+		return fmt.Errorf("HandleSubscriptionChanged: invalid user_id %q: %w", event.UserID, err)
+	}
+	if err = s.repo.UpdateOwnerPremiumStatus(ctx, userID, event.IsPremium); err != nil {
+		return fmt.Errorf("HandleSubscriptionChanged: update listings: %w", err)
+	}
+	if err = s.repo.UpdateRenterPremiumInBookings(ctx, userID, event.IsPremium); err != nil {
+		return fmt.Errorf("HandleSubscriptionChanged: update bookings: %w", err)
+	}
+	s.log.Info("premium status updated", "user_id", userID, "is_premium", event.IsPremium)
+	return nil
 }
 
 func (s *RentService) publishBookingEvent(ctx context.Context, eventType string, b *postgres.Booking, l *postgres.Listing, actorID, recipientID uuid.UUID) {

@@ -175,37 +175,39 @@ type ListingAttributeResp struct {
 }
 
 type ListingResp struct {
-	ListingID    string                 `json:"listing_id"          example:"550e8400-e29b-41d4-a716-446655440000"`
-	OwnerID      string                 `json:"owner_id"            example:"660e8400-e29b-41d4-a716-446655440001"`
-	Title        string                 `json:"title"               example:"Велосипед Trek"`
-	Description  string                 `json:"description"         example:"Горный велосипед, размер L"`
-	Category     CategoryResp           `json:"category"`
-	PricePerHour float64                `json:"price_per_hour"      example:"150.00"`
-	Quantity     int32                  `json:"quantity"            example:"1"`
-	BufferHours  int32                  `json:"buffer_hours"        example:"1"`
-	Lat          *float64               `json:"lat,omitempty"       example:"55.7558"`
-	Lon          *float64               `json:"lon,omitempty"       example:"37.6173"`
-	Address      *string                `json:"address,omitempty"   example:"Москва, ул. Арбат, 1"`
-	Status       string                 `json:"status"              example:"active"`
-	AvgRating    float64                `json:"avg_rating"          example:"4.8"`
-	ReviewCount  int32                  `json:"review_count"        example:"12"`
-	Media        []ListingMediaResp     `json:"media"`
-	Attributes   []ListingAttributeResp `json:"attributes"`
-	CreatedAt    string                 `json:"created_at"          example:"2024-01-15T10:30:00Z"`
-	UpdatedAt    string                 `json:"updated_at"          example:"2024-01-20T14:00:00Z"`
+	ListingID      string                 `json:"listing_id"          example:"550e8400-e29b-41d4-a716-446655440000"`
+	OwnerID        string                 `json:"owner_id"            example:"660e8400-e29b-41d4-a716-446655440001"`
+	Title          string                 `json:"title"               example:"Велосипед Trek"`
+	Description    string                 `json:"description"         example:"Горный велосипед, размер L"`
+	Category       CategoryResp           `json:"category"`
+	PricePerHour   float64                `json:"price_per_hour"      example:"150.00"`
+	Quantity       int32                  `json:"quantity"            example:"1"`
+	BufferHours    int32                  `json:"buffer_hours"        example:"1"`
+	Lat            *float64               `json:"lat,omitempty"       example:"55.7558"`
+	Lon            *float64               `json:"lon,omitempty"       example:"37.6173"`
+	Address        *string                `json:"address,omitempty"   example:"Москва, ул. Арбат, 1"`
+	Status         string                 `json:"status"              example:"active"`
+	AvgRating      float64                `json:"avg_rating"          example:"4.8"`
+	ReviewCount    int32                  `json:"review_count"        example:"12"`
+	OwnerIsPremium bool                   `json:"owner_is_premium"    example:"false"`
+	Media          []ListingMediaResp     `json:"media"`
+	Attributes     []ListingAttributeResp `json:"attributes"`
+	CreatedAt      string                 `json:"created_at"          example:"2024-01-15T10:30:00Z"`
+	UpdatedAt      string                 `json:"updated_at"          example:"2024-01-20T14:00:00Z"`
 }
 
 type ListingSummaryResp struct {
-	ListingID    string             `json:"listing_id"          example:"550e8400-e29b-41d4-a716-446655440000"`
-	OwnerID      string             `json:"owner_id"            example:"660e8400-e29b-41d4-a716-446655440001"`
-	Title        string             `json:"title"               example:"Велосипед Trek"`
-	PricePerHour float64            `json:"price_per_hour"      example:"150.00"`
-	Address      *string            `json:"address,omitempty"   example:"Москва, ул. Арбат, 1"`
-	Status       string             `json:"status"              example:"active"`
-	AvgRating    float64            `json:"avg_rating"          example:"4.8"`
-	ReviewCount  int32              `json:"review_count"        example:"12"`
-	Media        []ListingMediaResp `json:"media"`
-	CreatedAt    string             `json:"created_at"          example:"2024-01-15T10:30:00Z"`
+	ListingID      string             `json:"listing_id"          example:"550e8400-e29b-41d4-a716-446655440000"`
+	OwnerID        string             `json:"owner_id"            example:"660e8400-e29b-41d4-a716-446655440001"`
+	Title          string             `json:"title"               example:"Велосипед Trek"`
+	PricePerHour   float64            `json:"price_per_hour"      example:"150.00"`
+	Address        *string            `json:"address,omitempty"   example:"Москва, ул. Арбат, 1"`
+	Status         string             `json:"status"              example:"active"`
+	AvgRating      float64            `json:"avg_rating"          example:"4.8"`
+	ReviewCount    int32              `json:"review_count"        example:"12"`
+	OwnerIsPremium bool               `json:"owner_is_premium"    example:"false"`
+	Media          []ListingMediaResp `json:"media"`
+	CreatedAt      string             `json:"created_at"          example:"2024-01-15T10:30:00Z"`
 }
 
 type SearchListingsResp struct {
@@ -261,35 +263,38 @@ type BookingResp struct {
 	Status           string                `json:"status"                       example:"pending"`
 	CancelledBy      *string               `json:"cancelled_by,omitempty"       example:"renter"`
 	TotalPrice       float64               `json:"total_price"                  example:"300.00"`
+	RenterIsPremium  bool                  `json:"renter_is_premium"            example:"false"`
 	CreatedAt        string                `json:"created_at"                   example:"2026-05-20T08:00:00Z"`
 	UpdatedAt        string                `json:"updated_at"                   example:"2026-05-20T08:00:00Z"`
 	PendingExtension *BookingExtensionResp `json:"pending_extension,omitempty"`
 }
 
 type BookingListingInfoResp struct {
-	ListingID    string  `json:"listing_id"     example:"550e8400-e29b-41d4-a716-446655440001"`
-	OwnerID      string  `json:"owner_id"       example:"660e8400-e29b-41d4-a716-446655440002"`
-	Title        string  `json:"title"          example:"Велосипед горный Trek"`
-	PricePerHour float64 `json:"price_per_hour" example:"150.00"`
-	Address      *string `json:"address,omitempty" example:"Москва, ул. Арбат, 1"`
-	Status       string  `json:"status"         example:"active"`
-	AvgRating    float64 `json:"avg_rating"     example:"4.8"`
-	ReviewCount  int32   `json:"review_count"   example:"12"`
-	CoverURL     *string `json:"cover_url"      example:"https://media.test/listing-media/abc.jpg"`
+	ListingID      string  `json:"listing_id"     example:"550e8400-e29b-41d4-a716-446655440001"`
+	OwnerID        string  `json:"owner_id"       example:"660e8400-e29b-41d4-a716-446655440002"`
+	Title          string  `json:"title"          example:"Велосипед горный Trek"`
+	PricePerHour   float64 `json:"price_per_hour" example:"150.00"`
+	Address        *string `json:"address,omitempty" example:"Москва, ул. Арбат, 1"`
+	Status         string  `json:"status"         example:"active"`
+	AvgRating      float64 `json:"avg_rating"     example:"4.8"`
+	ReviewCount    int32   `json:"review_count"   example:"12"`
+	CoverURL       *string `json:"cover_url"        example:"https://media.test/listing-media/abc.jpg"`
+	OwnerIsPremium bool    `json:"owner_is_premium" example:"false"`
 }
 
 type BookingListItemResp struct {
-	BookingID   string                 `json:"booking_id"              example:"550e8400-e29b-41d4-a716-446655440000"`
-	RenterID    string                 `json:"renter_id"               example:"660e8400-e29b-41d4-a716-446655440002"`
-	Quantity    int32                  `json:"quantity"                example:"1"`
-	StartTime   string                 `json:"start_time"              example:"2026-06-15T10:00:00Z"`
-	EndTime     string                 `json:"end_time"                example:"2026-06-15T12:00:00Z"`
-	Status      string                 `json:"status"                  example:"pending"`
-	CancelledBy *string                `json:"cancelled_by,omitempty"  example:"renter"`
-	TotalPrice  float64                `json:"total_price"             example:"300.00"`
-	CreatedAt   string                 `json:"created_at"              example:"2026-05-20T08:00:00Z"`
-	UpdatedAt   string                 `json:"updated_at"              example:"2026-05-20T08:00:00Z"`
-	Listing     BookingListingInfoResp `json:"listing"`
+	BookingID       string                 `json:"booking_id"              example:"550e8400-e29b-41d4-a716-446655440000"`
+	RenterID        string                 `json:"renter_id"               example:"660e8400-e29b-41d4-a716-446655440002"`
+	Quantity        int32                  `json:"quantity"                example:"1"`
+	StartTime       string                 `json:"start_time"              example:"2026-06-15T10:00:00Z"`
+	EndTime         string                 `json:"end_time"                example:"2026-06-15T12:00:00Z"`
+	Status          string                 `json:"status"                  example:"pending"`
+	CancelledBy     *string                `json:"cancelled_by,omitempty"  example:"renter"`
+	TotalPrice      float64                `json:"total_price"             example:"300.00"`
+	RenterIsPremium bool                   `json:"renter_is_premium"       example:"false"`
+	CreatedAt       string                 `json:"created_at"              example:"2026-05-20T08:00:00Z"`
+	UpdatedAt       string                 `json:"updated_at"              example:"2026-05-20T08:00:00Z"`
+	Listing         BookingListingInfoResp `json:"listing"`
 }
 
 type GetBookingsResp struct {
@@ -300,15 +305,16 @@ type GetBookingsResp struct {
 }
 
 type ReviewResp struct {
-	ReviewID   string  `json:"review_id"           example:"550e8400-e29b-41d4-a716-446655440000"`
-	BookingID  string  `json:"booking_id"          example:"550e8400-e29b-41d4-a716-446655440001"`
-	ListingID  string  `json:"listing_id"          example:"550e8400-e29b-41d4-a716-446655440002"`
-	AuthorID   string  `json:"author_id"           example:"660e8400-e29b-41d4-a716-446655440003"`
-	TargetID   *string `json:"target_id,omitempty" example:"660e8400-e29b-41d4-a716-446655440004"`
-	ReviewType string  `json:"review_type"         example:"renter_to_listing"`
-	Rating     int32   `json:"rating"              example:"5"`
-	Comment    string  `json:"comment"             example:"Отличный велосипед!"`
-	CreatedAt  string  `json:"created_at"          example:"2026-05-20T08:00:00Z"`
+	ReviewID        string  `json:"review_id"           example:"550e8400-e29b-41d4-a716-446655440000"`
+	BookingID       string  `json:"booking_id"          example:"550e8400-e29b-41d4-a716-446655440001"`
+	ListingID       string  `json:"listing_id"          example:"550e8400-e29b-41d4-a716-446655440002"`
+	AuthorID        string  `json:"author_id"           example:"660e8400-e29b-41d4-a716-446655440003"`
+	TargetID        *string `json:"target_id,omitempty" example:"660e8400-e29b-41d4-a716-446655440004"`
+	ReviewType      string  `json:"review_type"         example:"renter_to_listing"`
+	Rating          int32   `json:"rating"              example:"5"`
+	Comment         string  `json:"comment"             example:"Отличный велосипед!"`
+	AuthorIsPremium bool    `json:"author_is_premium"   example:"false"`
+	CreatedAt       string  `json:"created_at"          example:"2026-05-20T08:00:00Z"`
 }
 
 type GetReviewsResp struct {
@@ -1394,22 +1400,23 @@ func toGetCategoriesResp(resp *pb.GetCategoriesResponse) GetCategoriesResp {
 
 func toListingResp(l *pb.ListingResponse) ListingResp {
 	r := ListingResp{
-		ListingID:    l.ListingId,
-		OwnerID:      l.OwnerId,
-		Title:        l.Title,
-		Description:  l.Description,
-		Category:     toCategoryResp(l.Category),
-		PricePerHour: l.PricePerHour,
-		Quantity:     l.Quantity,
-		BufferHours:  l.BufferHours,
-		Lat:          l.Lat,
-		Lon:          l.Lon,
-		Address:      l.Address,
-		Status:       l.Status,
-		AvgRating:    l.AvgRating,
-		ReviewCount:  l.ReviewCount,
-		Media:        make([]ListingMediaResp, 0, len(l.Media)),
-		Attributes:   make([]ListingAttributeResp, 0, len(l.Attributes)),
+		ListingID:      l.ListingId,
+		OwnerID:        l.OwnerId,
+		Title:          l.Title,
+		Description:    l.Description,
+		Category:       toCategoryResp(l.Category),
+		PricePerHour:   l.PricePerHour,
+		Quantity:       l.Quantity,
+		BufferHours:    l.BufferHours,
+		Lat:            l.Lat,
+		Lon:            l.Lon,
+		Address:        l.Address,
+		Status:         l.Status,
+		AvgRating:      l.AvgRating,
+		ReviewCount:    l.ReviewCount,
+		OwnerIsPremium: l.OwnerIsPremium,
+		Media:          make([]ListingMediaResp, 0, len(l.Media)),
+		Attributes:     make([]ListingAttributeResp, 0, len(l.Attributes)),
 	}
 	for _, m := range l.Media {
 		r.Media = append(r.Media, ListingMediaResp{
@@ -1437,15 +1444,16 @@ func toSearchListingsResp(resp *pb.SearchListingsResponse) SearchListingsResp {
 	}
 	for _, l := range resp.Items {
 		item := ListingSummaryResp{
-			ListingID:    l.ListingId,
-			OwnerID:      l.OwnerId,
-			Title:        l.Title,
-			PricePerHour: l.PricePerHour,
-			Address:      l.Address,
-			Status:       l.Status,
-			AvgRating:    l.AvgRating,
-			ReviewCount:  l.ReviewCount,
-			Media:        make([]ListingMediaResp, 0, len(l.Media)),
+			ListingID:      l.ListingId,
+			OwnerID:        l.OwnerId,
+			Title:          l.Title,
+			PricePerHour:   l.PricePerHour,
+			Address:        l.Address,
+			Status:         l.Status,
+			AvgRating:      l.AvgRating,
+			ReviewCount:    l.ReviewCount,
+			OwnerIsPremium: l.OwnerIsPremium,
+			Media:          make([]ListingMediaResp, 0, len(l.Media)),
 		}
 		if l.CreatedAt != nil {
 			item.CreatedAt = l.CreatedAt.AsTime().Format(time.RFC3339)
@@ -1476,15 +1484,16 @@ func toBookingExtensionResp(ext *pb.BookingExtensionResponse) BookingExtensionRe
 
 func toBookingResp(b *pb.BookingResponse) BookingResp {
 	r := BookingResp{
-		BookingID:   b.BookingId,
-		ListingID:   b.ListingId,
-		RenterID:    b.RenterId,
-		Quantity:    b.Quantity,
-		StartTime:   b.StartTime,
-		EndTime:     b.EndTime,
-		Status:      b.Status,
-		CancelledBy: b.CancelledBy,
-		TotalPrice:  b.TotalPrice,
+		BookingID:       b.BookingId,
+		ListingID:       b.ListingId,
+		RenterID:        b.RenterId,
+		Quantity:        b.Quantity,
+		StartTime:       b.StartTime,
+		EndTime:         b.EndTime,
+		Status:          b.Status,
+		CancelledBy:     b.CancelledBy,
+		TotalPrice:      b.TotalPrice,
+		RenterIsPremium: b.RenterIsPremium,
 	}
 	if b.CreatedAt != nil {
 		r.CreatedAt = b.CreatedAt.AsTime().Format(time.RFC3339)
@@ -1501,14 +1510,15 @@ func toBookingResp(b *pb.BookingResponse) BookingResp {
 
 func toBookingListItemResp(b *pb.BookingListItem) BookingListItemResp {
 	r := BookingListItemResp{
-		BookingID:   b.BookingId,
-		RenterID:    b.RenterId,
-		Quantity:    b.Quantity,
-		StartTime:   b.StartTime,
-		EndTime:     b.EndTime,
-		Status:      b.Status,
-		CancelledBy: b.CancelledBy,
-		TotalPrice:  b.TotalPrice,
+		BookingID:       b.BookingId,
+		RenterID:        b.RenterId,
+		Quantity:        b.Quantity,
+		StartTime:       b.StartTime,
+		EndTime:         b.EndTime,
+		Status:          b.Status,
+		CancelledBy:     b.CancelledBy,
+		TotalPrice:      b.TotalPrice,
+		RenterIsPremium: b.RenterIsPremium,
 	}
 	if b.CreatedAt != nil {
 		r.CreatedAt = b.CreatedAt.AsTime().Format(time.RFC3339)
@@ -1518,15 +1528,16 @@ func toBookingListItemResp(b *pb.BookingListItem) BookingListItemResp {
 	}
 	if b.Listing != nil {
 		r.Listing = BookingListingInfoResp{
-			ListingID:    b.Listing.ListingId,
-			OwnerID:      b.Listing.OwnerId,
-			Title:        b.Listing.Title,
-			PricePerHour: b.Listing.PricePerHour,
-			Address:      b.Listing.Address,
-			Status:       b.Listing.Status,
-			AvgRating:    b.Listing.AvgRating,
-			ReviewCount:  b.Listing.ReviewCount,
-			CoverURL:     b.Listing.CoverUrl,
+			ListingID:      b.Listing.ListingId,
+			OwnerID:        b.Listing.OwnerId,
+			Title:          b.Listing.Title,
+			PricePerHour:   b.Listing.PricePerHour,
+			Address:        b.Listing.Address,
+			Status:         b.Listing.Status,
+			AvgRating:      b.Listing.AvgRating,
+			ReviewCount:    b.Listing.ReviewCount,
+			CoverURL:       b.Listing.CoverUrl,
+			OwnerIsPremium: b.Listing.OwnerIsPremium,
 		}
 	}
 	return r
@@ -1547,14 +1558,15 @@ func toGetBookingsResp(resp *pb.GetBookingsResponse) GetBookingsResp {
 
 func toReviewResp(rev *pb.ReviewResponse) ReviewResp {
 	r := ReviewResp{
-		ReviewID:   rev.ReviewId,
-		BookingID:  rev.BookingId,
-		ListingID:  rev.ListingId,
-		AuthorID:   rev.AuthorId,
-		TargetID:   rev.TargetId,
-		ReviewType: rev.ReviewType,
-		Rating:     rev.Rating,
-		Comment:    rev.Comment,
+		ReviewID:        rev.ReviewId,
+		BookingID:       rev.BookingId,
+		ListingID:       rev.ListingId,
+		AuthorID:        rev.AuthorId,
+		TargetID:        rev.TargetId,
+		ReviewType:      rev.ReviewType,
+		Rating:          rev.Rating,
+		Comment:         rev.Comment,
+		AuthorIsPremium: rev.AuthorIsPremium,
 	}
 	if rev.CreatedAt != nil {
 		r.CreatedAt = rev.CreatedAt.AsTime().Format(time.RFC3339)

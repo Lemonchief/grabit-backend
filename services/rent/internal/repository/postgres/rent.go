@@ -41,23 +41,24 @@ type Category struct {
 }
 
 type Listing struct {
-	ID           uuid.UUID
-	OwnerID      uuid.UUID
-	Title        string
-	Description  string
-	CategoryID   int32
-	Category     *Category
-	PricePerHour float64
-	Quantity     int32
-	BufferHours  int32
-	Lat          *float64
-	Lon          *float64
-	Address      *string
-	Status       string
-	AvgRating    float64
-	ReviewCount  int32
-	CreatedAt    time.Time
-	UpdatedAt    time.Time
+	ID             uuid.UUID
+	OwnerID        uuid.UUID
+	Title          string
+	Description    string
+	CategoryID     int32
+	Category       *Category
+	PricePerHour   float64
+	Quantity       int32
+	BufferHours    int32
+	Lat            *float64
+	Lon            *float64
+	Address        *string
+	Status         string
+	AvgRating      float64
+	ReviewCount    int32
+	OwnerIsPremium bool
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
 	// Loaded separately
 	Media      []ListingMedia
 	Attributes []ListingAttribute
@@ -102,6 +103,7 @@ type Booking struct {
 	CreatedAt        time.Time
 	UpdatedAt        time.Time
 	PendingExtension *BookingExtension // заполняется только в GetBooking
+	RenterIsPremium  bool
 }
 
 type BookingExtension struct {
@@ -114,42 +116,45 @@ type BookingExtension struct {
 }
 
 type BookingListingInfo struct {
-	ListingID    uuid.UUID
-	OwnerID      uuid.UUID
-	Title        string
-	PricePerHour float64
-	Address      *string
-	Status       string
-	AvgRating    float64
-	ReviewCount  int32
-	CoverURL     string // raw objectKey из БД; сервис заменяет на полный URL
+	ListingID      uuid.UUID
+	OwnerID        uuid.UUID
+	Title          string
+	PricePerHour   float64
+	Address        *string
+	Status         string
+	AvgRating      float64
+	ReviewCount    int32
+	CoverURL       string // raw objectKey из БД; сервис заменяет на полный URL
+	OwnerIsPremium bool
 }
 
 type BookingListItem struct {
-	ID          uuid.UUID
-	ListingID   uuid.UUID
-	RenterID    uuid.UUID
-	Quantity    int32
-	StartTime   time.Time
-	EndTime     time.Time
-	Status      string
-	CancelledBy *string
-	TotalPrice  float64
-	CreatedAt   time.Time
-	UpdatedAt   time.Time
-	Listing     BookingListingInfo
+	ID              uuid.UUID
+	ListingID       uuid.UUID
+	RenterID        uuid.UUID
+	Quantity        int32
+	StartTime       time.Time
+	EndTime         time.Time
+	Status          string
+	CancelledBy     *string
+	TotalPrice      float64
+	RenterIsPremium bool
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+	Listing         BookingListingInfo
 }
 
 type Review struct {
-	ID         uuid.UUID
-	BookingID  uuid.UUID
-	ListingID  uuid.UUID
-	AuthorID   uuid.UUID
-	TargetID   *uuid.UUID
-	ReviewType string
-	Rating     int32
-	Comment    string
-	CreatedAt  time.Time
+	ID              uuid.UUID
+	BookingID       uuid.UUID
+	ListingID       uuid.UUID
+	AuthorID        uuid.UUID
+	TargetID        *uuid.UUID
+	ReviewType      string
+	Rating          int32
+	Comment         string
+	AuthorIsPremium bool
+	CreatedAt       time.Time
 }
 
 // ─── Repository ───────────────────────────────────────────────────────────────
@@ -200,35 +205,36 @@ func (r *Repository) GetCategories(ctx context.Context, parentID *int32) ([]Cate
 // ═══════════════════════════════════════════════════════════════════════════════
 
 type CreateListingParams struct {
-	OwnerID      uuid.UUID
-	Title        string
-	Description  string
-	CategoryID   int32
-	PricePerHour float64
-	Quantity     int32
-	BufferHours  int32
-	Lat          *float64
-	Lon          *float64
-	Address      *string
+	OwnerID        uuid.UUID
+	Title          string
+	Description    string
+	CategoryID     int32
+	PricePerHour   float64
+	Quantity       int32
+	BufferHours    int32
+	Lat            *float64
+	Lon            *float64
+	Address        *string
+	OwnerIsPremium bool
 }
 
 func (r *Repository) CreateListing(ctx context.Context, p CreateListingParams) (*Listing, error) {
 	query := `
 		INSERT INTO listings (owner_id, title, description, category_id, price_per_hour,
-		                      quantity, buffer_hours, location, address)
+		                      quantity, buffer_hours, location, address, owner_is_premium)
 		VALUES ($1, $2, $3, $4, $5, $6, $7,
 		        CASE WHEN $8::double precision IS NOT NULL AND $9::double precision IS NOT NULL
 		             THEN ST_SetSRID(ST_MakePoint($9, $8), 4326)::geography
 		             ELSE NULL END,
-		        $10)
+		        $10, $11)
 		RETURNING id, owner_id, title, description, category_id, price_per_hour,
 		          quantity, buffer_hours,
 		          ST_Y(location::geometry), ST_X(location::geometry),
-		          address, status, avg_rating, review_count, created_at, updated_at`
+		          address, status, avg_rating, review_count, owner_is_premium, created_at, updated_at`
 
 	return r.scanListing(ctx, r.db.QueryRow(ctx, query,
 		p.OwnerID, p.Title, p.Description, p.CategoryID, p.PricePerHour,
-		p.Quantity, p.BufferHours, p.Lat, p.Lon, p.Address))
+		p.Quantity, p.BufferHours, p.Lat, p.Lon, p.Address, p.OwnerIsPremium))
 }
 
 type UpdateListingParams struct {
@@ -270,7 +276,7 @@ func (r *Repository) GetListing(ctx context.Context, listingID uuid.UUID) (*List
 		SELECT l.id, l.owner_id, l.title, l.description, l.category_id, l.price_per_hour,
 		       l.quantity, l.buffer_hours,
 		       ST_Y(l.location::geometry), ST_X(l.location::geometry),
-		       l.address, l.status, l.avg_rating, l.review_count, l.created_at, l.updated_at,
+		       l.address, l.status, l.avg_rating, l.review_count, l.owner_is_premium, l.created_at, l.updated_at,
 		       c.id, c.parent_id, c.name_ru, c.name_en, c.slug, c.sort_order
 		FROM listings l
 		JOIN categories c ON c.id = l.category_id
@@ -281,7 +287,7 @@ func (r *Repository) GetListing(ctx context.Context, listingID uuid.UUID) (*List
 	err := r.db.QueryRow(ctx, query, listingID).Scan(
 		&l.ID, &l.OwnerID, &l.Title, &l.Description, &l.CategoryID, &l.PricePerHour,
 		&l.Quantity, &l.BufferHours, &l.Lat, &l.Lon,
-		&l.Address, &l.Status, &l.AvgRating, &l.ReviewCount,
+		&l.Address, &l.Status, &l.AvgRating, &l.ReviewCount, &l.OwnerIsPremium,
 		&l.CreatedAt, &l.UpdatedAt,
 		&cat.ID, &cat.ParentID, &cat.NameRu, &cat.NameEn, &cat.Slug, &cat.SortOrder,
 	)
@@ -333,7 +339,7 @@ func (r *Repository) SearchListings(ctx context.Context, p SearchListingsParams)
 		SELECT id, owner_id, title, description, category_id, price_per_hour,
 		       quantity, buffer_hours,
 		       ST_Y(location::geometry), ST_X(location::geometry),
-		       address, status, avg_rating, review_count, created_at, updated_at,
+		       address, status, avg_rating, review_count, owner_is_premium, created_at, updated_at,
 		       COUNT(*) OVER() AS total
 		FROM listings
 		WHERE ($1::text IS NULL OR status = $1)
@@ -346,6 +352,7 @@ func (r *Repository) SearchListings(ctx context.Context, p SearchListingsParams)
 		       ST_DWithin(location, ST_SetSRID(ST_MakePoint($8, $7), 4326)::geography, $9 * 1000))
 		  AND status != 'deleted'
 		ORDER BY
+		    owner_is_premium DESC,
 		    CASE WHEN $6::text IS NOT NULL THEN ts_rank(search_vector, plainto_tsquery('russian', $6)) END DESC NULLS LAST,
 		    CASE WHEN $7::double precision IS NOT NULL AND $8::double precision IS NOT NULL AND location IS NOT NULL
 		         THEN ST_Distance(location, ST_SetSRID(ST_MakePoint($8, $7), 4326)::geography) END ASC NULLS LAST,
@@ -383,7 +390,7 @@ func (r *Repository) SearchListings(ctx context.Context, p SearchListingsParams)
 		if err = rows.Scan(
 			&l.ID, &l.OwnerID, &l.Title, &l.Description, &l.CategoryID, &l.PricePerHour,
 			&l.Quantity, &l.BufferHours, &l.Lat, &l.Lon,
-			&l.Address, &l.Status, &l.AvgRating, &l.ReviewCount,
+			&l.Address, &l.Status, &l.AvgRating, &l.ReviewCount, &l.OwnerIsPremium,
 			&l.CreatedAt, &l.UpdatedAt, &total,
 		); err != nil {
 			return nil, 0, fmt.Errorf("SearchListings scan: %w", err)
@@ -766,31 +773,32 @@ func (r *Repository) CheckAvailability(ctx context.Context, listingID uuid.UUID,
 }
 
 type CreateBookingParams struct {
-	ListingID  uuid.UUID
-	RenterID   uuid.UUID
-	Quantity   int32
-	StartTime  time.Time
-	EndTime    time.Time
-	TotalPrice float64
+	ListingID       uuid.UUID
+	RenterID        uuid.UUID
+	Quantity        int32
+	StartTime       time.Time
+	EndTime         time.Time
+	TotalPrice      float64
+	RenterIsPremium bool
 }
 
 func (r *Repository) CreateBooking(ctx context.Context, p CreateBookingParams) (*Booking, error) {
 	query := `
-		INSERT INTO bookings (listing_id, renter_id, quantity, booking_range, total_price)
-		VALUES ($1, $2, $3, tstzrange($4, $5, '[)'), $6)
+		INSERT INTO bookings (listing_id, renter_id, quantity, booking_range, total_price, renter_is_premium)
+		VALUES ($1, $2, $3, tstzrange($4, $5, '[)'), $6, $7)
 		RETURNING id, listing_id, renter_id, quantity,
 		          lower(booking_range), upper(booking_range),
-		          status, cancelled_by, total_price, created_at, updated_at`
+		          status, cancelled_by, total_price, renter_is_premium, created_at, updated_at`
 
 	return r.scanBooking(ctx, r.db.QueryRow(ctx, query,
-		p.ListingID, p.RenterID, p.Quantity, p.StartTime, p.EndTime, p.TotalPrice))
+		p.ListingID, p.RenterID, p.Quantity, p.StartTime, p.EndTime, p.TotalPrice, p.RenterIsPremium))
 }
 
 func (r *Repository) GetBooking(ctx context.Context, bookingID uuid.UUID) (*Booking, error) {
 	return r.scanBooking(ctx, r.db.QueryRow(ctx, `
 		SELECT id, listing_id, renter_id, quantity,
 		       lower(booking_range), upper(booking_range),
-		       status, cancelled_by, total_price, created_at, updated_at
+		       status, cancelled_by, total_price, renter_is_premium, created_at, updated_at
 		FROM bookings WHERE id = $1`, bookingID))
 }
 
@@ -815,9 +823,9 @@ func (r *Repository) ListBookings(ctx context.Context, p ListBookingsParams) ([]
 	rows, err := r.db.Query(ctx, `
 		SELECT b.id, b.listing_id, b.renter_id, b.quantity,
 		       lower(b.booking_range), upper(b.booking_range),
-		       b.status, b.cancelled_by, b.total_price, b.created_at, b.updated_at,
+		       b.status, b.cancelled_by, b.total_price, b.renter_is_premium, b.created_at, b.updated_at,
 		       l.owner_id, l.title, l.price_per_hour, l.address, l.status,
-		       l.avg_rating, l.review_count,
+		       l.avg_rating, l.review_count, l.owner_is_premium,
 		       (SELECT object_key FROM listing_media
 		        WHERE listing_id = l.id AND media_type = 'photo'
 		        ORDER BY sort_order ASC LIMIT 1) AS cover_key,
@@ -844,10 +852,10 @@ func (r *Repository) ListBookings(ctx context.Context, p ListBookingsParams) ([]
 		if err = rows.Scan(
 			&b.ID, &b.ListingID, &b.RenterID, &b.Quantity,
 			&b.StartTime, &b.EndTime,
-			&b.Status, &b.CancelledBy, &b.TotalPrice, &b.CreatedAt, &b.UpdatedAt,
+			&b.Status, &b.CancelledBy, &b.TotalPrice, &b.RenterIsPremium, &b.CreatedAt, &b.UpdatedAt,
 			&b.Listing.OwnerID, &b.Listing.Title, &b.Listing.PricePerHour,
 			&b.Listing.Address, &b.Listing.Status,
-			&b.Listing.AvgRating, &b.Listing.ReviewCount,
+			&b.Listing.AvgRating, &b.Listing.ReviewCount, &b.Listing.OwnerIsPremium,
 			&coverKey, &total,
 		); err != nil {
 			return nil, 0, fmt.Errorf("ListBookings scan: %w", err)
@@ -870,7 +878,7 @@ func (r *Repository) UpdateBookingStatus(ctx context.Context, bookingID uuid.UUI
 		WHERE id = $1
 		RETURNING id, listing_id, renter_id, quantity,
 		          lower(booking_range), upper(booking_range),
-		          status, cancelled_by, total_price, created_at, updated_at`,
+		          status, cancelled_by, total_price, renter_is_premium, created_at, updated_at`,
 		bookingID, status, cancelledBy))
 }
 
@@ -885,7 +893,7 @@ func (r *Repository) ExpirePendingBookings(ctx context.Context) ([]Booking, erro
 		  AND created_at < NOW() - INTERVAL '24 hours'
 		RETURNING id, listing_id, renter_id, quantity,
 		          lower(booking_range), upper(booking_range),
-		          status, cancelled_by, total_price, created_at, updated_at`)
+		          status, cancelled_by, total_price, renter_is_premium, created_at, updated_at`)
 	if err != nil {
 		return nil, fmt.Errorf("ExpirePendingBookings: %w", err)
 	}
@@ -903,7 +911,7 @@ func (r *Repository) ActivateApprovedBookings(ctx context.Context) ([]Booking, e
 		  AND lower(booking_range) <= NOW()
 		RETURNING id, listing_id, renter_id, quantity,
 		          lower(booking_range), upper(booking_range),
-		          status, cancelled_by, total_price, created_at, updated_at`)
+		          status, cancelled_by, total_price, renter_is_premium, created_at, updated_at`)
 	if err != nil {
 		return nil, fmt.Errorf("ActivateApprovedBookings: %w", err)
 	}
@@ -921,7 +929,7 @@ func (r *Repository) CompleteActiveBookings(ctx context.Context) ([]Booking, err
 		  AND upper(booking_range) <= NOW()
 		RETURNING id, listing_id, renter_id, quantity,
 		          lower(booking_range), upper(booking_range),
-		          status, cancelled_by, total_price, created_at, updated_at`)
+		          status, cancelled_by, total_price, renter_is_premium, created_at, updated_at`)
 	if err != nil {
 		return nil, fmt.Errorf("CompleteActiveBookings: %w", err)
 	}
@@ -1014,7 +1022,7 @@ func scanBookingRows(rows pgx.Rows) ([]Booking, error) {
 		if err := rows.Scan(
 			&b.ID, &b.ListingID, &b.RenterID, &b.Quantity,
 			&b.StartTime, &b.EndTime,
-			&b.Status, &b.CancelledBy, &b.TotalPrice, &b.CreatedAt, &b.UpdatedAt,
+			&b.Status, &b.CancelledBy, &b.TotalPrice, &b.RenterIsPremium, &b.CreatedAt, &b.UpdatedAt,
 		); err != nil {
 			return nil, fmt.Errorf("scanBookingRows: %w", err)
 		}
@@ -1031,7 +1039,7 @@ func (r *Repository) ExtendBooking(ctx context.Context, bookingID uuid.UUID, new
 		WHERE id = $1
 		RETURNING id, listing_id, renter_id, quantity,
 		          lower(booking_range), upper(booking_range),
-		          status, cancelled_by, total_price, created_at, updated_at`,
+		          status, cancelled_by, total_price, renter_is_premium, created_at, updated_at`,
 		bookingID, newEnd))
 }
 
@@ -1040,24 +1048,25 @@ func (r *Repository) ExtendBooking(ctx context.Context, bookingID uuid.UUID, new
 // ═══════════════════════════════════════════════════════════════════════════════
 
 type CreateReviewParams struct {
-	BookingID  uuid.UUID
-	ListingID  uuid.UUID
-	AuthorID   uuid.UUID
-	TargetID   *uuid.UUID
-	ReviewType string
-	Rating     int32
-	Comment    string
+	BookingID       uuid.UUID
+	ListingID       uuid.UUID
+	AuthorID        uuid.UUID
+	TargetID        *uuid.UUID
+	ReviewType      string
+	Rating          int32
+	Comment         string
+	AuthorIsPremium bool
 }
 
 func (r *Repository) CreateReview(ctx context.Context, p CreateReviewParams) (*Review, error) {
 	var rev Review
 	err := r.db.QueryRow(ctx, `
-		INSERT INTO reviews (booking_id, listing_id, author_id, target_id, review_type, rating, comment)
-		VALUES ($1, $2, $3, $4, $5, $6, $7)
-		RETURNING id, booking_id, listing_id, author_id, target_id, review_type, rating, comment, created_at`,
-		p.BookingID, p.ListingID, p.AuthorID, p.TargetID, p.ReviewType, p.Rating, p.Comment,
+		INSERT INTO reviews (booking_id, listing_id, author_id, target_id, review_type, rating, comment, author_is_premium)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+		RETURNING id, booking_id, listing_id, author_id, target_id, review_type, rating, comment, author_is_premium, created_at`,
+		p.BookingID, p.ListingID, p.AuthorID, p.TargetID, p.ReviewType, p.Rating, p.Comment, p.AuthorIsPremium,
 	).Scan(&rev.ID, &rev.BookingID, &rev.ListingID, &rev.AuthorID, &rev.TargetID,
-		&rev.ReviewType, &rev.Rating, &rev.Comment, &rev.CreatedAt)
+		&rev.ReviewType, &rev.Rating, &rev.Comment, &rev.AuthorIsPremium, &rev.CreatedAt)
 	if err != nil {
 		if isUniqueViolation(err) {
 			return nil, ErrAlreadyReviewed
@@ -1085,7 +1094,7 @@ func (r *Repository) ListReviews(ctx context.Context, p ListReviewsParams) ([]Re
 
 	rows, err := r.db.Query(ctx, `
 		SELECT id, booking_id, listing_id, author_id, target_id,
-		       review_type, rating, comment, created_at,
+		       review_type, rating, comment, author_is_premium, created_at,
 		       COUNT(*) OVER() AS total
 		FROM reviews
 		WHERE ($1::uuid IS NULL OR listing_id = $1)
@@ -1104,7 +1113,7 @@ func (r *Repository) ListReviews(ctx context.Context, p ListReviewsParams) ([]Re
 		var rv Review
 		if err = rows.Scan(
 			&rv.ID, &rv.BookingID, &rv.ListingID, &rv.AuthorID, &rv.TargetID,
-			&rv.ReviewType, &rv.Rating, &rv.Comment, &rv.CreatedAt, &total,
+			&rv.ReviewType, &rv.Rating, &rv.Comment, &rv.AuthorIsPremium, &rv.CreatedAt, &total,
 		); err != nil {
 			return nil, 0, fmt.Errorf("ListReviews scan: %w", err)
 		}
@@ -1124,6 +1133,43 @@ func (r *Repository) UpdateListingRating(ctx context.Context, listingID uuid.UUI
 	return nil
 }
 
+// CountActiveListingsByOwner возвращает количество активных объявлений владельца.
+func (r *Repository) CountActiveListingsByOwner(ctx context.Context, ownerID uuid.UUID) (int64, error) {
+	var count int64
+	err := r.db.QueryRow(ctx,
+		`SELECT COUNT(*) FROM listings WHERE owner_id = $1 AND status != 'deleted'`,
+		ownerID,
+	).Scan(&count)
+	if err != nil {
+		return 0, fmt.Errorf("CountActiveListingsByOwner: %w", err)
+	}
+	return count, nil
+}
+
+// UpdateOwnerPremiumStatus обновляет owner_is_premium для всех объявлений владельца.
+func (r *Repository) UpdateOwnerPremiumStatus(ctx context.Context, ownerID uuid.UUID, isPremium bool) error {
+	_, err := r.db.Exec(ctx,
+		`UPDATE listings SET owner_is_premium = $2, updated_at = NOW() WHERE owner_id = $1 AND status != 'deleted'`,
+		ownerID, isPremium,
+	)
+	if err != nil {
+		return fmt.Errorf("UpdateOwnerPremiumStatus: %w", err)
+	}
+	return nil
+}
+
+func (r *Repository) UpdateRenterPremiumInBookings(ctx context.Context, renterID uuid.UUID, isPremium bool) error {
+	_, err := r.db.Exec(ctx,
+		`UPDATE bookings SET renter_is_premium = $2, updated_at = NOW()
+		 WHERE renter_id = $1 AND status IN ('pending', 'approved', 'active')`,
+		renterID, isPremium,
+	)
+	if err != nil {
+		return fmt.Errorf("UpdateRenterPremiumInBookings: %w", err)
+	}
+	return nil
+}
+
 // ═══════════════════════════════════════════════════════════════════════════════
 // Helpers
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -1133,7 +1179,7 @@ func (r *Repository) scanListing(ctx context.Context, row pgx.Row) (*Listing, er
 	err := row.Scan(
 		&l.ID, &l.OwnerID, &l.Title, &l.Description, &l.CategoryID, &l.PricePerHour,
 		&l.Quantity, &l.BufferHours, &l.Lat, &l.Lon,
-		&l.Address, &l.Status, &l.AvgRating, &l.ReviewCount,
+		&l.Address, &l.Status, &l.AvgRating, &l.ReviewCount, &l.OwnerIsPremium,
 		&l.CreatedAt, &l.UpdatedAt,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -1150,7 +1196,7 @@ func (r *Repository) scanBooking(ctx context.Context, row pgx.Row) (*Booking, er
 	err := row.Scan(
 		&b.ID, &b.ListingID, &b.RenterID, &b.Quantity,
 		&b.StartTime, &b.EndTime,
-		&b.Status, &b.CancelledBy, &b.TotalPrice, &b.CreatedAt, &b.UpdatedAt,
+		&b.Status, &b.CancelledBy, &b.TotalPrice, &b.RenterIsPremium, &b.CreatedAt, &b.UpdatedAt,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNotFound
