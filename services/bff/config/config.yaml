@@ -35,6 +35,9 @@ keycloak:
     client_id: "grabit-mobile"
     client_secret: "${KEYCLOAK_MOBILE_SECRET}"
     redirect_url: "grabitmobile://loginFinish"
+  admin:
+    username: "admin"
+    password: "${KEYCLOAK_ADMIN_PASSWORD}"
 
 
 user_service:

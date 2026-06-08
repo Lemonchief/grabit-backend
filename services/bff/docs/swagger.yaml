@@ -14,6 +14,234 @@ definitions:
         example: monthly
         type: string
     type: object
+  http.AdminBookingResp:
+    properties:
+      booking_id:
+        example: 550e8400-e29b-41d4-a716-446655440002
+        type: string
+      created_at:
+        example: "2024-01-20T09:00:00Z"
+        type: string
+      end_time:
+        example: "2024-02-01T16:00:00Z"
+        type: string
+      listing_id:
+        example: 550e8400-e29b-41d4-a716-446655440001
+        type: string
+      renter_id:
+        example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+      start_time:
+        example: "2024-02-01T10:00:00Z"
+        type: string
+      status:
+        example: active
+        type: string
+      total_price:
+        example: 1500
+        type: number
+    type: object
+  http.AdminCategoryResp:
+    properties:
+      id:
+        example: 3
+        type: integer
+      listing_count:
+        example: 42
+        type: integer
+      name_en:
+        example: Bicycles
+        type: string
+      name_ru:
+        example: Велосипеды
+        type: string
+      parent_id:
+        example: 1
+        type: integer
+      slug:
+        example: bicycles-1700000000
+        type: string
+      sort_order:
+        example: 10
+        type: integer
+    type: object
+  http.AdminCreateCategoryReq:
+    properties:
+      name_en:
+        example: Electronics
+        type: string
+      name_ru:
+        example: Электроника
+        type: string
+      parent_id:
+        example: 1
+        type: integer
+      sort_order:
+        example: 5
+        type: integer
+    type: object
+  http.AdminIDResp:
+    properties:
+      id:
+        example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+    type: object
+  http.AdminListingResp:
+    properties:
+      avg_rating:
+        example: 4.5
+        type: number
+      created_at:
+        example: "2024-01-15T10:30:00Z"
+        type: string
+      listing_id:
+        example: 550e8400-e29b-41d4-a716-446655440001
+        type: string
+      owner_id:
+        example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+      price_per_hour:
+        example: 250
+        type: number
+      review_count:
+        example: 12
+        type: integer
+      status:
+        example: active
+        type: string
+      title:
+        example: Велосипед горный
+        type: string
+    type: object
+  http.AdminMigrateCategoryReq:
+    properties:
+      to_id:
+        example: 2
+        type: integer
+    type: object
+  http.AdminMigratedResp:
+    properties:
+      migrated_count:
+        example: 15
+        type: integer
+    type: object
+  http.AdminReviewResp:
+    properties:
+      author_id:
+        example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+      booking_id:
+        example: 550e8400-e29b-41d4-a716-446655440002
+        type: string
+      comment:
+        example: Отличный велосипед!
+        type: string
+      created_at:
+        example: "2024-03-01T12:00:00Z"
+        type: string
+      id:
+        example: 550e8400-e29b-41d4-a716-446655440005
+        type: string
+      listing_id:
+        example: 550e8400-e29b-41d4-a716-446655440001
+        type: string
+      rating:
+        example: 4
+        type: integer
+      review_type:
+        example: renter_to_listing
+        type: string
+    type: object
+  http.AdminSetPremiumReq:
+    properties:
+      plan:
+        description: '"weekly"|"monthly"|"quarterly"|"yearly"|"free"'
+        example: yearly
+        type: string
+    type: object
+  http.AdminStatsResp:
+    properties:
+      blocked_users:
+        example: 3
+        type: integer
+      bookings_by_status:
+        additionalProperties:
+          format: int64
+          type: integer
+        type: object
+      deleted_users:
+        example: 12
+        type: integer
+      listings_by_status:
+        additionalProperties:
+          format: int64
+          type: integer
+        type: object
+      new_users_7d:
+        example: 47
+        type: integer
+      total_revenue:
+        example: 250000
+        type: number
+      total_reviews:
+        example: 890
+        type: integer
+      total_users:
+        example: 1500
+        type: integer
+    type: object
+  http.AdminSubscriptionResp:
+    properties:
+      subscription_expires_at:
+        example: "2025-03-01T00:00:00Z"
+        type: string
+      subscription_tier:
+        example: premium
+        type: string
+    type: object
+  http.AdminUpdateCategoryReq:
+    properties:
+      name_en:
+        example: Electronics
+        type: string
+      name_ru:
+        example: Электроника
+        type: string
+    type: object
+  http.AdminUserResp:
+    properties:
+      blocked:
+        example: false
+        type: boolean
+      blocked_at:
+        type: string
+      created_at:
+        example: "2024-01-15T10:30:00Z"
+        type: string
+      deleted_at:
+        type: string
+      email:
+        example: user@example.com
+        type: string
+      first_name:
+        example: Александр
+        type: string
+      id:
+        example: 550e8400-e29b-41d4-a716-446655440000
+        type: string
+      keycloak_id:
+        example: f47ac10b-58cc-4372-a567-0e02b2c3d479
+        type: string
+      last_name:
+        example: Беляев
+        type: string
+      profile_complete:
+        example: true
+        type: boolean
+      username:
+        example: alex_92
+        type: string
+    type: object
   http.AttributeItemReq:
     properties:
       key:
@@ -919,6 +1147,733 @@ info:
   title: GrabIt BFF API
   version: "1.0"
 paths:
+  /admin/bookings:
+    get:
+      description: Возвращает все бронирования постранично с опциональной фильтрацией
+        по статусу. Требует роль grabit-admin.
+      parameters:
+      - default: 0
+        description: Начальный индекс
+        in: query
+        name: _start
+        type: integer
+      - default: 10
+        description: Конечный индекс
+        in: query
+        name: _end
+        type: integer
+      - description: Фильтр по статусу
+        enum:
+        - pending
+        - approved
+        - active
+        - completed
+        - cancelled
+        - rejected
+        - no_show
+        in: query
+        name: status
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/http.AdminBookingResp'
+            type: array
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - CookieAuth: []
+      summary: Список бронирований (admin)
+      tags:
+      - admin
+  /admin/bookings/{id}:
+    get:
+      description: Возвращает бронирование по UUID без проверки владельца. Требует
+        роль grabit-admin.
+      parameters:
+      - description: UUID бронирования
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/http.AdminBookingResp'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - CookieAuth: []
+      summary: Бронирование по ID (admin)
+      tags:
+      - admin
+  /admin/categories:
+    get:
+      description: Возвращает все категории с количеством активных объявлений. Требует
+        роль grabit-admin.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/http.AdminCategoryResp'
+            type: array
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - CookieAuth: []
+      summary: Список категорий с кол-вом объявлений (admin)
+      tags:
+      - admin
+    post:
+      consumes:
+      - application/json
+      description: Создаёт новую категорию. Slug генерируется автоматически из name_ru.
+        Требует роль grabit-admin.
+      parameters:
+      - description: Данные категории
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/http.AdminCreateCategoryReq'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/http.AdminCategoryResp'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - CookieAuth: []
+      summary: Создать категорию (admin)
+      tags:
+      - admin
+  /admin/categories/{id}:
+    get:
+      description: Возвращает одну категорию с количеством объявлений по целочисленному
+        ID. Требует роль grabit-admin.
+      parameters:
+      - description: ID категории (SERIAL)
+        in: path
+        name: id
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/http.AdminCategoryResp'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - CookieAuth: []
+      summary: Категория по ID (admin)
+      tags:
+      - admin
+    put:
+      consumes:
+      - application/json
+      description: Обновляет название категории на русском и английском. Требует роль
+        grabit-admin.
+      parameters:
+      - description: ID категории
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: Новые названия
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/http.AdminUpdateCategoryReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/http.AdminCategoryResp'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - CookieAuth: []
+      summary: Переименовать категорию (admin)
+      tags:
+      - admin
+  /admin/categories/{id}/migrate:
+    post:
+      consumes:
+      - application/json
+      description: Атомарно переносит все объявления из категории from_id в to_id,
+        затем удаляет from_id. Требует роль grabit-admin.
+      parameters:
+      - description: ID удаляемой категории
+        in: path
+        name: id
+        required: true
+        type: integer
+      - description: ID целевой категории
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/http.AdminMigrateCategoryReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/http.AdminMigratedResp'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - CookieAuth: []
+      summary: Мигрировать и удалить категорию (admin)
+      tags:
+      - admin
+  /admin/listings:
+    get:
+      description: Возвращает все объявления всех статусов постранично. Требует роль
+        grabit-admin.
+      parameters:
+      - default: 0
+        description: Начальный индекс
+        in: query
+        name: _start
+        type: integer
+      - default: 10
+        description: Конечный индекс
+        in: query
+        name: _end
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/http.AdminListingResp'
+            type: array
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - CookieAuth: []
+      summary: Список объявлений (admin)
+      tags:
+      - admin
+  /admin/listings/{id}:
+    delete:
+      description: Мягко удаляет объявление и каскадно отменяет его pending/approved
+        бронирования. Требует роль grabit-admin.
+      parameters:
+      - description: UUID объявления
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/http.AdminIDResp'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - CookieAuth: []
+      summary: Удалить объявление (admin)
+      tags:
+      - admin
+    get:
+      description: Возвращает объявление по UUID включая удалённые. Требует роль grabit-admin.
+      parameters:
+      - description: UUID объявления
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/http.AdminListingResp'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - CookieAuth: []
+      summary: Объявление по ID (admin)
+      tags:
+      - admin
+  /admin/reviews:
+    get:
+      description: Возвращает все отзывы с пагинацией в формате ra-data-simple-rest.
+        Требует роль grabit-admin.
+      parameters:
+      - description: Смещение (0-based)
+        in: query
+        name: _start
+        type: integer
+      - description: Конец диапазона
+        in: query
+        name: _end
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/http.AdminReviewResp'
+            type: array
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - CookieAuth: []
+      summary: Список отзывов (admin)
+      tags:
+      - admin
+  /admin/reviews/{id}:
+    delete:
+      description: Удаляет отзыв и пересчитывает рейтинг объявления. Требует роль
+        grabit-admin.
+      parameters:
+      - description: UUID отзыва
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/http.AdminIDResp'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - CookieAuth: []
+      summary: Удалить отзыв (admin)
+      tags:
+      - admin
+  /admin/stats:
+    get:
+      description: 'Возвращает агрегированную статистику: пользователи, объявления,
+        бронирования, выручка, отзывы. Требует роль grabit-admin.'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/http.AdminStatsResp'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - CookieAuth: []
+      summary: Статистика платформы (admin)
+      tags:
+      - admin
+  /admin/users:
+    get:
+      description: Возвращает постранично всех пользователей платформы включая удалённых
+        и заблокированных. Требует роль grabit-admin.
+      parameters:
+      - default: 0
+        description: Начальный индекс (включительно)
+        in: query
+        name: _start
+        type: integer
+      - default: 10
+        description: Конечный индекс (не включительно)
+        in: query
+        name: _end
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: Массив пользователей
+          schema:
+            items:
+              $ref: '#/definitions/http.AdminUserResp'
+            type: array
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "403":
+          description: Не admin
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - CookieAuth: []
+      summary: Список пользователей (admin)
+      tags:
+      - admin
+  /admin/users/{id}:
+    get:
+      description: Возвращает публичный профиль пользователя по его внутреннему UUID.
+        Требует роль grabit-admin.
+      parameters:
+      - description: Внутренний UUID пользователя
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/http.AdminUserResp'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - CookieAuth: []
+      summary: Пользователь по ID (admin)
+      tags:
+      - admin
+  /admin/users/{id}/block:
+    put:
+      description: Устанавливает blocked_at в БД и отключает аккаунт в Keycloak. Требует
+        роль grabit-admin.
+      parameters:
+      - description: Внутренний UUID пользователя
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/http.AdminIDResp'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - CookieAuth: []
+      summary: Заблокировать пользователя (admin)
+      tags:
+      - admin
+  /admin/users/{id}/premium:
+    put:
+      consumes:
+      - application/json
+      description: 'Устанавливает или снимает premium-подписку. plan: "weekly"|"monthly"|"quarterly"|"yearly"|"free".
+        Требует роль grabit-admin.'
+      parameters:
+      - description: Внутренний UUID пользователя
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Plan
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/http.AdminSetPremiumReq'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/http.AdminSubscriptionResp'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - CookieAuth: []
+      summary: Управление подпиской пользователя (admin)
+      tags:
+      - admin
+  /admin/users/{id}/unblock:
+    put:
+      description: Сбрасывает blocked_at в БД и включает аккаунт в Keycloak. Требует
+        роль grabit-admin.
+      parameters:
+      - description: Внутренний UUID пользователя
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/http.AdminIDResp'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      security:
+      - CookieAuth: []
+      summary: Разблокировать пользователя (admin)
+      tags:
+      - admin
   /mobile/chat/conversations:
     get:
       parameters:

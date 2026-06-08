@@ -104,6 +104,8 @@ type Booking struct {
 	UpdatedAt        time.Time
 	PendingExtension *BookingExtension // заполняется только в GetBooking
 	RenterIsPremium  bool
+	OwnerPhone       string // заполняется сервисом при status in (approved,active,completed)
+	RenterPhone      string // заполняется сервисом при status in (approved,active,completed)
 }
 
 type BookingExtension struct {
@@ -1205,6 +1207,418 @@ func (r *Repository) scanBooking(ctx context.Context, row pgx.Row) (*Booking, er
 		return nil, fmt.Errorf("scanBooking: %w", err)
 	}
 	return &b, nil
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// Admin
+// ═══════════════════════════════════════════════════════════════════════════════
+
+type CategoryWithCount struct {
+	Category
+	ListingCount int64
+}
+
+// AdminGetListing возвращает объявление по ID без фильтра по статусу (включая deleted).
+func (r *Repository) AdminGetListing(ctx context.Context, listingID uuid.UUID) (*Listing, error) {
+	query := `
+		SELECT l.id, l.owner_id, l.title, l.description, l.category_id, l.price_per_hour,
+		       l.quantity, l.buffer_hours,
+		       ST_Y(l.location::geometry), ST_X(l.location::geometry),
+		       l.address, l.status, l.avg_rating, l.review_count, l.owner_is_premium, l.created_at, l.updated_at,
+		       c.id, c.parent_id, c.name_ru, c.name_en, c.slug, c.sort_order
+		FROM listings l
+		JOIN categories c ON c.id = l.category_id
+		WHERE l.id = $1`
+
+	var l Listing
+	var cat Category
+	err := r.db.QueryRow(ctx, query, listingID).Scan(
+		&l.ID, &l.OwnerID, &l.Title, &l.Description, &l.CategoryID, &l.PricePerHour,
+		&l.Quantity, &l.BufferHours, &l.Lat, &l.Lon,
+		&l.Address, &l.Status, &l.AvgRating, &l.ReviewCount, &l.OwnerIsPremium,
+		&l.CreatedAt, &l.UpdatedAt,
+		&cat.ID, &cat.ParentID, &cat.NameRu, &cat.NameEn, &cat.Slug, &cat.SortOrder,
+	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, ErrNotFound
+	}
+	if err != nil {
+		return nil, fmt.Errorf("AdminGetListing: %w", err)
+	}
+	l.Category = &cat
+	if err = r.loadListingRelations(ctx, &l); err != nil {
+		return nil, err
+	}
+	return &l, nil
+}
+
+// AdminListListings возвращает все объявления (включая deleted) для admin-панели.
+func (r *Repository) AdminListListings(ctx context.Context, limit, offset int) ([]Listing, int64, error) {
+	rows, err := r.db.Query(ctx, `
+		SELECT id, owner_id, title, description, category_id, price_per_hour,
+		       quantity, buffer_hours,
+		       ST_Y(location::geometry), ST_X(location::geometry),
+		       address, status, avg_rating, review_count, owner_is_premium, created_at, updated_at,
+		       COUNT(*) OVER() AS total
+		FROM listings
+		ORDER BY created_at DESC
+		LIMIT $1 OFFSET $2`, limit, offset)
+	if err != nil {
+		return nil, 0, fmt.Errorf("AdminListListings: %w", err)
+	}
+	defer rows.Close()
+
+	var listings []Listing
+	var total int64
+	for rows.Next() {
+		var l Listing
+		if err = rows.Scan(
+			&l.ID, &l.OwnerID, &l.Title, &l.Description, &l.CategoryID, &l.PricePerHour,
+			&l.Quantity, &l.BufferHours, &l.Lat, &l.Lon,
+			&l.Address, &l.Status, &l.AvgRating, &l.ReviewCount, &l.OwnerIsPremium,
+			&l.CreatedAt, &l.UpdatedAt, &total,
+		); err != nil {
+			return nil, 0, fmt.Errorf("AdminListListings scan: %w", err)
+		}
+		listings = append(listings, l)
+	}
+	if err = rows.Err(); err != nil {
+		return nil, 0, err
+	}
+	if err = r.loadListingsBatchSummary(ctx, listings); err != nil {
+		return nil, 0, err
+	}
+	return listings, total, nil
+}
+
+// AdminListBookings возвращает все бронирования с опциональной фильтрацией по статусу.
+func (r *Repository) AdminListBookings(ctx context.Context, limit, offset int, status *string) ([]BookingListItem, int64, error) {
+	rows, err := r.db.Query(ctx, `
+		SELECT b.id, b.listing_id, b.renter_id, b.quantity,
+		       lower(b.booking_range), upper(b.booking_range),
+		       b.status, b.cancelled_by, b.total_price, b.renter_is_premium, b.created_at, b.updated_at,
+		       l.owner_id, l.title, l.price_per_hour, l.address, l.status,
+		       l.avg_rating, l.review_count, l.owner_is_premium,
+		       (SELECT object_key FROM listing_media
+		        WHERE listing_id = l.id AND media_type = 'photo'
+		        ORDER BY sort_order ASC LIMIT 1) AS cover_key,
+		       COUNT(*) OVER() AS total
+		FROM bookings b
+		JOIN listings l ON l.id = b.listing_id
+		WHERE ($1::text IS NULL OR b.status = $1)
+		ORDER BY b.created_at DESC
+		LIMIT $2 OFFSET $3`, status, limit, offset)
+	if err != nil {
+		return nil, 0, fmt.Errorf("AdminListBookings: %w", err)
+	}
+	defer rows.Close()
+
+	var items []BookingListItem
+	var total int64
+	for rows.Next() {
+		var b BookingListItem
+		var coverKey *string
+		if err = rows.Scan(
+			&b.ID, &b.ListingID, &b.RenterID, &b.Quantity,
+			&b.StartTime, &b.EndTime,
+			&b.Status, &b.CancelledBy, &b.TotalPrice, &b.RenterIsPremium, &b.CreatedAt, &b.UpdatedAt,
+			&b.Listing.OwnerID, &b.Listing.Title, &b.Listing.PricePerHour,
+			&b.Listing.Address, &b.Listing.Status,
+			&b.Listing.AvgRating, &b.Listing.ReviewCount, &b.Listing.OwnerIsPremium,
+			&coverKey, &total,
+		); err != nil {
+			return nil, 0, fmt.Errorf("AdminListBookings scan: %w", err)
+		}
+		b.Listing.ListingID = b.ListingID
+		if coverKey != nil {
+			b.Listing.CoverURL = *coverKey
+		}
+		items = append(items, b)
+	}
+	return items, total, rows.Err()
+}
+
+// GetCategoriesWithCount возвращает все категории с кол-вом активных объявлений.
+func (r *Repository) GetCategoriesWithCount(ctx context.Context) ([]CategoryWithCount, error) {
+	rows, err := r.db.Query(ctx, `
+		SELECT c.id, c.parent_id, c.name_ru, c.name_en, c.slug, c.sort_order,
+		       COUNT(l.id) FILTER (WHERE l.status != 'deleted') AS listing_count
+		FROM categories c
+		LEFT JOIN listings l ON l.category_id = c.id
+		GROUP BY c.id
+		ORDER BY c.sort_order, c.id`)
+	if err != nil {
+		return nil, fmt.Errorf("GetCategoriesWithCount: %w", err)
+	}
+	defer rows.Close()
+
+	var cats []CategoryWithCount
+	for rows.Next() {
+		var c CategoryWithCount
+		if err = rows.Scan(&c.ID, &c.ParentID, &c.NameRu, &c.NameEn, &c.Slug, &c.SortOrder, &c.ListingCount); err != nil {
+			return nil, fmt.Errorf("GetCategoriesWithCount scan: %w", err)
+		}
+		cats = append(cats, c)
+	}
+	return cats, rows.Err()
+}
+
+// CreateCategory создаёт новую категорию.
+func (r *Repository) CreateCategory(ctx context.Context, nameRu, nameEn, slug string, parentID *int32, sortOrder int32) (Category, error) {
+	var c Category
+	err := r.db.QueryRow(ctx, `
+		INSERT INTO categories (name_ru, name_en, slug, parent_id, sort_order)
+		VALUES ($1, $2, $3, $4, $5)
+		RETURNING id, parent_id, name_ru, name_en, slug, sort_order`,
+		nameRu, nameEn, slug, parentID, sortOrder,
+	).Scan(&c.ID, &c.ParentID, &c.NameRu, &c.NameEn, &c.Slug, &c.SortOrder)
+	if err != nil {
+		return Category{}, fmt.Errorf("CreateCategory: %w", err)
+	}
+	return c, nil
+}
+
+// UpdateCategory обновляет name_ru и name_en категории по ID.
+func (r *Repository) UpdateCategory(ctx context.Context, id int32, nameRu, nameEn string) (Category, error) {
+	var c Category
+	err := r.db.QueryRow(ctx, `
+		UPDATE categories SET name_ru = $2, name_en = $3
+		WHERE id = $1
+		RETURNING id, parent_id, name_ru, name_en, slug, sort_order`,
+		id, nameRu, nameEn,
+	).Scan(&c.ID, &c.ParentID, &c.NameRu, &c.NameEn, &c.Slug, &c.SortOrder)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Category{}, ErrNotFound
+	}
+	if err != nil {
+		return Category{}, fmt.Errorf("UpdateCategory: %w", err)
+	}
+	return c, nil
+}
+
+// AdminMigrateAndDeleteCategory атомарно переносит объявления из fromID в toID и удаляет fromID.
+func (r *Repository) AdminMigrateAndDeleteCategory(ctx context.Context, fromID, toID int32) (int64, error) {
+	tx, err := r.db.Begin(ctx)
+	if err != nil {
+		return 0, fmt.Errorf("AdminMigrateAndDeleteCategory begin: %w", err)
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
+
+	tag, err := tx.Exec(ctx,
+		`UPDATE listings SET category_id = $2 WHERE category_id = $1 AND status != 'deleted'`,
+		fromID, toID)
+	if err != nil {
+		return 0, fmt.Errorf("AdminMigrateAndDeleteCategory update: %w", err)
+	}
+	migrated := tag.RowsAffected()
+
+	_, err = tx.Exec(ctx, `DELETE FROM categories WHERE id = $1`, fromID)
+	if err != nil {
+		return 0, fmt.Errorf("AdminMigrateAndDeleteCategory delete: %w", err)
+	}
+
+	if err = tx.Commit(ctx); err != nil {
+		return 0, fmt.Errorf("AdminMigrateAndDeleteCategory commit: %w", err)
+	}
+	return migrated, nil
+}
+
+// CountListingsByStatus возвращает карту status → count.
+func (r *Repository) CountListingsByStatus(ctx context.Context) (map[string]int64, error) {
+	rows, err := r.db.Query(ctx, `SELECT status, COUNT(*) FROM listings GROUP BY status`)
+	if err != nil {
+		return nil, fmt.Errorf("CountListingsByStatus: %w", err)
+	}
+	defer rows.Close()
+
+	result := make(map[string]int64)
+	for rows.Next() {
+		var s string
+		var n int64
+		if err = rows.Scan(&s, &n); err != nil {
+			return nil, fmt.Errorf("CountListingsByStatus scan: %w", err)
+		}
+		result[s] = n
+	}
+	return result, rows.Err()
+}
+
+// CountBookingsByStatus возвращает карту status → count.
+func (r *Repository) CountBookingsByStatus(ctx context.Context) (map[string]int64, error) {
+	rows, err := r.db.Query(ctx, `SELECT status, COUNT(*) FROM bookings GROUP BY status`)
+	if err != nil {
+		return nil, fmt.Errorf("CountBookingsByStatus: %w", err)
+	}
+	defer rows.Close()
+
+	result := make(map[string]int64)
+	for rows.Next() {
+		var s string
+		var n int64
+		if err = rows.Scan(&s, &n); err != nil {
+			return nil, fmt.Errorf("CountBookingsByStatus scan: %w", err)
+		}
+		result[s] = n
+	}
+	return result, rows.Err()
+}
+
+// SumCompletedRevenue возвращает сумму total_price всех completed-бронирований.
+func (r *Repository) SumCompletedRevenue(ctx context.Context) (float64, error) {
+	var total float64
+	err := r.db.QueryRow(ctx,
+		`SELECT COALESCE(SUM(total_price), 0) FROM bookings WHERE status = 'completed'`,
+	).Scan(&total)
+	if err != nil {
+		return 0, fmt.Errorf("SumCompletedRevenue: %w", err)
+	}
+	return total, nil
+}
+
+// CountTotalReviews возвращает общее кол-во отзывов.
+func (r *Repository) CountTotalReviews(ctx context.Context) (int64, error) {
+	var n int64
+	err := r.db.QueryRow(ctx, `SELECT COUNT(*) FROM reviews`).Scan(&n)
+	if err != nil {
+		return 0, fmt.Errorf("CountTotalReviews: %w", err)
+	}
+	return n, nil
+}
+
+// GetListingOwnerID возвращает owner_id объявления без фильтра по статусу.
+// Используется для авторизации в GetBooking когда объявление может быть удалено.
+func (r *Repository) GetListingOwnerID(ctx context.Context, listingID uuid.UUID) (uuid.UUID, error) {
+	var ownerID uuid.UUID
+	err := r.db.QueryRow(ctx, `SELECT owner_id FROM listings WHERE id = $1`, listingID).Scan(&ownerID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return uuid.Nil, ErrNotFound
+	}
+	if err != nil {
+		return uuid.Nil, fmt.Errorf("GetListingOwnerID: %w", err)
+	}
+	return ownerID, nil
+}
+
+// AdminDeleteListingWithCascade мягко удаляет объявление и отменяет его pending/approved бронирования.
+func (r *Repository) AdminDeleteListingWithCascade(ctx context.Context, listingID uuid.UUID) (int64, error) {
+	tx, err := r.db.Begin(ctx)
+	if err != nil {
+		return 0, fmt.Errorf("AdminDeleteListingWithCascade begin: %w", err)
+	}
+	defer tx.Rollback(ctx) //nolint:errcheck
+
+	tag, err := tx.Exec(ctx,
+		`UPDATE listings SET status = 'deleted', updated_at = NOW() WHERE id = $1 AND status != 'deleted'`,
+		listingID)
+	if err != nil {
+		return 0, fmt.Errorf("AdminDeleteListingWithCascade delete listing: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return 0, ErrNotFound
+	}
+
+	tag, err = tx.Exec(ctx,
+		`UPDATE bookings SET status = 'cancelled', cancelled_by = 'system', updated_at = NOW()
+		 WHERE listing_id = $1 AND status IN ('pending', 'approved')`,
+		listingID)
+	if err != nil {
+		return 0, fmt.Errorf("AdminDeleteListingWithCascade cancel bookings: %w", err)
+	}
+
+	if err = tx.Commit(ctx); err != nil {
+		return 0, fmt.Errorf("AdminDeleteListingWithCascade commit: %w", err)
+	}
+	return tag.RowsAffected(), nil
+}
+
+// AdminPauseUserListings переводит все active-объявления пользователя в paused.
+func (r *Repository) AdminPauseUserListings(ctx context.Context, ownerID uuid.UUID) (int64, error) {
+	tag, err := r.db.Exec(ctx,
+		`UPDATE listings SET status = 'paused', updated_at = NOW()
+		 WHERE owner_id = $1 AND status = 'active'`,
+		ownerID)
+	if err != nil {
+		return 0, fmt.Errorf("AdminPauseUserListings: %w", err)
+	}
+	return tag.RowsAffected(), nil
+}
+
+// AdminCancelUserBookings отменяет pending/approved бронирования пользователя в обеих ролях.
+func (r *Repository) AdminCancelUserBookings(ctx context.Context, userID uuid.UUID) (int64, error) {
+	tag, err := r.db.Exec(ctx,
+		`UPDATE bookings SET status = 'cancelled', cancelled_by = 'system', updated_at = NOW()
+		 WHERE status IN ('pending', 'approved')
+		   AND (renter_id = $1
+		        OR listing_id IN (SELECT id FROM listings WHERE owner_id = $1))`,
+		userID)
+	if err != nil {
+		return 0, fmt.Errorf("AdminCancelUserBookings: %w", err)
+	}
+	return tag.RowsAffected(), nil
+}
+
+// AdminListAllReviews возвращает все отзывы с пагинацией для admin-панели.
+func (r *Repository) AdminListAllReviews(ctx context.Context, limit, offset int) ([]Review, int64, error) {
+	rows, err := r.db.Query(ctx, `
+		SELECT id, booking_id, listing_id, author_id, target_id,
+		       review_type, rating, comment, author_is_premium, created_at,
+		       COUNT(*) OVER() AS total
+		FROM reviews
+		ORDER BY created_at DESC
+		LIMIT $1 OFFSET $2`, limit, offset)
+	if err != nil {
+		return nil, 0, fmt.Errorf("AdminListAllReviews: %w", err)
+	}
+	defer rows.Close()
+
+	var reviews []Review
+	var total int64
+	for rows.Next() {
+		var rv Review
+		if err = rows.Scan(
+			&rv.ID, &rv.BookingID, &rv.ListingID, &rv.AuthorID, &rv.TargetID,
+			&rv.ReviewType, &rv.Rating, &rv.Comment, &rv.AuthorIsPremium, &rv.CreatedAt, &total,
+		); err != nil {
+			return nil, 0, fmt.Errorf("AdminListAllReviews scan: %w", err)
+		}
+		reviews = append(reviews, rv)
+	}
+	return reviews, total, rows.Err()
+}
+
+// AdminDeleteReview удаляет отзыв по ID, возвращает listing_id для пересчёта рейтинга.
+func (r *Repository) AdminDeleteReview(ctx context.Context, reviewID uuid.UUID) (*Review, error) {
+	var rv Review
+	err := r.db.QueryRow(ctx, `
+		DELETE FROM reviews WHERE id = $1
+		RETURNING id, booking_id, listing_id, author_id, target_id,
+		          review_type, rating, comment, author_is_premium, created_at`,
+		reviewID,
+	).Scan(
+		&rv.ID, &rv.BookingID, &rv.ListingID, &rv.AuthorID, &rv.TargetID,
+		&rv.ReviewType, &rv.Rating, &rv.Comment, &rv.AuthorIsPremium, &rv.CreatedAt,
+	)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, ErrNotFound
+	}
+	if err != nil {
+		return nil, fmt.Errorf("AdminDeleteReview: %w", err)
+	}
+	return &rv, nil
+}
+
+// RecalcListingRating пересчитывает рейтинг объявления напрямую по текущим отзывам.
+func (r *Repository) RecalcListingRating(ctx context.Context, listingID uuid.UUID) error {
+	_, err := r.db.Exec(ctx, `
+		UPDATE listings SET
+			avg_rating   = COALESCE((SELECT AVG(rating) FROM reviews WHERE listing_id = $1 AND review_type = 'renter_to_listing'), 0),
+			review_count = (SELECT COUNT(*) FROM reviews WHERE listing_id = $1 AND review_type = 'renter_to_listing'),
+			updated_at   = NOW()
+		WHERE id = $1`, listingID)
+	if err != nil {
+		return fmt.Errorf("RecalcListingRating: %w", err)
+	}
+	return nil
 }
 
 func (r *Repository) loadListingRelations(ctx context.Context, l *Listing) error {

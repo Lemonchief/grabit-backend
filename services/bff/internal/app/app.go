@@ -89,8 +89,9 @@ func New(ctx context.Context, log *slog.Logger, cfg *config.Config) *App {
 	notificationHandler := transport.NewNotificationHandler(log, notificationClient)
 	chatHandler := transport.NewChatHandler(log, chatClient, rentClient, userClient)
 	subscriptionHandler := transport.NewSubscriptionHandler(log, userClient)
+	adminHandler := transport.NewAdminHandler(log, userClient, rentClient, kcClient, ssoService)
 
-	appRouter := transport.NewRouter(log, cfg.HTTP.AllowedOrigins, ssoHandler, ssoMiddleware, userHandler, rentHandler, notificationHandler, chatHandler, subscriptionHandler)
+	appRouter := transport.NewRouter(log, cfg.HTTP.AllowedOrigins, ssoHandler, ssoMiddleware, userHandler, rentHandler, notificationHandler, chatHandler, subscriptionHandler, adminHandler)
 	hTTPServer := httpserver.NewServer(log, cfg.HTTP, appRouter)
 
 	return &App{

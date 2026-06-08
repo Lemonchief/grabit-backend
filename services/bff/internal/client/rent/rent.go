@@ -291,10 +291,121 @@ func (c *Client) Ping(ctx context.Context) error {
 	return err
 }
 
+// ─── Admin методы (без JWT — publicMethods в Rent Service) ───────────────────
+
+func (c *Client) AdminGetListing(ctx context.Context, listingID string) (*pb.ListingResponse, error) {
+	resp, err := c.client.AdminGetListing(ctx, &pb.GetListingRequest{ListingId: listingID})
+	if err != nil {
+		return nil, fmt.Errorf("RentService.AdminGetListing: %w", err)
+	}
+	return resp, nil
+}
+
+func (c *Client) AdminListListings(ctx context.Context, limit, offset int32) (*pb.AdminListListingsResponse, error) {
+	resp, err := c.client.AdminListListings(ctx, &pb.AdminListRequest{Limit: limit, Offset: offset})
+	if err != nil {
+		return nil, fmt.Errorf("RentService.AdminListListings: %w", err)
+	}
+	return resp, nil
+}
+
+func (c *Client) AdminGetBooking(ctx context.Context, bookingID string) (*pb.BookingResponse, error) {
+	resp, err := c.client.AdminGetBooking(ctx, &pb.GetBookingRequest{BookingId: bookingID})
+	if err != nil {
+		return nil, fmt.Errorf("RentService.AdminGetBooking: %w", err)
+	}
+	return resp, nil
+}
+
+func (c *Client) AdminListBookings(ctx context.Context, limit, offset int32, status *string) (*pb.AdminListBookingsResponse, error) {
+	resp, err := c.client.AdminListBookings(ctx, &pb.AdminListBookingsRequest{Limit: limit, Offset: offset, Status: status})
+	if err != nil {
+		return nil, fmt.Errorf("RentService.AdminListBookings: %w", err)
+	}
+	return resp, nil
+}
+
+func (c *Client) AdminGetCategoriesWithCount(ctx context.Context) (*pb.AdminCategoriesWithCountResponse, error) {
+	resp, err := c.client.AdminGetCategoriesWithCount(ctx, &emptypb.Empty{})
+	if err != nil {
+		return nil, fmt.Errorf("RentService.AdminGetCategoriesWithCount: %w", err)
+	}
+	return resp, nil
+}
+
+func (c *Client) AdminCreateCategory(ctx context.Context, req *pb.AdminCategoryRequest) (*pb.AdminCategoryWithCount, error) {
+	resp, err := c.client.AdminCreateCategory(ctx, req)
+	if err != nil {
+		return nil, fmt.Errorf("RentService.AdminCreateCategory: %w", err)
+	}
+	return resp, nil
+}
+
+func (c *Client) AdminUpdateCategory(ctx context.Context, req *pb.AdminUpdateCategoryRequest) (*pb.AdminCategoryWithCount, error) {
+	resp, err := c.client.AdminUpdateCategory(ctx, req)
+	if err != nil {
+		return nil, fmt.Errorf("RentService.AdminUpdateCategory: %w", err)
+	}
+	return resp, nil
+}
+
+func (c *Client) AdminMigrateAndDeleteCategory(ctx context.Context, fromID, toID int32) (*pb.AdminMigrateCategoryResponse, error) {
+	resp, err := c.client.AdminMigrateAndDeleteCategory(ctx, &pb.AdminMigrateCategoryRequest{FromId: fromID, ToId: toID})
+	if err != nil {
+		return nil, fmt.Errorf("RentService.AdminMigrateAndDeleteCategory: %w", err)
+	}
+	return resp, nil
+}
+
+func (c *Client) AdminGetRentStats(ctx context.Context) (*pb.AdminRentStatsResponse, error) {
+	resp, err := c.client.AdminGetRentStats(ctx, &emptypb.Empty{})
+	if err != nil {
+		return nil, fmt.Errorf("RentService.AdminGetRentStats: %w", err)
+	}
+	return resp, nil
+}
+
+func (c *Client) AdminDeleteListing(ctx context.Context, listingID string) error {
+	_, err := c.client.AdminDeleteListing(ctx, &pb.AdminListingIDRequest{ListingId: listingID})
+	if err != nil {
+		return fmt.Errorf("RentService.AdminDeleteListing: %w", err)
+	}
+	return nil
+}
+
+func (c *Client) AdminPauseUserListings(ctx context.Context, userID string) (int64, error) {
+	resp, err := c.client.AdminPauseUserListings(ctx, &pb.AdminOwnerRequest{UserId: userID})
+	if err != nil {
+		return 0, fmt.Errorf("RentService.AdminPauseUserListings: %w", err)
+	}
+	return resp.Count, nil
+}
+
+func (c *Client) AdminCancelUserBookings(ctx context.Context, userID string) (int64, error) {
+	resp, err := c.client.AdminCancelUserBookings(ctx, &pb.AdminOwnerRequest{UserId: userID})
+	if err != nil {
+		return 0, fmt.Errorf("RentService.AdminCancelUserBookings: %w", err)
+	}
+	return resp.Count, nil
+}
+
+func (c *Client) AdminListReviews(ctx context.Context, limit, offset int32) (*pb.AdminListReviewsResponse, error) {
+	resp, err := c.client.AdminListReviews(ctx, &pb.AdminListRequest{Limit: limit, Offset: offset})
+	if err != nil {
+		return nil, fmt.Errorf("RentService.AdminListReviews: %w", err)
+	}
+	return resp, nil
+}
+
+func (c *Client) AdminDeleteReview(ctx context.Context, reviewID string) error {
+	_, err := c.client.AdminDeleteReview(ctx, &pb.AdminReviewIDRequest{ReviewId: reviewID})
+	if err != nil {
+		return fmt.Errorf("RentService.AdminDeleteReview: %w", err)
+	}
+	return nil
+}
+
 // withToken добавляет Bearer токен в gRPC-метаданные.
 func withToken(ctx context.Context, token string) context.Context {
 	return metadata.AppendToOutgoingContext(ctx, "authorization", "Bearer "+token)
 }
-
-// Ensure Client satisfies emptypb usage (suppress unused import)
-var _ = (*emptypb.Empty)(nil)

@@ -30,6 +30,14 @@ type UserServiceServer interface {
 	DeleteUser(ctx context.Context, keycloakID uuid.UUID) error
 	CheckUsername(ctx context.Context, username string) (bool, error)
 	ActivateSubscription(ctx context.Context, keycloakID uuid.UUID, plan string) error
+	// Admin methods
+	AdminGetUserRecord(ctx context.Context, id uuid.UUID) (*postgres.User, error)
+	AdminListUsers(ctx context.Context, limit, offset int) ([]postgres.User, int64, error)
+	AdminBlockUser(ctx context.Context, id uuid.UUID) error
+	AdminUnblockUser(ctx context.Context, id uuid.UUID) error
+	AdminGetUserStats(ctx context.Context) (totalUsers, newUsers7d, blockedUsers, deletedUsers int64, err error)
+	AdminSetPremium(ctx context.Context, id uuid.UUID, plan string) error
+	GetUserPhone(ctx context.Context, id uuid.UUID) (string, error)
 }
 
 type UserHandler struct {
@@ -52,6 +60,9 @@ func (h *UserHandler) CreateUser(ctx context.Context, _ *emptypb.Empty) (*pb.Cre
 	if err != nil {
 		if errors.Is(err, postgres.ErrDeleted) {
 			return nil, status.Error(codes.PermissionDenied, "account is deleted")
+		}
+		if errors.Is(err, postgres.ErrBlocked) {
+			return nil, status.Error(codes.PermissionDenied, "account is blocked")
 		}
 		h.log.Error("CreateUser failed", "error", err)
 		return nil, status.Error(codes.Internal, "internal error")
@@ -309,6 +320,126 @@ func (h *UserHandler) ActivateSubscription(ctx context.Context, req *pb.Activate
 	return resp, nil
 }
 
+// ─── Admin handlers ───────────────────────────────────────────────────────────
+
+func (h *UserHandler) AdminGetUserRecord(ctx context.Context, req *pb.AdminUserIDRequest) (*pb.AdminUserRecord, error) {
+	id, err := uuid.Parse(req.Id)
+	if err != nil {
+		return nil, status.Error(codes.InvalidArgument, "invalid user id")
+	}
+	user, err := h.svc.AdminGetUserRecord(ctx, id)
+	if err != nil {
+		if errors.Is(err, postgres.ErrNotFound) {
+			return nil, status.Error(codes.NotFound, "user not found")
+		}
+		h.log.Error("AdminGetUserRecord failed", "error", err)
+		return nil, status.Error(codes.Internal, "internal error")
+	}
+	return toAdminUserRecord(user), nil
+}
+
+func (h *UserHandler) AdminListUsers(ctx context.Context, req *pb.AdminListUsersRequest) (*pb.AdminListUsersResponse, error) {
+	users, total, err := h.svc.AdminListUsers(ctx, int(req.Limit), int(req.Offset))
+	if err != nil {
+		h.log.Error("AdminListUsers failed", "error", err)
+		return nil, status.Error(codes.Internal, "internal error")
+	}
+
+	records := make([]*pb.AdminUserRecord, 0, len(users))
+	for i := range users {
+		records = append(records, toAdminUserRecord(&users[i]))
+	}
+	return &pb.AdminListUsersResponse{Users: records, Total: total}, nil
+}
+
+func (h *UserHandler) AdminBlockUser(ctx context.Context, req *pb.AdminUserIDRequest) (*emptypb.Empty, error) {
+	id, err := uuid.Parse(req.Id)
+	if err != nil {
+		return nil, status.Error(codes.InvalidArgument, "invalid user id")
+	}
+	if err = h.svc.AdminBlockUser(ctx, id); err != nil {
+		if errors.Is(err, postgres.ErrNotFound) {
+			return nil, status.Error(codes.NotFound, "user not found")
+		}
+		h.log.Error("AdminBlockUser failed", "error", err)
+		return nil, status.Error(codes.Internal, "internal error")
+	}
+	return &emptypb.Empty{}, nil
+}
+
+func (h *UserHandler) AdminUnblockUser(ctx context.Context, req *pb.AdminUserIDRequest) (*emptypb.Empty, error) {
+	id, err := uuid.Parse(req.Id)
+	if err != nil {
+		return nil, status.Error(codes.InvalidArgument, "invalid user id")
+	}
+	if err = h.svc.AdminUnblockUser(ctx, id); err != nil {
+		if errors.Is(err, postgres.ErrNotFound) {
+			return nil, status.Error(codes.NotFound, "user not found")
+		}
+		h.log.Error("AdminUnblockUser failed", "error", err)
+		return nil, status.Error(codes.Internal, "internal error")
+	}
+	return &emptypb.Empty{}, nil
+}
+
+func (h *UserHandler) AdminGetUserStats(ctx context.Context, _ *emptypb.Empty) (*pb.AdminUserStatsResponse, error) {
+	total, new7d, blocked, deleted, err := h.svc.AdminGetUserStats(ctx)
+	if err != nil {
+		h.log.Error("AdminGetUserStats failed", "error", err)
+		return nil, status.Error(codes.Internal, "internal error")
+	}
+	return &pb.AdminUserStatsResponse{
+		TotalUsers:   total,
+		NewUsers_7D:  new7d,
+		BlockedUsers: blocked,
+		DeletedUsers: deleted,
+	}, nil
+}
+
+func (h *UserHandler) AdminSetPremium(ctx context.Context, req *pb.AdminSetPremiumRequest) (*pb.SubscriptionResponse, error) {
+	id, err := uuid.Parse(req.Id)
+	if err != nil {
+		return nil, status.Error(codes.InvalidArgument, "invalid user id")
+	}
+	if err = h.svc.AdminSetPremium(ctx, id, req.Plan); err != nil {
+		if errors.Is(err, postgres.ErrNotFound) {
+			return nil, status.Error(codes.NotFound, "user not found")
+		}
+		if errors.Is(err, service.ErrInvalidPlan) {
+			return nil, status.Errorf(codes.InvalidArgument, "invalid plan: %s", req.Plan)
+		}
+		h.log.Error("AdminSetPremium failed", "error", err)
+		return nil, status.Error(codes.Internal, "internal error")
+	}
+	// Получаем актуальный статус подписки для ответа.
+	user, err := h.svc.AdminGetUserRecord(ctx, id)
+	if err != nil {
+		h.log.Error("AdminSetPremium: AdminGetUserRecord failed", "error", err)
+		return nil, status.Error(codes.Internal, "internal error")
+	}
+	resp := &pb.SubscriptionResponse{SubscriptionTier: user.SubscriptionTier}
+	if user.SubscriptionExpiresAt != nil {
+		resp.SubscriptionExpiresAt = timestamppb.New(*user.SubscriptionExpiresAt)
+	}
+	return resp, nil
+}
+
+func (h *UserHandler) GetUserPhone(ctx context.Context, req *pb.GetUserPhoneRequest) (*pb.GetUserPhoneResponse, error) {
+	id, err := uuid.Parse(req.Id)
+	if err != nil {
+		return nil, status.Error(codes.InvalidArgument, "invalid user id")
+	}
+	phone, err := h.svc.GetUserPhone(ctx, id)
+	if err != nil {
+		if errors.Is(err, postgres.ErrNotFound) {
+			return nil, status.Error(codes.NotFound, "user not found")
+		}
+		h.log.Error("GetUserPhone failed", "error", err)
+		return nil, status.Error(codes.Internal, "internal error")
+	}
+	return &pb.GetUserPhoneResponse{Phone: phone}, nil
+}
+
 // ─── helpers ─────────────────────────────────────────────────────────────────
 
 // authFromCtx извлекает keycloak_id и email из контекста (установлен интерцептором).
@@ -395,6 +526,33 @@ func toContactResponse(u *postgres.User) *pb.ContactResponse {
 		resp.LastName = *u.LastName
 	}
 	return resp
+}
+
+func toAdminUserRecord(u *postgres.User) *pb.AdminUserRecord {
+	rec := &pb.AdminUserRecord{
+		Id:              u.ID.String(),
+		KeycloakId:      u.KeycloakID.String(),
+		Email:           u.Email,
+		ProfileComplete: u.IsProfileComplete(),
+		Blocked:         u.BlockedAt != nil,
+		CreatedAt:       timestamppb.New(u.CreatedAt),
+	}
+	if u.Username != nil {
+		rec.Username = *u.Username
+	}
+	if u.FirstName != nil {
+		rec.FirstName = *u.FirstName
+	}
+	if u.LastName != nil {
+		rec.LastName = *u.LastName
+	}
+	if u.DeletedAt != nil {
+		rec.DeletedAt = timestamppb.New(*u.DeletedAt)
+	}
+	if u.BlockedAt != nil {
+		rec.BlockedAt = timestamppb.New(*u.BlockedAt)
+	}
+	return rec
 }
 
 // Compile-time check: UserHandler реализует pb.UserServiceServer.

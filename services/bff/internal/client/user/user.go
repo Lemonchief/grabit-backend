@@ -150,6 +150,62 @@ func (c *Client) ActivateSubscription(ctx context.Context, accessToken, plan str
 	return resp, nil
 }
 
+// ─── Admin методы (без JWT — publicMethods в User Service) ───────────────────
+
+// AdminGetUserRecord возвращает полную admin-запись пользователя по internal ID (с keycloak_id).
+func (c *Client) AdminGetUserRecord(ctx context.Context, id string) (*pb.AdminUserRecord, error) {
+	resp, err := c.client.AdminGetUserRecord(ctx, &pb.AdminUserIDRequest{Id: id})
+	if err != nil {
+		return nil, fmt.Errorf("UserService.AdminGetUserRecord: %w", err)
+	}
+	return resp, nil
+}
+
+// AdminListUsers возвращает страницу всех пользователей для admin-панели.
+func (c *Client) AdminListUsers(ctx context.Context, limit, offset int32) (*pb.AdminListUsersResponse, error) {
+	resp, err := c.client.AdminListUsers(ctx, &pb.AdminListUsersRequest{Limit: limit, Offset: offset})
+	if err != nil {
+		return nil, fmt.Errorf("UserService.AdminListUsers: %w", err)
+	}
+	return resp, nil
+}
+
+// AdminBlockUser устанавливает blocked_at в User Service.
+func (c *Client) AdminBlockUser(ctx context.Context, id string) error {
+	_, err := c.client.AdminBlockUser(ctx, &pb.AdminUserIDRequest{Id: id})
+	if err != nil {
+		return fmt.Errorf("UserService.AdminBlockUser: %w", err)
+	}
+	return nil
+}
+
+// AdminUnblockUser сбрасывает blocked_at в User Service.
+func (c *Client) AdminUnblockUser(ctx context.Context, id string) error {
+	_, err := c.client.AdminUnblockUser(ctx, &pb.AdminUserIDRequest{Id: id})
+	if err != nil {
+		return fmt.Errorf("UserService.AdminUnblockUser: %w", err)
+	}
+	return nil
+}
+
+// AdminGetUserStats возвращает агрегированную статистику по пользователям.
+func (c *Client) AdminGetUserStats(ctx context.Context) (*pb.AdminUserStatsResponse, error) {
+	resp, err := c.client.AdminGetUserStats(ctx, &emptypb.Empty{})
+	if err != nil {
+		return nil, fmt.Errorf("UserService.AdminGetUserStats: %w", err)
+	}
+	return resp, nil
+}
+
+// AdminSetPremium устанавливает или снимает premium-подписку. plan: "weekly"|"monthly"|"quarterly"|"yearly"|"free"
+func (c *Client) AdminSetPremium(ctx context.Context, id, plan string) (*pb.SubscriptionResponse, error) {
+	resp, err := c.client.AdminSetPremium(ctx, &pb.AdminSetPremiumRequest{Id: id, Plan: plan})
+	if err != nil {
+		return nil, fmt.Errorf("UserService.AdminSetPremium: %w", err)
+	}
+	return resp, nil
+}
+
 // withToken добавляет Bearer токен в gRPC-метаданные запроса.
 func withToken(ctx context.Context, token string) context.Context {
 	return metadata.AppendToOutgoingContext(ctx, "authorization", "Bearer "+token)

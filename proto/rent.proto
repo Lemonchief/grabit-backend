@@ -59,6 +59,22 @@ service RentService {
   rpc CreateReview(CreateReviewRequest)             returns (ReviewResponse);
   rpc GetListingReviews(GetListingReviewsRequest)   returns (GetReviewsResponse);
   rpc GetUserReviews(GetUserReviewsRequest)         returns (GetReviewsResponse);
+
+  // === Admin методы (без JWT, авторизация проверяется в BFF) ===
+  rpc AdminGetListing(GetListingRequest)                            returns (ListingResponse);
+  rpc AdminListListings(AdminListRequest)                           returns (AdminListListingsResponse);
+  rpc AdminGetBooking(GetBookingRequest)                            returns (BookingResponse);
+  rpc AdminListBookings(AdminListBookingsRequest)                   returns (AdminListBookingsResponse);
+  rpc AdminGetCategoriesWithCount(google.protobuf.Empty)           returns (AdminCategoriesWithCountResponse);
+  rpc AdminCreateCategory(AdminCategoryRequest)                    returns (AdminCategoryWithCount);
+  rpc AdminUpdateCategory(AdminUpdateCategoryRequest)              returns (AdminCategoryWithCount);
+  rpc AdminMigrateAndDeleteCategory(AdminMigrateCategoryRequest)   returns (AdminMigrateCategoryResponse);
+  rpc AdminGetRentStats(google.protobuf.Empty)                     returns (AdminRentStatsResponse);
+  rpc AdminDeleteListing(AdminListingIDRequest)                   returns (google.protobuf.Empty);
+  rpc AdminPauseUserListings(AdminOwnerRequest)                   returns (AdminActionCountResponse);
+  rpc AdminCancelUserBookings(AdminOwnerRequest)                  returns (AdminActionCountResponse);
+  rpc AdminListReviews(AdminListRequest)                          returns (AdminListReviewsResponse);
+  rpc AdminDeleteReview(AdminReviewIDRequest)                     returns (google.protobuf.Empty);
 }
 
 // ─── Категории ───────────────────────────────────────────────────────────────
@@ -353,7 +369,9 @@ message BookingResponse {
   google.protobuf.Timestamp created_at = 10;
   google.protobuf.Timestamp updated_at = 11;
   optional BookingExtensionResponse pending_extension = 12; // только при status=active
-  bool renter_is_premium = 13;
+  bool renter_is_premium           = 13;
+  optional string owner_phone      = 14; // только при approved/active/completed
+  optional string renter_phone     = 15; // только при approved/active/completed
 }
 
 // BookingListingInfo — краткая информация об объявлении внутри списка бронирований.
@@ -432,4 +450,91 @@ message GetReviewsResponse {
   int64 total     = 2;
   int32 page      = 3;
   int32 page_size = 4;
+}
+
+// ─── Admin messages ───────────────────────────────────────────────────────────
+
+message AdminListRequest {
+  int32 limit  = 1;
+  int32 offset = 2;
+}
+
+message AdminListListingsResponse {
+  repeated ListingSummaryResponse listings = 1;
+  int64                           total    = 2;
+}
+
+message AdminListBookingsRequest {
+  int32           limit  = 1;
+  int32           offset = 2;
+  optional string status = 3;
+}
+
+message AdminListBookingsResponse {
+  repeated BookingListItem bookings = 1;
+  int64                    total    = 2;
+}
+
+message AdminCategoryWithCount {
+  int32          id            = 1;
+  optional int32 parent_id    = 2;
+  string         name_ru      = 3;
+  string         name_en      = 4;
+  string         slug         = 5;
+  int32          sort_order   = 6;
+  int64          listing_count = 7;
+}
+
+message AdminCategoriesWithCountResponse {
+  repeated AdminCategoryWithCount categories = 1;
+}
+
+message AdminCategoryRequest {
+  string         name_ru    = 1;
+  string         name_en    = 2;
+  optional int32 parent_id  = 3;
+  optional int32 sort_order = 4;
+}
+
+message AdminUpdateCategoryRequest {
+  int32  id      = 1;
+  string name_ru = 2;
+  string name_en = 3;
+}
+
+message AdminMigrateCategoryRequest {
+  int32 from_id = 1;
+  int32 to_id   = 2;
+}
+
+message AdminMigrateCategoryResponse {
+  int64 migrated_count = 1;
+}
+
+message AdminRentStatsResponse {
+  map<string, int64> listings_by_status = 1;
+  map<string, int64> bookings_by_status = 2;
+  double             total_revenue      = 3;
+  int64              total_reviews      = 4;
+}
+
+message AdminListingIDRequest    { string listing_id = 1; }
+message AdminOwnerRequest        { string user_id    = 1; }
+message AdminActionCountResponse { int64  count      = 1; }
+message AdminReviewIDRequest     { string review_id  = 1; }
+
+message AdminReviewRecord {
+  string review_id   = 1;
+  string booking_id  = 2;
+  string listing_id  = 3;
+  string author_id   = 4;
+  string review_type = 5;
+  int32  rating      = 6;
+  string comment     = 7;
+  google.protobuf.Timestamp created_at = 8;
+}
+
+message AdminListReviewsResponse {
+  repeated AdminReviewRecord reviews = 1;
+  int64                      total   = 2;
 }

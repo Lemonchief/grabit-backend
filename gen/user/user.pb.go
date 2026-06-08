@@ -1073,6 +1073,486 @@ func (x *PublicUserResponse) GetIsPremium() bool {
 	return false
 }
 
+type AdminListUsersRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Limit         int32                  `protobuf:"varint,1,opt,name=limit,proto3" json:"limit,omitempty"`
+	Offset        int32                  `protobuf:"varint,2,opt,name=offset,proto3" json:"offset,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AdminListUsersRequest) Reset() {
+	*x = AdminListUsersRequest{}
+	mi := &file_user_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AdminListUsersRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AdminListUsersRequest) ProtoMessage() {}
+
+func (x *AdminListUsersRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_user_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AdminListUsersRequest.ProtoReflect.Descriptor instead.
+func (*AdminListUsersRequest) Descriptor() ([]byte, []int) {
+	return file_user_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *AdminListUsersRequest) GetLimit() int32 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
+}
+
+func (x *AdminListUsersRequest) GetOffset() int32 {
+	if x != nil {
+		return x.Offset
+	}
+	return 0
+}
+
+type AdminUserIDRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AdminUserIDRequest) Reset() {
+	*x = AdminUserIDRequest{}
+	mi := &file_user_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AdminUserIDRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AdminUserIDRequest) ProtoMessage() {}
+
+func (x *AdminUserIDRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_user_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AdminUserIDRequest.ProtoReflect.Descriptor instead.
+func (*AdminUserIDRequest) Descriptor() ([]byte, []int) {
+	return file_user_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *AdminUserIDRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+type AdminUserRecord struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Id              string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	KeycloakId      string                 `protobuf:"bytes,2,opt,name=keycloak_id,json=keycloakId,proto3" json:"keycloak_id,omitempty"`
+	Email           string                 `protobuf:"bytes,3,opt,name=email,proto3" json:"email,omitempty"`
+	Username        string                 `protobuf:"bytes,4,opt,name=username,proto3" json:"username,omitempty"`
+	FirstName       string                 `protobuf:"bytes,5,opt,name=first_name,json=firstName,proto3" json:"first_name,omitempty"`
+	LastName        string                 `protobuf:"bytes,6,opt,name=last_name,json=lastName,proto3" json:"last_name,omitempty"`
+	ProfileComplete bool                   `protobuf:"varint,7,opt,name=profile_complete,json=profileComplete,proto3" json:"profile_complete,omitempty"`
+	Blocked         bool                   `protobuf:"varint,8,opt,name=blocked,proto3" json:"blocked,omitempty"`
+	CreatedAt       *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	DeletedAt       *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=deleted_at,json=deletedAt,proto3,oneof" json:"deleted_at,omitempty"`
+	BlockedAt       *timestamppb.Timestamp `protobuf:"bytes,11,opt,name=blocked_at,json=blockedAt,proto3,oneof" json:"blocked_at,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *AdminUserRecord) Reset() {
+	*x = AdminUserRecord{}
+	mi := &file_user_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AdminUserRecord) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AdminUserRecord) ProtoMessage() {}
+
+func (x *AdminUserRecord) ProtoReflect() protoreflect.Message {
+	mi := &file_user_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AdminUserRecord.ProtoReflect.Descriptor instead.
+func (*AdminUserRecord) Descriptor() ([]byte, []int) {
+	return file_user_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *AdminUserRecord) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *AdminUserRecord) GetKeycloakId() string {
+	if x != nil {
+		return x.KeycloakId
+	}
+	return ""
+}
+
+func (x *AdminUserRecord) GetEmail() string {
+	if x != nil {
+		return x.Email
+	}
+	return ""
+}
+
+func (x *AdminUserRecord) GetUsername() string {
+	if x != nil {
+		return x.Username
+	}
+	return ""
+}
+
+func (x *AdminUserRecord) GetFirstName() string {
+	if x != nil {
+		return x.FirstName
+	}
+	return ""
+}
+
+func (x *AdminUserRecord) GetLastName() string {
+	if x != nil {
+		return x.LastName
+	}
+	return ""
+}
+
+func (x *AdminUserRecord) GetProfileComplete() bool {
+	if x != nil {
+		return x.ProfileComplete
+	}
+	return false
+}
+
+func (x *AdminUserRecord) GetBlocked() bool {
+	if x != nil {
+		return x.Blocked
+	}
+	return false
+}
+
+func (x *AdminUserRecord) GetCreatedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return nil
+}
+
+func (x *AdminUserRecord) GetDeletedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.DeletedAt
+	}
+	return nil
+}
+
+func (x *AdminUserRecord) GetBlockedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.BlockedAt
+	}
+	return nil
+}
+
+type AdminListUsersResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Users         []*AdminUserRecord     `protobuf:"bytes,1,rep,name=users,proto3" json:"users,omitempty"`
+	Total         int64                  `protobuf:"varint,2,opt,name=total,proto3" json:"total,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AdminListUsersResponse) Reset() {
+	*x = AdminListUsersResponse{}
+	mi := &file_user_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AdminListUsersResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AdminListUsersResponse) ProtoMessage() {}
+
+func (x *AdminListUsersResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_user_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AdminListUsersResponse.ProtoReflect.Descriptor instead.
+func (*AdminListUsersResponse) Descriptor() ([]byte, []int) {
+	return file_user_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *AdminListUsersResponse) GetUsers() []*AdminUserRecord {
+	if x != nil {
+		return x.Users
+	}
+	return nil
+}
+
+func (x *AdminListUsersResponse) GetTotal() int64 {
+	if x != nil {
+		return x.Total
+	}
+	return 0
+}
+
+type AdminUserStatsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	TotalUsers    int64                  `protobuf:"varint,1,opt,name=total_users,json=totalUsers,proto3" json:"total_users,omitempty"`
+	NewUsers_7D   int64                  `protobuf:"varint,2,opt,name=new_users_7d,json=newUsers7d,proto3" json:"new_users_7d,omitempty"`
+	BlockedUsers  int64                  `protobuf:"varint,3,opt,name=blocked_users,json=blockedUsers,proto3" json:"blocked_users,omitempty"`
+	DeletedUsers  int64                  `protobuf:"varint,4,opt,name=deleted_users,json=deletedUsers,proto3" json:"deleted_users,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AdminUserStatsResponse) Reset() {
+	*x = AdminUserStatsResponse{}
+	mi := &file_user_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AdminUserStatsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AdminUserStatsResponse) ProtoMessage() {}
+
+func (x *AdminUserStatsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_user_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AdminUserStatsResponse.ProtoReflect.Descriptor instead.
+func (*AdminUserStatsResponse) Descriptor() ([]byte, []int) {
+	return file_user_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *AdminUserStatsResponse) GetTotalUsers() int64 {
+	if x != nil {
+		return x.TotalUsers
+	}
+	return 0
+}
+
+func (x *AdminUserStatsResponse) GetNewUsers_7D() int64 {
+	if x != nil {
+		return x.NewUsers_7D
+	}
+	return 0
+}
+
+func (x *AdminUserStatsResponse) GetBlockedUsers() int64 {
+	if x != nil {
+		return x.BlockedUsers
+	}
+	return 0
+}
+
+func (x *AdminUserStatsResponse) GetDeletedUsers() int64 {
+	if x != nil {
+		return x.DeletedUsers
+	}
+	return 0
+}
+
+type AdminSetPremiumRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Plan          string                 `protobuf:"bytes,2,opt,name=plan,proto3" json:"plan,omitempty"` // "weekly"|"monthly"|"quarterly"|"yearly"|"free" (free = отозвать)
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AdminSetPremiumRequest) Reset() {
+	*x = AdminSetPremiumRequest{}
+	mi := &file_user_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AdminSetPremiumRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AdminSetPremiumRequest) ProtoMessage() {}
+
+func (x *AdminSetPremiumRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_user_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AdminSetPremiumRequest.ProtoReflect.Descriptor instead.
+func (*AdminSetPremiumRequest) Descriptor() ([]byte, []int) {
+	return file_user_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *AdminSetPremiumRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *AdminSetPremiumRequest) GetPlan() string {
+	if x != nil {
+		return x.Plan
+	}
+	return ""
+}
+
+type GetUserPhoneRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetUserPhoneRequest) Reset() {
+	*x = GetUserPhoneRequest{}
+	mi := &file_user_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetUserPhoneRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetUserPhoneRequest) ProtoMessage() {}
+
+func (x *GetUserPhoneRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_user_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetUserPhoneRequest.ProtoReflect.Descriptor instead.
+func (*GetUserPhoneRequest) Descriptor() ([]byte, []int) {
+	return file_user_proto_rawDescGZIP(), []int{22}
+}
+
+func (x *GetUserPhoneRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+type GetUserPhoneResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Phone         string                 `protobuf:"bytes,1,opt,name=phone,proto3" json:"phone,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetUserPhoneResponse) Reset() {
+	*x = GetUserPhoneResponse{}
+	mi := &file_user_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetUserPhoneResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetUserPhoneResponse) ProtoMessage() {}
+
+func (x *GetUserPhoneResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_user_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetUserPhoneResponse.ProtoReflect.Descriptor instead.
+func (*GetUserPhoneResponse) Descriptor() ([]byte, []int) {
+	return file_user_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *GetUserPhoneResponse) GetPhone() string {
+	if x != nil {
+		return x.Phone
+	}
+	return ""
+}
+
 var File_user_proto protoreflect.FileDescriptor
 
 const file_user_proto_rawDesc = "" +
@@ -1184,7 +1664,49 @@ const file_user_proto_rawDesc = "" +
 	" \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x12\x1d\n" +
 	"\n" +
 	"is_premium\x18\v \x01(\bR\tisPremiumB\r\n" +
-	"\v_avatar_url2\xd5\a\n" +
+	"\v_avatar_url\"E\n" +
+	"\x15AdminListUsersRequest\x12\x14\n" +
+	"\x05limit\x18\x01 \x01(\x05R\x05limit\x12\x16\n" +
+	"\x06offset\x18\x02 \x01(\x05R\x06offset\"$\n" +
+	"\x12AdminUserIDRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\"\xce\x03\n" +
+	"\x0fAdminUserRecord\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1f\n" +
+	"\vkeycloak_id\x18\x02 \x01(\tR\n" +
+	"keycloakId\x12\x14\n" +
+	"\x05email\x18\x03 \x01(\tR\x05email\x12\x1a\n" +
+	"\busername\x18\x04 \x01(\tR\busername\x12\x1d\n" +
+	"\n" +
+	"first_name\x18\x05 \x01(\tR\tfirstName\x12\x1b\n" +
+	"\tlast_name\x18\x06 \x01(\tR\blastName\x12)\n" +
+	"\x10profile_complete\x18\a \x01(\bR\x0fprofileComplete\x12\x18\n" +
+	"\ablocked\x18\b \x01(\bR\ablocked\x129\n" +
+	"\n" +
+	"created_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x12>\n" +
+	"\n" +
+	"deleted_at\x18\n" +
+	" \x01(\v2\x1a.google.protobuf.TimestampH\x00R\tdeletedAt\x88\x01\x01\x12>\n" +
+	"\n" +
+	"blocked_at\x18\v \x01(\v2\x1a.google.protobuf.TimestampH\x01R\tblockedAt\x88\x01\x01B\r\n" +
+	"\v_deleted_atB\r\n" +
+	"\v_blocked_at\"^\n" +
+	"\x16AdminListUsersResponse\x12.\n" +
+	"\x05users\x18\x01 \x03(\v2\x18.user.v1.AdminUserRecordR\x05users\x12\x14\n" +
+	"\x05total\x18\x02 \x01(\x03R\x05total\"\xa5\x01\n" +
+	"\x16AdminUserStatsResponse\x12\x1f\n" +
+	"\vtotal_users\x18\x01 \x01(\x03R\n" +
+	"totalUsers\x12 \n" +
+	"\fnew_users_7d\x18\x02 \x01(\x03R\n" +
+	"newUsers7d\x12#\n" +
+	"\rblocked_users\x18\x03 \x01(\x03R\fblockedUsers\x12#\n" +
+	"\rdeleted_users\x18\x04 \x01(\x03R\fdeletedUsers\"<\n" +
+	"\x16AdminSetPremiumRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
+	"\x04plan\x18\x02 \x01(\tR\x04plan\"%\n" +
+	"\x13GetUserPhoneRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\",\n" +
+	"\x14GetUserPhoneResponse\x12\x14\n" +
+	"\x05phone\x18\x01 \x01(\tR\x05phone2\xf3\v\n" +
 	"\vUserService\x12A\n" +
 	"\n" +
 	"CreateUser\x12\x16.google.protobuf.Empty\x1a\x1b.user.v1.CreateUserResponse\x12I\n" +
@@ -1200,7 +1722,14 @@ const file_user_proto_rawDesc = "" +
 	"\x0eUpdateLanguage\x12\x1e.user.v1.UpdateLanguageRequest\x1a\x15.user.v1.UserResponse\x12U\n" +
 	"\x12GetUserProfileByID\x12\".user.v1.GetUserProfileByIDRequest\x1a\x1b.user.v1.PublicUserResponse\x12R\n" +
 	"\x12GetContactByUserID\x12\".user.v1.GetContactByUserIDRequest\x1a\x18.user.v1.ContactResponse\x12[\n" +
-	"\x14ActivateSubscription\x12$.user.v1.ActivateSubscriptionRequest\x1a\x1d.user.v1.SubscriptionResponseB/Z-github.com/GrabIt-org/grabit-backend/gen/userb\x06proto3"
+	"\x14ActivateSubscription\x12$.user.v1.ActivateSubscriptionRequest\x1a\x1d.user.v1.SubscriptionResponse\x12Q\n" +
+	"\x0eAdminListUsers\x12\x1e.user.v1.AdminListUsersRequest\x1a\x1f.user.v1.AdminListUsersResponse\x12K\n" +
+	"\x12AdminGetUserRecord\x12\x1b.user.v1.AdminUserIDRequest\x1a\x18.user.v1.AdminUserRecord\x12E\n" +
+	"\x0eAdminBlockUser\x12\x1b.user.v1.AdminUserIDRequest\x1a\x16.google.protobuf.Empty\x12G\n" +
+	"\x10AdminUnblockUser\x12\x1b.user.v1.AdminUserIDRequest\x1a\x16.google.protobuf.Empty\x12L\n" +
+	"\x11AdminGetUserStats\x12\x16.google.protobuf.Empty\x1a\x1f.user.v1.AdminUserStatsResponse\x12Q\n" +
+	"\x0fAdminSetPremium\x12\x1f.user.v1.AdminSetPremiumRequest\x1a\x1d.user.v1.SubscriptionResponse\x12K\n" +
+	"\fGetUserPhone\x12\x1c.user.v1.GetUserPhoneRequest\x1a\x1d.user.v1.GetUserPhoneResponseB/Z-github.com/GrabIt-org/grabit-backend/gen/userb\x06proto3"
 
 var (
 	file_user_proto_rawDescOnce sync.Once
@@ -1214,7 +1743,7 @@ func file_user_proto_rawDescGZIP() []byte {
 	return file_user_proto_rawDescData
 }
 
-var file_user_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
+var file_user_proto_msgTypes = make([]protoimpl.MessageInfo, 24)
 var file_user_proto_goTypes = []any{
 	(*CompleteProfileRequest)(nil),      // 0: user.v1.CompleteProfileRequest
 	(*UpdateProfileRequest)(nil),        // 1: user.v1.UpdateProfileRequest
@@ -1232,45 +1761,71 @@ var file_user_proto_goTypes = []any{
 	(*UserResponse)(nil),                // 13: user.v1.UserResponse
 	(*ContactResponse)(nil),             // 14: user.v1.ContactResponse
 	(*PublicUserResponse)(nil),          // 15: user.v1.PublicUserResponse
-	(*timestamppb.Timestamp)(nil),       // 16: google.protobuf.Timestamp
-	(*emptypb.Empty)(nil),               // 17: google.protobuf.Empty
+	(*AdminListUsersRequest)(nil),       // 16: user.v1.AdminListUsersRequest
+	(*AdminUserIDRequest)(nil),          // 17: user.v1.AdminUserIDRequest
+	(*AdminUserRecord)(nil),             // 18: user.v1.AdminUserRecord
+	(*AdminListUsersResponse)(nil),      // 19: user.v1.AdminListUsersResponse
+	(*AdminUserStatsResponse)(nil),      // 20: user.v1.AdminUserStatsResponse
+	(*AdminSetPremiumRequest)(nil),      // 21: user.v1.AdminSetPremiumRequest
+	(*GetUserPhoneRequest)(nil),         // 22: user.v1.GetUserPhoneRequest
+	(*GetUserPhoneResponse)(nil),        // 23: user.v1.GetUserPhoneResponse
+	(*timestamppb.Timestamp)(nil),       // 24: google.protobuf.Timestamp
+	(*emptypb.Empty)(nil),               // 25: google.protobuf.Empty
 }
 var file_user_proto_depIdxs = []int32{
-	16, // 0: user.v1.SubscriptionResponse.subscription_expires_at:type_name -> google.protobuf.Timestamp
-	16, // 1: user.v1.UserResponse.created_at:type_name -> google.protobuf.Timestamp
-	16, // 2: user.v1.UserResponse.subscription_expires_at:type_name -> google.protobuf.Timestamp
-	16, // 3: user.v1.PublicUserResponse.created_at:type_name -> google.protobuf.Timestamp
-	17, // 4: user.v1.UserService.CreateUser:input_type -> google.protobuf.Empty
-	0,  // 5: user.v1.UserService.CompleteProfile:input_type -> user.v1.CompleteProfileRequest
-	1,  // 6: user.v1.UserService.UpdateProfile:input_type -> user.v1.UpdateProfileRequest
-	17, // 7: user.v1.UserService.GetMe:input_type -> google.protobuf.Empty
-	3,  // 8: user.v1.UserService.UploadAvatar:input_type -> user.v1.UploadAvatarRequest
-	17, // 9: user.v1.UserService.RemoveAvatar:input_type -> google.protobuf.Empty
-	17, // 10: user.v1.UserService.DeleteUser:input_type -> google.protobuf.Empty
-	2,  // 11: user.v1.UserService.GetUserProfile:input_type -> user.v1.GetUserProfileRequest
-	4,  // 12: user.v1.UserService.CheckUsername:input_type -> user.v1.CheckUsernameRequest
-	5,  // 13: user.v1.UserService.UpdateLanguage:input_type -> user.v1.UpdateLanguageRequest
-	6,  // 14: user.v1.UserService.GetUserProfileByID:input_type -> user.v1.GetUserProfileByIDRequest
-	7,  // 15: user.v1.UserService.GetContactByUserID:input_type -> user.v1.GetContactByUserIDRequest
-	8,  // 16: user.v1.UserService.ActivateSubscription:input_type -> user.v1.ActivateSubscriptionRequest
-	10, // 17: user.v1.UserService.CreateUser:output_type -> user.v1.CreateUserResponse
-	13, // 18: user.v1.UserService.CompleteProfile:output_type -> user.v1.UserResponse
-	13, // 19: user.v1.UserService.UpdateProfile:output_type -> user.v1.UserResponse
-	13, // 20: user.v1.UserService.GetMe:output_type -> user.v1.UserResponse
-	11, // 21: user.v1.UserService.UploadAvatar:output_type -> user.v1.UploadAvatarResponse
-	17, // 22: user.v1.UserService.RemoveAvatar:output_type -> google.protobuf.Empty
-	17, // 23: user.v1.UserService.DeleteUser:output_type -> google.protobuf.Empty
-	15, // 24: user.v1.UserService.GetUserProfile:output_type -> user.v1.PublicUserResponse
-	12, // 25: user.v1.UserService.CheckUsername:output_type -> user.v1.CheckUsernameResponse
-	13, // 26: user.v1.UserService.UpdateLanguage:output_type -> user.v1.UserResponse
-	15, // 27: user.v1.UserService.GetUserProfileByID:output_type -> user.v1.PublicUserResponse
-	14, // 28: user.v1.UserService.GetContactByUserID:output_type -> user.v1.ContactResponse
-	9,  // 29: user.v1.UserService.ActivateSubscription:output_type -> user.v1.SubscriptionResponse
-	17, // [17:30] is the sub-list for method output_type
-	4,  // [4:17] is the sub-list for method input_type
-	4,  // [4:4] is the sub-list for extension type_name
-	4,  // [4:4] is the sub-list for extension extendee
-	0,  // [0:4] is the sub-list for field type_name
+	24, // 0: user.v1.SubscriptionResponse.subscription_expires_at:type_name -> google.protobuf.Timestamp
+	24, // 1: user.v1.UserResponse.created_at:type_name -> google.protobuf.Timestamp
+	24, // 2: user.v1.UserResponse.subscription_expires_at:type_name -> google.protobuf.Timestamp
+	24, // 3: user.v1.PublicUserResponse.created_at:type_name -> google.protobuf.Timestamp
+	24, // 4: user.v1.AdminUserRecord.created_at:type_name -> google.protobuf.Timestamp
+	24, // 5: user.v1.AdminUserRecord.deleted_at:type_name -> google.protobuf.Timestamp
+	24, // 6: user.v1.AdminUserRecord.blocked_at:type_name -> google.protobuf.Timestamp
+	18, // 7: user.v1.AdminListUsersResponse.users:type_name -> user.v1.AdminUserRecord
+	25, // 8: user.v1.UserService.CreateUser:input_type -> google.protobuf.Empty
+	0,  // 9: user.v1.UserService.CompleteProfile:input_type -> user.v1.CompleteProfileRequest
+	1,  // 10: user.v1.UserService.UpdateProfile:input_type -> user.v1.UpdateProfileRequest
+	25, // 11: user.v1.UserService.GetMe:input_type -> google.protobuf.Empty
+	3,  // 12: user.v1.UserService.UploadAvatar:input_type -> user.v1.UploadAvatarRequest
+	25, // 13: user.v1.UserService.RemoveAvatar:input_type -> google.protobuf.Empty
+	25, // 14: user.v1.UserService.DeleteUser:input_type -> google.protobuf.Empty
+	2,  // 15: user.v1.UserService.GetUserProfile:input_type -> user.v1.GetUserProfileRequest
+	4,  // 16: user.v1.UserService.CheckUsername:input_type -> user.v1.CheckUsernameRequest
+	5,  // 17: user.v1.UserService.UpdateLanguage:input_type -> user.v1.UpdateLanguageRequest
+	6,  // 18: user.v1.UserService.GetUserProfileByID:input_type -> user.v1.GetUserProfileByIDRequest
+	7,  // 19: user.v1.UserService.GetContactByUserID:input_type -> user.v1.GetContactByUserIDRequest
+	8,  // 20: user.v1.UserService.ActivateSubscription:input_type -> user.v1.ActivateSubscriptionRequest
+	16, // 21: user.v1.UserService.AdminListUsers:input_type -> user.v1.AdminListUsersRequest
+	17, // 22: user.v1.UserService.AdminGetUserRecord:input_type -> user.v1.AdminUserIDRequest
+	17, // 23: user.v1.UserService.AdminBlockUser:input_type -> user.v1.AdminUserIDRequest
+	17, // 24: user.v1.UserService.AdminUnblockUser:input_type -> user.v1.AdminUserIDRequest
+	25, // 25: user.v1.UserService.AdminGetUserStats:input_type -> google.protobuf.Empty
+	21, // 26: user.v1.UserService.AdminSetPremium:input_type -> user.v1.AdminSetPremiumRequest
+	22, // 27: user.v1.UserService.GetUserPhone:input_type -> user.v1.GetUserPhoneRequest
+	10, // 28: user.v1.UserService.CreateUser:output_type -> user.v1.CreateUserResponse
+	13, // 29: user.v1.UserService.CompleteProfile:output_type -> user.v1.UserResponse
+	13, // 30: user.v1.UserService.UpdateProfile:output_type -> user.v1.UserResponse
+	13, // 31: user.v1.UserService.GetMe:output_type -> user.v1.UserResponse
+	11, // 32: user.v1.UserService.UploadAvatar:output_type -> user.v1.UploadAvatarResponse
+	25, // 33: user.v1.UserService.RemoveAvatar:output_type -> google.protobuf.Empty
+	25, // 34: user.v1.UserService.DeleteUser:output_type -> google.protobuf.Empty
+	15, // 35: user.v1.UserService.GetUserProfile:output_type -> user.v1.PublicUserResponse
+	12, // 36: user.v1.UserService.CheckUsername:output_type -> user.v1.CheckUsernameResponse
+	13, // 37: user.v1.UserService.UpdateLanguage:output_type -> user.v1.UserResponse
+	15, // 38: user.v1.UserService.GetUserProfileByID:output_type -> user.v1.PublicUserResponse
+	14, // 39: user.v1.UserService.GetContactByUserID:output_type -> user.v1.ContactResponse
+	9,  // 40: user.v1.UserService.ActivateSubscription:output_type -> user.v1.SubscriptionResponse
+	19, // 41: user.v1.UserService.AdminListUsers:output_type -> user.v1.AdminListUsersResponse
+	18, // 42: user.v1.UserService.AdminGetUserRecord:output_type -> user.v1.AdminUserRecord
+	25, // 43: user.v1.UserService.AdminBlockUser:output_type -> google.protobuf.Empty
+	25, // 44: user.v1.UserService.AdminUnblockUser:output_type -> google.protobuf.Empty
+	20, // 45: user.v1.UserService.AdminGetUserStats:output_type -> user.v1.AdminUserStatsResponse
+	9,  // 46: user.v1.UserService.AdminSetPremium:output_type -> user.v1.SubscriptionResponse
+	23, // 47: user.v1.UserService.GetUserPhone:output_type -> user.v1.GetUserPhoneResponse
+	28, // [28:48] is the sub-list for method output_type
+	8,  // [8:28] is the sub-list for method input_type
+	8,  // [8:8] is the sub-list for extension type_name
+	8,  // [8:8] is the sub-list for extension extendee
+	0,  // [0:8] is the sub-list for field type_name
 }
 
 func init() { file_user_proto_init() }
@@ -1282,13 +1837,14 @@ func file_user_proto_init() {
 	file_user_proto_msgTypes[1].OneofWrappers = []any{}
 	file_user_proto_msgTypes[13].OneofWrappers = []any{}
 	file_user_proto_msgTypes[15].OneofWrappers = []any{}
+	file_user_proto_msgTypes[18].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_user_proto_rawDesc), len(file_user_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   16,
+			NumMessages:   24,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

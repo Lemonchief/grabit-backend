@@ -23,7 +23,8 @@ CREATE TABLE users (
     subscription_expires_at TIMESTAMPTZ,
     created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    deleted_at      TIMESTAMPTZ
+    deleted_at      TIMESTAMPTZ,
+    blocked_at      TIMESTAMPTZ
 );
 
 -- Для поиска публичных профилей по username

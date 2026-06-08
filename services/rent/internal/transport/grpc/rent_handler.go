@@ -51,6 +51,21 @@ type RentServiceServer interface {
 	GetListingReviews(ctx context.Context, listingID uuid.UUID, page, pageSize int32) ([]postgres.Review, int64, error)
 	GetUserReviews(ctx context.Context, userID uuid.UUID, page, pageSize int32) ([]postgres.Review, int64, error)
 	ReplaceAttributes(ctx context.Context, listingID uuid.UUID, attrs []postgres.ListingAttribute) error
+	// Admin methods
+	AdminGetListing(ctx context.Context, listingID uuid.UUID) (*postgres.Listing, error)
+	AdminListListings(ctx context.Context, limit, offset int) ([]postgres.Listing, int64, error)
+	AdminGetBooking(ctx context.Context, bookingID uuid.UUID) (*postgres.Booking, error)
+	AdminListBookings(ctx context.Context, limit, offset int, status *string) ([]postgres.BookingListItem, int64, error)
+	AdminGetCategoriesWithCount(ctx context.Context) ([]postgres.CategoryWithCount, error)
+	AdminCreateCategory(ctx context.Context, nameRu, nameEn string, parentID *int32, sortOrder int32) (*postgres.Category, error)
+	AdminUpdateCategory(ctx context.Context, id int32, nameRu, nameEn string) (*postgres.Category, error)
+	AdminMigrateAndDeleteCategory(ctx context.Context, fromID, toID int32) (int64, error)
+	AdminGetRentStats(ctx context.Context) (listingsByStatus map[string]int64, bookingsByStatus map[string]int64, totalRevenue float64, totalReviews int64, err error)
+	AdminDeleteListing(ctx context.Context, listingID uuid.UUID) (int64, error)
+	AdminPauseUserListings(ctx context.Context, userID uuid.UUID) (int64, error)
+	AdminCancelUserBookings(ctx context.Context, userID uuid.UUID) (int64, error)
+	AdminListReviews(ctx context.Context, limit, offset int) ([]postgres.Review, int64, error)
+	AdminDeleteReview(ctx context.Context, reviewID uuid.UUID) error
 }
 
 type Handler struct {
@@ -804,6 +819,12 @@ func toBookingPB(b *postgres.Booking) *pb.BookingResponse {
 	if b.PendingExtension != nil {
 		resp.PendingExtension = toBookingExtensionPB(b.PendingExtension)
 	}
+	if b.OwnerPhone != "" {
+		resp.OwnerPhone = &b.OwnerPhone
+	}
+	if b.RenterPhone != "" {
+		resp.RenterPhone = &b.RenterPhone
+	}
 	return resp
 }
 
@@ -928,4 +949,210 @@ func derefString(p *string, def string) string {
 		return def
 	}
 	return *p
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// Admin handlers
+// ═══════════════════════════════════════════════════════════════════════════════
+
+func (h *Handler) AdminGetListing(ctx context.Context, req *pb.GetListingRequest) (*pb.ListingResponse, error) {
+	listingID, err := uuid.Parse(req.ListingId)
+	if err != nil {
+		return nil, status.Error(codes.InvalidArgument, "invalid listing_id")
+	}
+	l, err := h.svc.AdminGetListing(ctx, listingID)
+	if err != nil {
+		if errors.Is(err, postgres.ErrNotFound) {
+			return nil, status.Error(codes.NotFound, "listing not found")
+		}
+		return nil, h.internalErr("AdminGetListing", err)
+	}
+	return toListingPB(l, derefString(req.Lang, "ru")), nil
+}
+
+func (h *Handler) AdminListListings(ctx context.Context, req *pb.AdminListRequest) (*pb.AdminListListingsResponse, error) {
+	listings, total, err := h.svc.AdminListListings(ctx, int(req.Limit), int(req.Offset))
+	if err != nil {
+		return nil, h.internalErr("AdminListListings", err)
+	}
+	items := make([]*pb.ListingSummaryResponse, 0, len(listings))
+	for i := range listings {
+		items = append(items, toListingSummaryPB(&listings[i]))
+	}
+	return &pb.AdminListListingsResponse{Listings: items, Total: total}, nil
+}
+
+func (h *Handler) AdminGetBooking(ctx context.Context, req *pb.GetBookingRequest) (*pb.BookingResponse, error) {
+	bookingID, err := uuid.Parse(req.BookingId)
+	if err != nil {
+		return nil, status.Error(codes.InvalidArgument, "invalid booking_id")
+	}
+	b, err := h.svc.AdminGetBooking(ctx, bookingID)
+	if err != nil {
+		if errors.Is(err, postgres.ErrNotFound) {
+			return nil, status.Error(codes.NotFound, "booking not found")
+		}
+		return nil, h.internalErr("AdminGetBooking", err)
+	}
+	return toBookingPB(b), nil
+}
+
+func (h *Handler) AdminListBookings(ctx context.Context, req *pb.AdminListBookingsRequest) (*pb.AdminListBookingsResponse, error) {
+	items, total, err := h.svc.AdminListBookings(ctx, int(req.Limit), int(req.Offset), req.Status)
+	if err != nil {
+		return nil, h.internalErr("AdminListBookings", err)
+	}
+	bookings := make([]*pb.BookingListItem, 0, len(items))
+	for i := range items {
+		bookings = append(bookings, toBookingListItemPB(&items[i]))
+	}
+	return &pb.AdminListBookingsResponse{Bookings: bookings, Total: total}, nil
+}
+
+func (h *Handler) AdminGetCategoriesWithCount(ctx context.Context, _ *emptypb.Empty) (*pb.AdminCategoriesWithCountResponse, error) {
+	cats, err := h.svc.AdminGetCategoriesWithCount(ctx)
+	if err != nil {
+		return nil, h.internalErr("AdminGetCategoriesWithCount", err)
+	}
+	items := make([]*pb.AdminCategoryWithCount, 0, len(cats))
+	for i := range cats {
+		items = append(items, toCategoryWithCountPB(&cats[i]))
+	}
+	return &pb.AdminCategoriesWithCountResponse{Categories: items}, nil
+}
+
+func (h *Handler) AdminCreateCategory(ctx context.Context, req *pb.AdminCategoryRequest) (*pb.AdminCategoryWithCount, error) {
+	if req.NameRu == "" || req.NameEn == "" {
+		return nil, status.Error(codes.InvalidArgument, "name_ru and name_en are required")
+	}
+	sortOrder := derefInt32(req.SortOrder, 0)
+	cat, err := h.svc.AdminCreateCategory(ctx, req.NameRu, req.NameEn, req.ParentId, sortOrder)
+	if err != nil {
+		return nil, h.internalErr("AdminCreateCategory", err)
+	}
+	return toCategoryWithCountPB(&postgres.CategoryWithCount{Category: *cat}), nil
+}
+
+func (h *Handler) AdminUpdateCategory(ctx context.Context, req *pb.AdminUpdateCategoryRequest) (*pb.AdminCategoryWithCount, error) {
+	if req.NameRu == "" || req.NameEn == "" {
+		return nil, status.Error(codes.InvalidArgument, "name_ru and name_en are required")
+	}
+	cat, err := h.svc.AdminUpdateCategory(ctx, req.Id, req.NameRu, req.NameEn)
+	if err != nil {
+		if errors.Is(err, postgres.ErrNotFound) {
+			return nil, status.Error(codes.NotFound, "category not found")
+		}
+		return nil, h.internalErr("AdminUpdateCategory", err)
+	}
+	return toCategoryWithCountPB(&postgres.CategoryWithCount{Category: *cat}), nil
+}
+
+func (h *Handler) AdminMigrateAndDeleteCategory(ctx context.Context, req *pb.AdminMigrateCategoryRequest) (*pb.AdminMigrateCategoryResponse, error) {
+	if req.FromId == req.ToId {
+		return nil, status.Error(codes.InvalidArgument, "from_id and to_id must be different")
+	}
+	count, err := h.svc.AdminMigrateAndDeleteCategory(ctx, req.FromId, req.ToId)
+	if err != nil {
+		return nil, h.internalErr("AdminMigrateAndDeleteCategory", err)
+	}
+	return &pb.AdminMigrateCategoryResponse{MigratedCount: count}, nil
+}
+
+func (h *Handler) AdminGetRentStats(ctx context.Context, _ *emptypb.Empty) (*pb.AdminRentStatsResponse, error) {
+	byListing, byBooking, revenue, reviews, err := h.svc.AdminGetRentStats(ctx)
+	if err != nil {
+		return nil, h.internalErr("AdminGetRentStats", err)
+	}
+	return &pb.AdminRentStatsResponse{
+		ListingsByStatus: byListing,
+		BookingsByStatus: byBooking,
+		TotalRevenue:     revenue,
+		TotalReviews:     reviews,
+	}, nil
+}
+
+func (h *Handler) AdminDeleteListing(ctx context.Context, req *pb.AdminListingIDRequest) (*emptypb.Empty, error) {
+	listingID, err := uuid.Parse(req.ListingId)
+	if err != nil {
+		return nil, status.Error(codes.InvalidArgument, "invalid listing_id")
+	}
+	if _, err = h.svc.AdminDeleteListing(ctx, listingID); err != nil {
+		if errors.Is(err, postgres.ErrNotFound) {
+			return nil, status.Error(codes.NotFound, "listing not found")
+		}
+		return nil, h.internalErr("AdminDeleteListing", err)
+	}
+	return &emptypb.Empty{}, nil
+}
+
+func (h *Handler) AdminPauseUserListings(ctx context.Context, req *pb.AdminOwnerRequest) (*pb.AdminActionCountResponse, error) {
+	userID, err := uuid.Parse(req.UserId)
+	if err != nil {
+		return nil, status.Error(codes.InvalidArgument, "invalid user_id")
+	}
+	count, err := h.svc.AdminPauseUserListings(ctx, userID)
+	if err != nil {
+		return nil, h.internalErr("AdminPauseUserListings", err)
+	}
+	return &pb.AdminActionCountResponse{Count: count}, nil
+}
+
+func (h *Handler) AdminCancelUserBookings(ctx context.Context, req *pb.AdminOwnerRequest) (*pb.AdminActionCountResponse, error) {
+	userID, err := uuid.Parse(req.UserId)
+	if err != nil {
+		return nil, status.Error(codes.InvalidArgument, "invalid user_id")
+	}
+	count, err := h.svc.AdminCancelUserBookings(ctx, userID)
+	if err != nil {
+		return nil, h.internalErr("AdminCancelUserBookings", err)
+	}
+	return &pb.AdminActionCountResponse{Count: count}, nil
+}
+
+func (h *Handler) AdminListReviews(ctx context.Context, req *pb.AdminListRequest) (*pb.AdminListReviewsResponse, error) {
+	reviews, total, err := h.svc.AdminListReviews(ctx, int(req.Limit), int(req.Offset))
+	if err != nil {
+		return nil, h.internalErr("AdminListReviews", err)
+	}
+	items := make([]*pb.AdminReviewRecord, 0, len(reviews))
+	for i := range reviews {
+		rv := &reviews[i]
+		items = append(items, &pb.AdminReviewRecord{
+			ReviewId:   rv.ID.String(),
+			BookingId:  rv.BookingID.String(),
+			ListingId:  rv.ListingID.String(),
+			AuthorId:   rv.AuthorID.String(),
+			ReviewType: rv.ReviewType,
+			Rating:     rv.Rating,
+			Comment:    rv.Comment,
+			CreatedAt:  timestamppb.New(rv.CreatedAt),
+		})
+	}
+	return &pb.AdminListReviewsResponse{Reviews: items, Total: total}, nil
+}
+
+func (h *Handler) AdminDeleteReview(ctx context.Context, req *pb.AdminReviewIDRequest) (*emptypb.Empty, error) {
+	reviewID, err := uuid.Parse(req.ReviewId)
+	if err != nil {
+		return nil, status.Error(codes.InvalidArgument, "invalid review_id")
+	}
+	if err = h.svc.AdminDeleteReview(ctx, reviewID); err != nil {
+		if errors.Is(err, postgres.ErrNotFound) {
+			return nil, status.Error(codes.NotFound, "review not found")
+		}
+		return nil, h.internalErr("AdminDeleteReview", err)
+	}
+	return &emptypb.Empty{}, nil
+}
+
+func toCategoryWithCountPB(c *postgres.CategoryWithCount) *pb.AdminCategoryWithCount {
+	return &pb.AdminCategoryWithCount{
+		Id:           c.ID,
+		ParentId:     c.ParentID,
+		NameRu:       c.NameRu,
+		NameEn:       c.NameEn,
+		Slug:         c.Slug,
+		SortOrder:    c.SortOrder,
+		ListingCount: c.ListingCount,
+	}
 }

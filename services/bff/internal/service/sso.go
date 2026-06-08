@@ -25,6 +25,9 @@ type SessionRepository interface {
 	Delete(ctx context.Context, sessionID string) error
 	SaveState(ctx context.Context, state string, ttl time.Duration) error
 	DeleteState(ctx context.Context, state string) error
+	AddUserSession(ctx context.Context, userID, sessionID string) error
+	RemoveUserSession(ctx context.Context, userID, sessionID string) error
+	DeleteAllUserSessions(ctx context.Context, userID string) error
 }
 
 // UserServiceClient — интерфейс для вызова User Service из SSO.
@@ -86,6 +89,12 @@ func (s *SSOService) Authorize(ctx context.Context, code, clientType string) (Au
 	if err = s.repo.Save(ctx, sessionID, &SessionData{Token: token, UserID: userID}, ttl); err != nil {
 		s.log.Error("failed to save session to redis", "op", op, "error", err, "session_id", sessionID)
 		return AuthorizeResult{}, fmt.Errorf("%s: repository save failed: %w", op, err)
+	}
+
+	if userID != "" {
+		if err = s.repo.AddUserSession(ctx, userID, sessionID); err != nil {
+			s.log.Warn("failed to add session to user set", "op", op, "error", err, "user_id", userID)
+		}
 	}
 
 	s.log.Info("user authorized", "session_id", sessionID, "client", clientType, "profile_complete", profileComplete)
@@ -167,12 +176,22 @@ func (s *SSOService) Logout(ctx context.Context, sessionID, clientType string) e
 		if err := s.keycloak.LogoutSession(ctx, data.Token.RefreshToken, clientType); err != nil {
 			s.log.Warn("keycloak backchannel logout failed", "op", op, "session_id", sessionID, "error", err)
 		}
+		if data.UserID != "" {
+			if err := s.repo.RemoveUserSession(ctx, data.UserID, sessionID); err != nil {
+				s.log.Warn("failed to remove session from user set", "op", op, "error", err)
+			}
+		}
 	}
 
 	if err := s.repo.Delete(ctx, sessionID); err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}
 	return nil
+}
+
+// DeleteUserSessions удаляет все активные сессии пользователя из Redis (при блокировке).
+func (s *SSOService) DeleteUserSessions(ctx context.Context, userID string) error {
+	return s.repo.DeleteAllUserSessions(ctx, userID)
 }
 
 func (s *SSOService) GenerateState(ctx context.Context) (string, error) {

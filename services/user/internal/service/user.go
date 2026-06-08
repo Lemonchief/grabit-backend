@@ -30,6 +30,15 @@ type UserRepository interface {
 	DeleteIncompleteOlderThan(ctx context.Context, days int) (int64, error)
 	ActivateSubscription(ctx context.Context, keycloakID uuid.UUID, expiresAt time.Time) error
 	ResetExpiredSubscriptions(ctx context.Context) ([]uuid.UUID, error)
+	// Admin methods
+	ListUsers(ctx context.Context, limit, offset int) ([]postgres.User, int64, error)
+	BlockUser(ctx context.Context, id uuid.UUID) error
+	UnblockUser(ctx context.Context, id uuid.UUID) error
+	CountUsersCreatedAfter(ctx context.Context, t time.Time) (int64, error)
+	CountBlockedUsers(ctx context.Context) (int64, error)
+	CountDeletedUsers(ctx context.Context) (int64, error)
+	AdminSetPremium(ctx context.Context, id uuid.UUID, tier string, expiresAt *time.Time) error
+	GetPhone(ctx context.Context, id uuid.UUID) (string, error)
 }
 
 type AvatarStorage interface {
@@ -263,25 +272,32 @@ func (s *UserService) HandleReviewCreated(ctx context.Context, event rabbitmq.Re
 
 var ErrInvalidPlan = errors.New("invalid subscription plan")
 
+// planDuration возвращает длительность подписки по плану.
+// Единственное место, где определяются сроки: weekly=7d, monthly=30d, quarterly=90d, yearly=365d.
+func planDuration(plan string) (time.Duration, bool) {
+	switch plan {
+	case "weekly":
+		return 7 * 24 * time.Hour, true
+	case "monthly":
+		return 30 * 24 * time.Hour, true
+	case "quarterly":
+		return 90 * 24 * time.Hour, true
+	case "yearly":
+		return 365 * 24 * time.Hour, true
+	}
+	return 0, false
+}
+
 // ActivateSubscription активирует premium-подписку. plan: "weekly"|"monthly"|"quarterly"|"yearly".
 func (s *UserService) ActivateSubscription(ctx context.Context, keycloakID uuid.UUID, plan string) error {
 	const op = "service.UserService.ActivateSubscription"
 
-	var duration time.Duration
-	switch plan {
-	case "weekly":
-		duration = 7 * 24 * time.Hour
-	case "monthly":
-		duration = 30 * 24 * time.Hour
-	case "quarterly":
-		duration = 90 * 24 * time.Hour
-	case "yearly":
-		duration = 365 * 24 * time.Hour
-	default:
+	dur, ok := planDuration(plan)
+	if !ok {
 		return fmt.Errorf("%s: %w: %q", op, ErrInvalidPlan, plan)
 	}
 
-	expiresAt := time.Now().Add(duration)
+	expiresAt := time.Now().Add(dur)
 	if err := s.repo.ActivateSubscription(ctx, keycloakID, expiresAt); err != nil {
 		return fmt.Errorf("%s: %w", op, err)
 	}
@@ -300,6 +316,127 @@ func (s *UserService) ActivateSubscription(ctx context.Context, keycloakID uuid.
 
 	s.log.Info("subscription activated", "user_id", user.ID, "plan", plan, "expires_at", expiresAt)
 	return nil
+}
+
+// AdminGetUserRecord возвращает полную admin-запись пользователя по internal ID (с keycloak_id).
+func (s *UserService) AdminGetUserRecord(ctx context.Context, id uuid.UUID) (*postgres.User, error) {
+	const op = "service.UserService.AdminGetUserRecord"
+
+	user, err := s.repo.GetByID(ctx, id)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+	s.resolveAvatarURL(user)
+	return user, nil
+}
+
+// AdminListUsers возвращает страницу пользователей (включая удалённых) для admin-панели.
+func (s *UserService) AdminListUsers(ctx context.Context, limit, offset int) ([]postgres.User, int64, error) {
+	const op = "service.UserService.AdminListUsers"
+
+	users, total, err := s.repo.ListUsers(ctx, limit, offset)
+	if err != nil {
+		return nil, 0, fmt.Errorf("%s: %w", op, err)
+	}
+	for i := range users {
+		s.resolveAvatarURL(&users[i])
+	}
+	return users, total, nil
+}
+
+// AdminBlockUser блокирует пользователя в БД (blocked_at = NOW()).
+func (s *UserService) AdminBlockUser(ctx context.Context, id uuid.UUID) error {
+	const op = "service.UserService.AdminBlockUser"
+
+	if err := s.repo.BlockUser(ctx, id); err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+	s.log.Info("user blocked by admin", "user_id", id)
+	return nil
+}
+
+// AdminUnblockUser снимает блокировку пользователя в БД (blocked_at = NULL).
+func (s *UserService) AdminUnblockUser(ctx context.Context, id uuid.UUID) error {
+	const op = "service.UserService.AdminUnblockUser"
+
+	if err := s.repo.UnblockUser(ctx, id); err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+	s.log.Info("user unblocked by admin", "user_id", id)
+	return nil
+}
+
+// AdminGetUserStats возвращает агрегированную статистику по пользователям.
+func (s *UserService) AdminGetUserStats(ctx context.Context) (totalUsers, newUsers7d, blockedUsers, deletedUsers int64, err error) {
+	const op = "service.UserService.AdminGetUserStats"
+
+	// limit=1 достаточно — COUNT(*) OVER() оконная функция считает total до LIMIT.
+	_, totalUsers, err = s.repo.ListUsers(ctx, 1, 0)
+	if err != nil {
+		return 0, 0, 0, 0, fmt.Errorf("%s: total: %w", op, err)
+	}
+
+	newUsers7d, err = s.repo.CountUsersCreatedAfter(ctx, time.Now().AddDate(0, 0, -7))
+	if err != nil {
+		return 0, 0, 0, 0, fmt.Errorf("%s: new_7d: %w", op, err)
+	}
+
+	blockedUsers, err = s.repo.CountBlockedUsers(ctx)
+	if err != nil {
+		return 0, 0, 0, 0, fmt.Errorf("%s: blocked: %w", op, err)
+	}
+
+	deletedUsers, err = s.repo.CountDeletedUsers(ctx)
+	if err != nil {
+		return 0, 0, 0, 0, fmt.Errorf("%s: deleted: %w", op, err)
+	}
+
+	return totalUsers, newUsers7d, blockedUsers, deletedUsers, nil
+}
+
+// AdminSetPremium устанавливает или снимает premium-подписку по internal UUID.
+// plan: "weekly"|"monthly"|"quarterly"|"yearly"|"free"
+func (s *UserService) AdminSetPremium(ctx context.Context, id uuid.UUID, plan string) error {
+	const op = "service.UserService.AdminSetPremium"
+
+	var tier string
+	var expiresAt *time.Time
+	if plan == "free" {
+		tier = "free"
+	} else {
+		dur, ok := planDuration(plan)
+		if !ok {
+			return fmt.Errorf("%s: %w: %q", op, ErrInvalidPlan, plan)
+		}
+		t := time.Now().Add(dur)
+		tier, expiresAt = "premium", &t
+	}
+
+	if err := s.repo.AdminSetPremium(ctx, id, tier, expiresAt); err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+
+	isPremium := plan != "free"
+	if err := s.publisher.PublishSubscriptionChanged(ctx, rabbitmq.SubscriptionChangedEvent{
+		UserID:    id.String(),
+		IsPremium: isPremium,
+	}); err != nil {
+		s.log.Warn("AdminSetPremium: failed to publish subscription.changed", "user_id", id, "error", err)
+	}
+
+	s.log.Info("admin set premium", "user_id", id, "plan", plan)
+	return nil
+}
+
+// GetUserPhone возвращает номер телефона пользователя по internal UUID.
+func (s *UserService) GetUserPhone(ctx context.Context, id uuid.UUID) (string, error) {
+	const op = "service.UserService.GetUserPhone"
+
+	phone, err := s.repo.GetPhone(ctx, id)
+	if err != nil {
+		return "", fmt.Errorf("%s: %w", op, err)
+	}
+	return phone, nil
 }
 
 // RunCleanup запускает фоновую очистку незавершённых регистраций и истёкших подписок.

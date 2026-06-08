@@ -43,6 +43,10 @@ func (a *userProfileAdapter) GetUserProfileByID(ctx context.Context, userID stri
 	return service.UserProfile{IsPremium: resp.IsPremium}, nil
 }
 
+func (a *userProfileAdapter) GetUserPhone(ctx context.Context, userID string) (string, error) {
+	return a.client.GetUserPhone(ctx, userID)
+}
+
 // subscriptionHandlerAdapter adapts RentService to rabbitmq.SubscriptionHandler.
 type subscriptionHandlerAdapter struct{ svc *service.RentService }
 

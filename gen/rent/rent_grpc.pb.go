@@ -20,37 +20,51 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	RentService_GetCategories_FullMethodName             = "/rent.v1.RentService/GetCategories"
-	RentService_CreateListing_FullMethodName             = "/rent.v1.RentService/CreateListing"
-	RentService_UpdateListing_FullMethodName             = "/rent.v1.RentService/UpdateListing"
-	RentService_DeleteListing_FullMethodName             = "/rent.v1.RentService/DeleteListing"
-	RentService_GetListing_FullMethodName                = "/rent.v1.RentService/GetListing"
-	RentService_SearchListings_FullMethodName            = "/rent.v1.RentService/SearchListings"
-	RentService_GetMyListings_FullMethodName             = "/rent.v1.RentService/GetMyListings"
-	RentService_PauseListing_FullMethodName              = "/rent.v1.RentService/PauseListing"
-	RentService_ResumeListing_FullMethodName             = "/rent.v1.RentService/ResumeListing"
-	RentService_UploadListingPhoto_FullMethodName        = "/rent.v1.RentService/UploadListingPhoto"
-	RentService_GetListingVideoUploadURL_FullMethodName  = "/rent.v1.RentService/GetListingVideoUploadURL"
-	RentService_ConfirmListingVideoUpload_FullMethodName = "/rent.v1.RentService/ConfirmListingVideoUpload"
-	RentService_DeleteListingMedia_FullMethodName        = "/rent.v1.RentService/DeleteListingMedia"
-	RentService_ReorderListingMedia_FullMethodName       = "/rent.v1.RentService/ReorderListingMedia"
-	RentService_SetAvailability_FullMethodName           = "/rent.v1.RentService/SetAvailability"
-	RentService_GetAvailableSlots_FullMethodName         = "/rent.v1.RentService/GetAvailableSlots"
-	RentService_CreateBooking_FullMethodName             = "/rent.v1.RentService/CreateBooking"
-	RentService_GetBooking_FullMethodName                = "/rent.v1.RentService/GetBooking"
-	RentService_GetRenterBookings_FullMethodName         = "/rent.v1.RentService/GetRenterBookings"
-	RentService_GetOwnerBookings_FullMethodName          = "/rent.v1.RentService/GetOwnerBookings"
-	RentService_GetListingBookings_FullMethodName        = "/rent.v1.RentService/GetListingBookings"
-	RentService_ApproveBooking_FullMethodName            = "/rent.v1.RentService/ApproveBooking"
-	RentService_RejectBooking_FullMethodName             = "/rent.v1.RentService/RejectBooking"
-	RentService_CancelBooking_FullMethodName             = "/rent.v1.RentService/CancelBooking"
-	RentService_RequestExtension_FullMethodName          = "/rent.v1.RentService/RequestExtension"
-	RentService_ApproveExtension_FullMethodName          = "/rent.v1.RentService/ApproveExtension"
-	RentService_RejectExtension_FullMethodName           = "/rent.v1.RentService/RejectExtension"
-	RentService_MarkNoShow_FullMethodName                = "/rent.v1.RentService/MarkNoShow"
-	RentService_CreateReview_FullMethodName              = "/rent.v1.RentService/CreateReview"
-	RentService_GetListingReviews_FullMethodName         = "/rent.v1.RentService/GetListingReviews"
-	RentService_GetUserReviews_FullMethodName            = "/rent.v1.RentService/GetUserReviews"
+	RentService_GetCategories_FullMethodName                 = "/rent.v1.RentService/GetCategories"
+	RentService_CreateListing_FullMethodName                 = "/rent.v1.RentService/CreateListing"
+	RentService_UpdateListing_FullMethodName                 = "/rent.v1.RentService/UpdateListing"
+	RentService_DeleteListing_FullMethodName                 = "/rent.v1.RentService/DeleteListing"
+	RentService_GetListing_FullMethodName                    = "/rent.v1.RentService/GetListing"
+	RentService_SearchListings_FullMethodName                = "/rent.v1.RentService/SearchListings"
+	RentService_GetMyListings_FullMethodName                 = "/rent.v1.RentService/GetMyListings"
+	RentService_PauseListing_FullMethodName                  = "/rent.v1.RentService/PauseListing"
+	RentService_ResumeListing_FullMethodName                 = "/rent.v1.RentService/ResumeListing"
+	RentService_UploadListingPhoto_FullMethodName            = "/rent.v1.RentService/UploadListingPhoto"
+	RentService_GetListingVideoUploadURL_FullMethodName      = "/rent.v1.RentService/GetListingVideoUploadURL"
+	RentService_ConfirmListingVideoUpload_FullMethodName     = "/rent.v1.RentService/ConfirmListingVideoUpload"
+	RentService_DeleteListingMedia_FullMethodName            = "/rent.v1.RentService/DeleteListingMedia"
+	RentService_ReorderListingMedia_FullMethodName           = "/rent.v1.RentService/ReorderListingMedia"
+	RentService_SetAvailability_FullMethodName               = "/rent.v1.RentService/SetAvailability"
+	RentService_GetAvailableSlots_FullMethodName             = "/rent.v1.RentService/GetAvailableSlots"
+	RentService_CreateBooking_FullMethodName                 = "/rent.v1.RentService/CreateBooking"
+	RentService_GetBooking_FullMethodName                    = "/rent.v1.RentService/GetBooking"
+	RentService_GetRenterBookings_FullMethodName             = "/rent.v1.RentService/GetRenterBookings"
+	RentService_GetOwnerBookings_FullMethodName              = "/rent.v1.RentService/GetOwnerBookings"
+	RentService_GetListingBookings_FullMethodName            = "/rent.v1.RentService/GetListingBookings"
+	RentService_ApproveBooking_FullMethodName                = "/rent.v1.RentService/ApproveBooking"
+	RentService_RejectBooking_FullMethodName                 = "/rent.v1.RentService/RejectBooking"
+	RentService_CancelBooking_FullMethodName                 = "/rent.v1.RentService/CancelBooking"
+	RentService_RequestExtension_FullMethodName              = "/rent.v1.RentService/RequestExtension"
+	RentService_ApproveExtension_FullMethodName              = "/rent.v1.RentService/ApproveExtension"
+	RentService_RejectExtension_FullMethodName               = "/rent.v1.RentService/RejectExtension"
+	RentService_MarkNoShow_FullMethodName                    = "/rent.v1.RentService/MarkNoShow"
+	RentService_CreateReview_FullMethodName                  = "/rent.v1.RentService/CreateReview"
+	RentService_GetListingReviews_FullMethodName             = "/rent.v1.RentService/GetListingReviews"
+	RentService_GetUserReviews_FullMethodName                = "/rent.v1.RentService/GetUserReviews"
+	RentService_AdminGetListing_FullMethodName               = "/rent.v1.RentService/AdminGetListing"
+	RentService_AdminListListings_FullMethodName             = "/rent.v1.RentService/AdminListListings"
+	RentService_AdminGetBooking_FullMethodName               = "/rent.v1.RentService/AdminGetBooking"
+	RentService_AdminListBookings_FullMethodName             = "/rent.v1.RentService/AdminListBookings"
+	RentService_AdminGetCategoriesWithCount_FullMethodName   = "/rent.v1.RentService/AdminGetCategoriesWithCount"
+	RentService_AdminCreateCategory_FullMethodName           = "/rent.v1.RentService/AdminCreateCategory"
+	RentService_AdminUpdateCategory_FullMethodName           = "/rent.v1.RentService/AdminUpdateCategory"
+	RentService_AdminMigrateAndDeleteCategory_FullMethodName = "/rent.v1.RentService/AdminMigrateAndDeleteCategory"
+	RentService_AdminGetRentStats_FullMethodName             = "/rent.v1.RentService/AdminGetRentStats"
+	RentService_AdminDeleteListing_FullMethodName            = "/rent.v1.RentService/AdminDeleteListing"
+	RentService_AdminPauseUserListings_FullMethodName        = "/rent.v1.RentService/AdminPauseUserListings"
+	RentService_AdminCancelUserBookings_FullMethodName       = "/rent.v1.RentService/AdminCancelUserBookings"
+	RentService_AdminListReviews_FullMethodName              = "/rent.v1.RentService/AdminListReviews"
+	RentService_AdminDeleteReview_FullMethodName             = "/rent.v1.RentService/AdminDeleteReview"
 )
 
 // RentServiceClient is the client API for RentService service.
@@ -104,6 +118,21 @@ type RentServiceClient interface {
 	CreateReview(ctx context.Context, in *CreateReviewRequest, opts ...grpc.CallOption) (*ReviewResponse, error)
 	GetListingReviews(ctx context.Context, in *GetListingReviewsRequest, opts ...grpc.CallOption) (*GetReviewsResponse, error)
 	GetUserReviews(ctx context.Context, in *GetUserReviewsRequest, opts ...grpc.CallOption) (*GetReviewsResponse, error)
+	// === Admin методы (без JWT, авторизация проверяется в BFF) ===
+	AdminGetListing(ctx context.Context, in *GetListingRequest, opts ...grpc.CallOption) (*ListingResponse, error)
+	AdminListListings(ctx context.Context, in *AdminListRequest, opts ...grpc.CallOption) (*AdminListListingsResponse, error)
+	AdminGetBooking(ctx context.Context, in *GetBookingRequest, opts ...grpc.CallOption) (*BookingResponse, error)
+	AdminListBookings(ctx context.Context, in *AdminListBookingsRequest, opts ...grpc.CallOption) (*AdminListBookingsResponse, error)
+	AdminGetCategoriesWithCount(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*AdminCategoriesWithCountResponse, error)
+	AdminCreateCategory(ctx context.Context, in *AdminCategoryRequest, opts ...grpc.CallOption) (*AdminCategoryWithCount, error)
+	AdminUpdateCategory(ctx context.Context, in *AdminUpdateCategoryRequest, opts ...grpc.CallOption) (*AdminCategoryWithCount, error)
+	AdminMigrateAndDeleteCategory(ctx context.Context, in *AdminMigrateCategoryRequest, opts ...grpc.CallOption) (*AdminMigrateCategoryResponse, error)
+	AdminGetRentStats(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*AdminRentStatsResponse, error)
+	AdminDeleteListing(ctx context.Context, in *AdminListingIDRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	AdminPauseUserListings(ctx context.Context, in *AdminOwnerRequest, opts ...grpc.CallOption) (*AdminActionCountResponse, error)
+	AdminCancelUserBookings(ctx context.Context, in *AdminOwnerRequest, opts ...grpc.CallOption) (*AdminActionCountResponse, error)
+	AdminListReviews(ctx context.Context, in *AdminListRequest, opts ...grpc.CallOption) (*AdminListReviewsResponse, error)
+	AdminDeleteReview(ctx context.Context, in *AdminReviewIDRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 }
 
 type rentServiceClient struct {
@@ -424,6 +453,146 @@ func (c *rentServiceClient) GetUserReviews(ctx context.Context, in *GetUserRevie
 	return out, nil
 }
 
+func (c *rentServiceClient) AdminGetListing(ctx context.Context, in *GetListingRequest, opts ...grpc.CallOption) (*ListingResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListingResponse)
+	err := c.cc.Invoke(ctx, RentService_AdminGetListing_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *rentServiceClient) AdminListListings(ctx context.Context, in *AdminListRequest, opts ...grpc.CallOption) (*AdminListListingsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AdminListListingsResponse)
+	err := c.cc.Invoke(ctx, RentService_AdminListListings_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *rentServiceClient) AdminGetBooking(ctx context.Context, in *GetBookingRequest, opts ...grpc.CallOption) (*BookingResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(BookingResponse)
+	err := c.cc.Invoke(ctx, RentService_AdminGetBooking_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *rentServiceClient) AdminListBookings(ctx context.Context, in *AdminListBookingsRequest, opts ...grpc.CallOption) (*AdminListBookingsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AdminListBookingsResponse)
+	err := c.cc.Invoke(ctx, RentService_AdminListBookings_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *rentServiceClient) AdminGetCategoriesWithCount(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*AdminCategoriesWithCountResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AdminCategoriesWithCountResponse)
+	err := c.cc.Invoke(ctx, RentService_AdminGetCategoriesWithCount_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *rentServiceClient) AdminCreateCategory(ctx context.Context, in *AdminCategoryRequest, opts ...grpc.CallOption) (*AdminCategoryWithCount, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AdminCategoryWithCount)
+	err := c.cc.Invoke(ctx, RentService_AdminCreateCategory_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *rentServiceClient) AdminUpdateCategory(ctx context.Context, in *AdminUpdateCategoryRequest, opts ...grpc.CallOption) (*AdminCategoryWithCount, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AdminCategoryWithCount)
+	err := c.cc.Invoke(ctx, RentService_AdminUpdateCategory_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *rentServiceClient) AdminMigrateAndDeleteCategory(ctx context.Context, in *AdminMigrateCategoryRequest, opts ...grpc.CallOption) (*AdminMigrateCategoryResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AdminMigrateCategoryResponse)
+	err := c.cc.Invoke(ctx, RentService_AdminMigrateAndDeleteCategory_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *rentServiceClient) AdminGetRentStats(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*AdminRentStatsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AdminRentStatsResponse)
+	err := c.cc.Invoke(ctx, RentService_AdminGetRentStats_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *rentServiceClient) AdminDeleteListing(ctx context.Context, in *AdminListingIDRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, RentService_AdminDeleteListing_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *rentServiceClient) AdminPauseUserListings(ctx context.Context, in *AdminOwnerRequest, opts ...grpc.CallOption) (*AdminActionCountResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AdminActionCountResponse)
+	err := c.cc.Invoke(ctx, RentService_AdminPauseUserListings_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *rentServiceClient) AdminCancelUserBookings(ctx context.Context, in *AdminOwnerRequest, opts ...grpc.CallOption) (*AdminActionCountResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AdminActionCountResponse)
+	err := c.cc.Invoke(ctx, RentService_AdminCancelUserBookings_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *rentServiceClient) AdminListReviews(ctx context.Context, in *AdminListRequest, opts ...grpc.CallOption) (*AdminListReviewsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AdminListReviewsResponse)
+	err := c.cc.Invoke(ctx, RentService_AdminListReviews_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *rentServiceClient) AdminDeleteReview(ctx context.Context, in *AdminReviewIDRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, RentService_AdminDeleteReview_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // RentServiceServer is the server API for RentService service.
 // All implementations must embed UnimplementedRentServiceServer
 // for forward compatibility.
@@ -475,6 +644,21 @@ type RentServiceServer interface {
 	CreateReview(context.Context, *CreateReviewRequest) (*ReviewResponse, error)
 	GetListingReviews(context.Context, *GetListingReviewsRequest) (*GetReviewsResponse, error)
 	GetUserReviews(context.Context, *GetUserReviewsRequest) (*GetReviewsResponse, error)
+	// === Admin методы (без JWT, авторизация проверяется в BFF) ===
+	AdminGetListing(context.Context, *GetListingRequest) (*ListingResponse, error)
+	AdminListListings(context.Context, *AdminListRequest) (*AdminListListingsResponse, error)
+	AdminGetBooking(context.Context, *GetBookingRequest) (*BookingResponse, error)
+	AdminListBookings(context.Context, *AdminListBookingsRequest) (*AdminListBookingsResponse, error)
+	AdminGetCategoriesWithCount(context.Context, *emptypb.Empty) (*AdminCategoriesWithCountResponse, error)
+	AdminCreateCategory(context.Context, *AdminCategoryRequest) (*AdminCategoryWithCount, error)
+	AdminUpdateCategory(context.Context, *AdminUpdateCategoryRequest) (*AdminCategoryWithCount, error)
+	AdminMigrateAndDeleteCategory(context.Context, *AdminMigrateCategoryRequest) (*AdminMigrateCategoryResponse, error)
+	AdminGetRentStats(context.Context, *emptypb.Empty) (*AdminRentStatsResponse, error)
+	AdminDeleteListing(context.Context, *AdminListingIDRequest) (*emptypb.Empty, error)
+	AdminPauseUserListings(context.Context, *AdminOwnerRequest) (*AdminActionCountResponse, error)
+	AdminCancelUserBookings(context.Context, *AdminOwnerRequest) (*AdminActionCountResponse, error)
+	AdminListReviews(context.Context, *AdminListRequest) (*AdminListReviewsResponse, error)
+	AdminDeleteReview(context.Context, *AdminReviewIDRequest) (*emptypb.Empty, error)
 	mustEmbedUnimplementedRentServiceServer()
 }
 
@@ -577,6 +761,48 @@ func (UnimplementedRentServiceServer) GetListingReviews(context.Context, *GetLis
 }
 func (UnimplementedRentServiceServer) GetUserReviews(context.Context, *GetUserReviewsRequest) (*GetReviewsResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetUserReviews not implemented")
+}
+func (UnimplementedRentServiceServer) AdminGetListing(context.Context, *GetListingRequest) (*ListingResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method AdminGetListing not implemented")
+}
+func (UnimplementedRentServiceServer) AdminListListings(context.Context, *AdminListRequest) (*AdminListListingsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method AdminListListings not implemented")
+}
+func (UnimplementedRentServiceServer) AdminGetBooking(context.Context, *GetBookingRequest) (*BookingResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method AdminGetBooking not implemented")
+}
+func (UnimplementedRentServiceServer) AdminListBookings(context.Context, *AdminListBookingsRequest) (*AdminListBookingsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method AdminListBookings not implemented")
+}
+func (UnimplementedRentServiceServer) AdminGetCategoriesWithCount(context.Context, *emptypb.Empty) (*AdminCategoriesWithCountResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method AdminGetCategoriesWithCount not implemented")
+}
+func (UnimplementedRentServiceServer) AdminCreateCategory(context.Context, *AdminCategoryRequest) (*AdminCategoryWithCount, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method AdminCreateCategory not implemented")
+}
+func (UnimplementedRentServiceServer) AdminUpdateCategory(context.Context, *AdminUpdateCategoryRequest) (*AdminCategoryWithCount, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method AdminUpdateCategory not implemented")
+}
+func (UnimplementedRentServiceServer) AdminMigrateAndDeleteCategory(context.Context, *AdminMigrateCategoryRequest) (*AdminMigrateCategoryResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method AdminMigrateAndDeleteCategory not implemented")
+}
+func (UnimplementedRentServiceServer) AdminGetRentStats(context.Context, *emptypb.Empty) (*AdminRentStatsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method AdminGetRentStats not implemented")
+}
+func (UnimplementedRentServiceServer) AdminDeleteListing(context.Context, *AdminListingIDRequest) (*emptypb.Empty, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method AdminDeleteListing not implemented")
+}
+func (UnimplementedRentServiceServer) AdminPauseUserListings(context.Context, *AdminOwnerRequest) (*AdminActionCountResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method AdminPauseUserListings not implemented")
+}
+func (UnimplementedRentServiceServer) AdminCancelUserBookings(context.Context, *AdminOwnerRequest) (*AdminActionCountResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method AdminCancelUserBookings not implemented")
+}
+func (UnimplementedRentServiceServer) AdminListReviews(context.Context, *AdminListRequest) (*AdminListReviewsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method AdminListReviews not implemented")
+}
+func (UnimplementedRentServiceServer) AdminDeleteReview(context.Context, *AdminReviewIDRequest) (*emptypb.Empty, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method AdminDeleteReview not implemented")
 }
 func (UnimplementedRentServiceServer) mustEmbedUnimplementedRentServiceServer() {}
 func (UnimplementedRentServiceServer) testEmbeddedByValue()                     {}
@@ -1157,6 +1383,258 @@ func _RentService_GetUserReviews_Handler(srv interface{}, ctx context.Context, d
 	return interceptor(ctx, in, info, handler)
 }
 
+func _RentService_AdminGetListing_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetListingRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RentServiceServer).AdminGetListing(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: RentService_AdminGetListing_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RentServiceServer).AdminGetListing(ctx, req.(*GetListingRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _RentService_AdminListListings_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AdminListRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RentServiceServer).AdminListListings(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: RentService_AdminListListings_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RentServiceServer).AdminListListings(ctx, req.(*AdminListRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _RentService_AdminGetBooking_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetBookingRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RentServiceServer).AdminGetBooking(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: RentService_AdminGetBooking_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RentServiceServer).AdminGetBooking(ctx, req.(*GetBookingRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _RentService_AdminListBookings_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AdminListBookingsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RentServiceServer).AdminListBookings(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: RentService_AdminListBookings_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RentServiceServer).AdminListBookings(ctx, req.(*AdminListBookingsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _RentService_AdminGetCategoriesWithCount_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(emptypb.Empty)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RentServiceServer).AdminGetCategoriesWithCount(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: RentService_AdminGetCategoriesWithCount_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RentServiceServer).AdminGetCategoriesWithCount(ctx, req.(*emptypb.Empty))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _RentService_AdminCreateCategory_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AdminCategoryRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RentServiceServer).AdminCreateCategory(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: RentService_AdminCreateCategory_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RentServiceServer).AdminCreateCategory(ctx, req.(*AdminCategoryRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _RentService_AdminUpdateCategory_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AdminUpdateCategoryRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RentServiceServer).AdminUpdateCategory(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: RentService_AdminUpdateCategory_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RentServiceServer).AdminUpdateCategory(ctx, req.(*AdminUpdateCategoryRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _RentService_AdminMigrateAndDeleteCategory_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AdminMigrateCategoryRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RentServiceServer).AdminMigrateAndDeleteCategory(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: RentService_AdminMigrateAndDeleteCategory_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RentServiceServer).AdminMigrateAndDeleteCategory(ctx, req.(*AdminMigrateCategoryRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _RentService_AdminGetRentStats_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(emptypb.Empty)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RentServiceServer).AdminGetRentStats(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: RentService_AdminGetRentStats_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RentServiceServer).AdminGetRentStats(ctx, req.(*emptypb.Empty))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _RentService_AdminDeleteListing_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AdminListingIDRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RentServiceServer).AdminDeleteListing(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: RentService_AdminDeleteListing_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RentServiceServer).AdminDeleteListing(ctx, req.(*AdminListingIDRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _RentService_AdminPauseUserListings_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AdminOwnerRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RentServiceServer).AdminPauseUserListings(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: RentService_AdminPauseUserListings_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RentServiceServer).AdminPauseUserListings(ctx, req.(*AdminOwnerRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _RentService_AdminCancelUserBookings_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AdminOwnerRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RentServiceServer).AdminCancelUserBookings(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: RentService_AdminCancelUserBookings_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RentServiceServer).AdminCancelUserBookings(ctx, req.(*AdminOwnerRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _RentService_AdminListReviews_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AdminListRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RentServiceServer).AdminListReviews(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: RentService_AdminListReviews_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RentServiceServer).AdminListReviews(ctx, req.(*AdminListRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _RentService_AdminDeleteReview_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AdminReviewIDRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RentServiceServer).AdminDeleteReview(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: RentService_AdminDeleteReview_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RentServiceServer).AdminDeleteReview(ctx, req.(*AdminReviewIDRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // RentService_ServiceDesc is the grpc.ServiceDesc for RentService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -1287,6 +1765,62 @@ var RentService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetUserReviews",
 			Handler:    _RentService_GetUserReviews_Handler,
+		},
+		{
+			MethodName: "AdminGetListing",
+			Handler:    _RentService_AdminGetListing_Handler,
+		},
+		{
+			MethodName: "AdminListListings",
+			Handler:    _RentService_AdminListListings_Handler,
+		},
+		{
+			MethodName: "AdminGetBooking",
+			Handler:    _RentService_AdminGetBooking_Handler,
+		},
+		{
+			MethodName: "AdminListBookings",
+			Handler:    _RentService_AdminListBookings_Handler,
+		},
+		{
+			MethodName: "AdminGetCategoriesWithCount",
+			Handler:    _RentService_AdminGetCategoriesWithCount_Handler,
+		},
+		{
+			MethodName: "AdminCreateCategory",
+			Handler:    _RentService_AdminCreateCategory_Handler,
+		},
+		{
+			MethodName: "AdminUpdateCategory",
+			Handler:    _RentService_AdminUpdateCategory_Handler,
+		},
+		{
+			MethodName: "AdminMigrateAndDeleteCategory",
+			Handler:    _RentService_AdminMigrateAndDeleteCategory_Handler,
+		},
+		{
+			MethodName: "AdminGetRentStats",
+			Handler:    _RentService_AdminGetRentStats_Handler,
+		},
+		{
+			MethodName: "AdminDeleteListing",
+			Handler:    _RentService_AdminDeleteListing_Handler,
+		},
+		{
+			MethodName: "AdminPauseUserListings",
+			Handler:    _RentService_AdminPauseUserListings_Handler,
+		},
+		{
+			MethodName: "AdminCancelUserBookings",
+			Handler:    _RentService_AdminCancelUserBookings_Handler,
+		},
+		{
+			MethodName: "AdminListReviews",
+			Handler:    _RentService_AdminListReviews_Handler,
+		},
+		{
+			MethodName: "AdminDeleteReview",
+			Handler:    _RentService_AdminDeleteReview_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

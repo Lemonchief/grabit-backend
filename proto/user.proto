@@ -59,6 +59,17 @@ service UserService {
 
   // Рейтинг обновляется через RabbitMQ consumer (review.created от Rent Service).
   // gRPC-метод для этого не нужен.
+
+  // Admin методы — без JWT (publicMethods в interceptor'е).
+  rpc AdminListUsers(AdminListUsersRequest) returns (AdminListUsersResponse);
+  rpc AdminGetUserRecord(AdminUserIDRequest) returns (AdminUserRecord);
+  rpc AdminBlockUser(AdminUserIDRequest) returns (google.protobuf.Empty);
+  rpc AdminUnblockUser(AdminUserIDRequest) returns (google.protobuf.Empty);
+  rpc AdminGetUserStats(google.protobuf.Empty) returns (AdminUserStatsResponse);
+  rpc AdminSetPremium(AdminSetPremiumRequest) returns (SubscriptionResponse);
+
+  // Internal: телефон пользователя по internal UUID (без JWT — вызывается Rent Service).
+  rpc GetUserPhone(GetUserPhoneRequest) returns (GetUserPhoneResponse);
 }
 
 // ─── Requests ────────────────────────────────────────────────────────────────
@@ -173,3 +184,48 @@ message PublicUserResponse {
   google.protobuf.Timestamp created_at = 10;
   bool   is_premium                    = 11;
 }
+
+// ─── Admin messages ───────────────────────────────────────────────────────────
+
+message AdminListUsersRequest {
+  int32 limit  = 1;
+  int32 offset = 2;
+}
+
+message AdminUserIDRequest {
+  string id = 1;
+}
+
+message AdminUserRecord {
+  string id              = 1;
+  string keycloak_id     = 2;
+  string email           = 3;
+  string username        = 4;
+  string first_name      = 5;
+  string last_name       = 6;
+  bool   profile_complete = 7;
+  bool   blocked         = 8;
+  google.protobuf.Timestamp created_at = 9;
+  optional google.protobuf.Timestamp deleted_at = 10;
+  optional google.protobuf.Timestamp blocked_at = 11;
+}
+
+message AdminListUsersResponse {
+  repeated AdminUserRecord users = 1;
+  int64                    total = 2;
+}
+
+message AdminUserStatsResponse {
+  int64 total_users   = 1;
+  int64 new_users_7d  = 2;
+  int64 blocked_users = 3;
+  int64 deleted_users = 4;
+}
+
+message AdminSetPremiumRequest {
+  string id   = 1;
+  string plan = 2; // "weekly"|"monthly"|"quarterly"|"yearly"|"free" (free = отозвать)
+}
+
+message GetUserPhoneRequest  { string id = 1; }
+message GetUserPhoneResponse { string phone = 1; }

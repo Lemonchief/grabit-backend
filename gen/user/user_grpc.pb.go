@@ -33,6 +33,13 @@ const (
 	UserService_GetUserProfileByID_FullMethodName   = "/user.v1.UserService/GetUserProfileByID"
 	UserService_GetContactByUserID_FullMethodName   = "/user.v1.UserService/GetContactByUserID"
 	UserService_ActivateSubscription_FullMethodName = "/user.v1.UserService/ActivateSubscription"
+	UserService_AdminListUsers_FullMethodName       = "/user.v1.UserService/AdminListUsers"
+	UserService_AdminGetUserRecord_FullMethodName   = "/user.v1.UserService/AdminGetUserRecord"
+	UserService_AdminBlockUser_FullMethodName       = "/user.v1.UserService/AdminBlockUser"
+	UserService_AdminUnblockUser_FullMethodName     = "/user.v1.UserService/AdminUnblockUser"
+	UserService_AdminGetUserStats_FullMethodName    = "/user.v1.UserService/AdminGetUserStats"
+	UserService_AdminSetPremium_FullMethodName      = "/user.v1.UserService/AdminSetPremium"
+	UserService_GetUserPhone_FullMethodName         = "/user.v1.UserService/GetUserPhone"
 )
 
 // UserServiceClient is the client API for UserService service.
@@ -76,6 +83,15 @@ type UserServiceClient interface {
 	GetContactByUserID(ctx context.Context, in *GetContactByUserIDRequest, opts ...grpc.CallOption) (*ContactResponse, error)
 	// Активация подписки. plan: "weekly" | "monthly" | "quarterly" | "yearly".
 	ActivateSubscription(ctx context.Context, in *ActivateSubscriptionRequest, opts ...grpc.CallOption) (*SubscriptionResponse, error)
+	// Admin методы — без JWT (publicMethods в interceptor'е).
+	AdminListUsers(ctx context.Context, in *AdminListUsersRequest, opts ...grpc.CallOption) (*AdminListUsersResponse, error)
+	AdminGetUserRecord(ctx context.Context, in *AdminUserIDRequest, opts ...grpc.CallOption) (*AdminUserRecord, error)
+	AdminBlockUser(ctx context.Context, in *AdminUserIDRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	AdminUnblockUser(ctx context.Context, in *AdminUserIDRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	AdminGetUserStats(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*AdminUserStatsResponse, error)
+	AdminSetPremium(ctx context.Context, in *AdminSetPremiumRequest, opts ...grpc.CallOption) (*SubscriptionResponse, error)
+	// Internal: телефон пользователя по internal UUID (без JWT — вызывается Rent Service).
+	GetUserPhone(ctx context.Context, in *GetUserPhoneRequest, opts ...grpc.CallOption) (*GetUserPhoneResponse, error)
 }
 
 type userServiceClient struct {
@@ -216,6 +232,76 @@ func (c *userServiceClient) ActivateSubscription(ctx context.Context, in *Activa
 	return out, nil
 }
 
+func (c *userServiceClient) AdminListUsers(ctx context.Context, in *AdminListUsersRequest, opts ...grpc.CallOption) (*AdminListUsersResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AdminListUsersResponse)
+	err := c.cc.Invoke(ctx, UserService_AdminListUsers_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *userServiceClient) AdminGetUserRecord(ctx context.Context, in *AdminUserIDRequest, opts ...grpc.CallOption) (*AdminUserRecord, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AdminUserRecord)
+	err := c.cc.Invoke(ctx, UserService_AdminGetUserRecord_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *userServiceClient) AdminBlockUser(ctx context.Context, in *AdminUserIDRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, UserService_AdminBlockUser_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *userServiceClient) AdminUnblockUser(ctx context.Context, in *AdminUserIDRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, UserService_AdminUnblockUser_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *userServiceClient) AdminGetUserStats(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*AdminUserStatsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AdminUserStatsResponse)
+	err := c.cc.Invoke(ctx, UserService_AdminGetUserStats_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *userServiceClient) AdminSetPremium(ctx context.Context, in *AdminSetPremiumRequest, opts ...grpc.CallOption) (*SubscriptionResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SubscriptionResponse)
+	err := c.cc.Invoke(ctx, UserService_AdminSetPremium_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *userServiceClient) GetUserPhone(ctx context.Context, in *GetUserPhoneRequest, opts ...grpc.CallOption) (*GetUserPhoneResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetUserPhoneResponse)
+	err := c.cc.Invoke(ctx, UserService_GetUserPhone_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // UserServiceServer is the server API for UserService service.
 // All implementations must embed UnimplementedUserServiceServer
 // for forward compatibility.
@@ -257,6 +343,15 @@ type UserServiceServer interface {
 	GetContactByUserID(context.Context, *GetContactByUserIDRequest) (*ContactResponse, error)
 	// Активация подписки. plan: "weekly" | "monthly" | "quarterly" | "yearly".
 	ActivateSubscription(context.Context, *ActivateSubscriptionRequest) (*SubscriptionResponse, error)
+	// Admin методы — без JWT (publicMethods в interceptor'е).
+	AdminListUsers(context.Context, *AdminListUsersRequest) (*AdminListUsersResponse, error)
+	AdminGetUserRecord(context.Context, *AdminUserIDRequest) (*AdminUserRecord, error)
+	AdminBlockUser(context.Context, *AdminUserIDRequest) (*emptypb.Empty, error)
+	AdminUnblockUser(context.Context, *AdminUserIDRequest) (*emptypb.Empty, error)
+	AdminGetUserStats(context.Context, *emptypb.Empty) (*AdminUserStatsResponse, error)
+	AdminSetPremium(context.Context, *AdminSetPremiumRequest) (*SubscriptionResponse, error)
+	// Internal: телефон пользователя по internal UUID (без JWT — вызывается Rent Service).
+	GetUserPhone(context.Context, *GetUserPhoneRequest) (*GetUserPhoneResponse, error)
 	mustEmbedUnimplementedUserServiceServer()
 }
 
@@ -305,6 +400,27 @@ func (UnimplementedUserServiceServer) GetContactByUserID(context.Context, *GetCo
 }
 func (UnimplementedUserServiceServer) ActivateSubscription(context.Context, *ActivateSubscriptionRequest) (*SubscriptionResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ActivateSubscription not implemented")
+}
+func (UnimplementedUserServiceServer) AdminListUsers(context.Context, *AdminListUsersRequest) (*AdminListUsersResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method AdminListUsers not implemented")
+}
+func (UnimplementedUserServiceServer) AdminGetUserRecord(context.Context, *AdminUserIDRequest) (*AdminUserRecord, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method AdminGetUserRecord not implemented")
+}
+func (UnimplementedUserServiceServer) AdminBlockUser(context.Context, *AdminUserIDRequest) (*emptypb.Empty, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method AdminBlockUser not implemented")
+}
+func (UnimplementedUserServiceServer) AdminUnblockUser(context.Context, *AdminUserIDRequest) (*emptypb.Empty, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method AdminUnblockUser not implemented")
+}
+func (UnimplementedUserServiceServer) AdminGetUserStats(context.Context, *emptypb.Empty) (*AdminUserStatsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method AdminGetUserStats not implemented")
+}
+func (UnimplementedUserServiceServer) AdminSetPremium(context.Context, *AdminSetPremiumRequest) (*SubscriptionResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method AdminSetPremium not implemented")
+}
+func (UnimplementedUserServiceServer) GetUserPhone(context.Context, *GetUserPhoneRequest) (*GetUserPhoneResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetUserPhone not implemented")
 }
 func (UnimplementedUserServiceServer) mustEmbedUnimplementedUserServiceServer() {}
 func (UnimplementedUserServiceServer) testEmbeddedByValue()                     {}
@@ -561,6 +677,132 @@ func _UserService_ActivateSubscription_Handler(srv interface{}, ctx context.Cont
 	return interceptor(ctx, in, info, handler)
 }
 
+func _UserService_AdminListUsers_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AdminListUsersRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(UserServiceServer).AdminListUsers(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: UserService_AdminListUsers_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(UserServiceServer).AdminListUsers(ctx, req.(*AdminListUsersRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _UserService_AdminGetUserRecord_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AdminUserIDRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(UserServiceServer).AdminGetUserRecord(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: UserService_AdminGetUserRecord_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(UserServiceServer).AdminGetUserRecord(ctx, req.(*AdminUserIDRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _UserService_AdminBlockUser_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AdminUserIDRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(UserServiceServer).AdminBlockUser(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: UserService_AdminBlockUser_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(UserServiceServer).AdminBlockUser(ctx, req.(*AdminUserIDRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _UserService_AdminUnblockUser_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AdminUserIDRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(UserServiceServer).AdminUnblockUser(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: UserService_AdminUnblockUser_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(UserServiceServer).AdminUnblockUser(ctx, req.(*AdminUserIDRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _UserService_AdminGetUserStats_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(emptypb.Empty)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(UserServiceServer).AdminGetUserStats(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: UserService_AdminGetUserStats_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(UserServiceServer).AdminGetUserStats(ctx, req.(*emptypb.Empty))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _UserService_AdminSetPremium_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AdminSetPremiumRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(UserServiceServer).AdminSetPremium(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: UserService_AdminSetPremium_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(UserServiceServer).AdminSetPremium(ctx, req.(*AdminSetPremiumRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _UserService_GetUserPhone_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetUserPhoneRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(UserServiceServer).GetUserPhone(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: UserService_GetUserPhone_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(UserServiceServer).GetUserPhone(ctx, req.(*GetUserPhoneRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // UserService_ServiceDesc is the grpc.ServiceDesc for UserService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -619,6 +861,34 @@ var UserService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ActivateSubscription",
 			Handler:    _UserService_ActivateSubscription_Handler,
+		},
+		{
+			MethodName: "AdminListUsers",
+			Handler:    _UserService_AdminListUsers_Handler,
+		},
+		{
+			MethodName: "AdminGetUserRecord",
+			Handler:    _UserService_AdminGetUserRecord_Handler,
+		},
+		{
+			MethodName: "AdminBlockUser",
+			Handler:    _UserService_AdminBlockUser_Handler,
+		},
+		{
+			MethodName: "AdminUnblockUser",
+			Handler:    _UserService_AdminUnblockUser_Handler,
+		},
+		{
+			MethodName: "AdminGetUserStats",
+			Handler:    _UserService_AdminGetUserStats_Handler,
+		},
+		{
+			MethodName: "AdminSetPremium",
+			Handler:    _UserService_AdminSetPremium_Handler,
+		},
+		{
+			MethodName: "GetUserPhone",
+			Handler:    _UserService_GetUserPhone_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

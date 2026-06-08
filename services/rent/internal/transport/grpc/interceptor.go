@@ -25,6 +25,21 @@ var publicMethods = map[string]bool{
 	"/rent.v1.RentService/GetAvailableSlots": true,
 	"/rent.v1.RentService/GetListingReviews": true,
 	"/rent.v1.RentService/GetUserReviews":    true,
+	// Admin методы — авторизация проверяется в BFF (роль grabit-admin в JWT).
+	"/rent.v1.RentService/AdminGetListing":               true,
+	"/rent.v1.RentService/AdminListListings":             true,
+	"/rent.v1.RentService/AdminGetBooking":               true,
+	"/rent.v1.RentService/AdminListBookings":             true,
+	"/rent.v1.RentService/AdminGetCategoriesWithCount":   true,
+	"/rent.v1.RentService/AdminCreateCategory":           true,
+	"/rent.v1.RentService/AdminUpdateCategory":           true,
+	"/rent.v1.RentService/AdminMigrateAndDeleteCategory": true,
+	"/rent.v1.RentService/AdminGetRentStats":             true,
+	"/rent.v1.RentService/AdminDeleteListing":            true,
+	"/rent.v1.RentService/AdminPauseUserListings":        true,
+	"/rent.v1.RentService/AdminCancelUserBookings":       true,
+	"/rent.v1.RentService/AdminListReviews":              true,
+	"/rent.v1.RentService/AdminDeleteReview":             true,
 }
 
 // AuthInterceptor валидирует JWT для защищённых методов.

@@ -29,6 +29,7 @@ type UserProfile struct {
 // UserClient — интерфейс для обращения к User Service.
 type UserClient interface {
 	GetUserProfileByID(ctx context.Context, userID string) (UserProfile, error)
+	GetUserPhone(ctx context.Context, userID string) (string, error)
 }
 
 type RentRepository interface {
@@ -81,6 +82,26 @@ type RentRepository interface {
 	CountActiveListingsByOwner(ctx context.Context, ownerID uuid.UUID) (int64, error)
 	UpdateOwnerPremiumStatus(ctx context.Context, ownerID uuid.UUID, isPremium bool) error
 	UpdateRenterPremiumInBookings(ctx context.Context, renterID uuid.UUID, isPremium bool) error
+
+	// Admin
+	GetListingOwnerID(ctx context.Context, listingID uuid.UUID) (uuid.UUID, error)
+	AdminGetListing(ctx context.Context, listingID uuid.UUID) (*postgres.Listing, error)
+	AdminListListings(ctx context.Context, limit, offset int) ([]postgres.Listing, int64, error)
+	AdminListBookings(ctx context.Context, limit, offset int, status *string) ([]postgres.BookingListItem, int64, error)
+	GetCategoriesWithCount(ctx context.Context) ([]postgres.CategoryWithCount, error)
+	CreateCategory(ctx context.Context, nameRu, nameEn, slug string, parentID *int32, sortOrder int32) (postgres.Category, error)
+	UpdateCategory(ctx context.Context, id int32, nameRu, nameEn string) (postgres.Category, error)
+	AdminMigrateAndDeleteCategory(ctx context.Context, fromID, toID int32) (int64, error)
+	CountListingsByStatus(ctx context.Context) (map[string]int64, error)
+	CountBookingsByStatus(ctx context.Context) (map[string]int64, error)
+	SumCompletedRevenue(ctx context.Context) (float64, error)
+	CountTotalReviews(ctx context.Context) (int64, error)
+	AdminDeleteListingWithCascade(ctx context.Context, listingID uuid.UUID) (int64, error)
+	AdminPauseUserListings(ctx context.Context, ownerID uuid.UUID) (int64, error)
+	AdminCancelUserBookings(ctx context.Context, userID uuid.UUID) (int64, error)
+	AdminListAllReviews(ctx context.Context, limit, offset int) ([]postgres.Review, int64, error)
+	AdminDeleteReview(ctx context.Context, reviewID uuid.UUID) (*postgres.Review, error)
+	RecalcListingRating(ctx context.Context, listingID uuid.UUID) error
 }
 
 type MediaStorage interface {
@@ -541,21 +562,41 @@ func (s *RentService) GetBooking(ctx context.Context, callerID, bookingID uuid.U
 	if err != nil {
 		return nil, err
 	}
-	if b.RenterID != callerID {
-		listing, err := s.repo.GetListing(ctx, b.ListingID)
-		if err != nil {
-			return nil, err
-		}
-		if listing.OwnerID != callerID {
-			return nil, postgres.ErrForbidden
-		}
+	// GetListingOwnerID не фильтрует по статусу — работает даже для удалённых объявлений.
+	ownerID, err := s.repo.GetListingOwnerID(ctx, b.ListingID)
+	if err != nil {
+		return nil, err
+	}
+	if b.RenterID != callerID && ownerID != callerID {
+		return nil, postgres.ErrForbidden
 	}
 	if b.Status == "active" {
 		if ext, extErr := s.repo.GetPendingExtension(ctx, bookingID); extErr == nil {
 			b.PendingExtension = ext
 		}
 	}
+	s.fillBookingPhones(ctx, b, ownerID)
 	return b, nil
+}
+
+// fillBookingPhones подставляет телефоны участников при статусах approved/active/completed.
+func (s *RentService) fillBookingPhones(ctx context.Context, b *postgres.Booking, ownerID uuid.UUID) {
+	if b.Status != "approved" && b.Status != "active" && b.Status != "completed" {
+		return
+	}
+	if s.userClient == nil {
+		return
+	}
+	if phone, err := s.userClient.GetUserPhone(ctx, ownerID.String()); err == nil {
+		b.OwnerPhone = phone
+	} else {
+		s.log.Warn("fillBookingPhones: failed to get owner phone", "owner_id", ownerID, "error", err)
+	}
+	if phone, err := s.userClient.GetUserPhone(ctx, b.RenterID.String()); err == nil {
+		b.RenterPhone = phone
+	} else {
+		s.log.Warn("fillBookingPhones: failed to get renter phone", "renter_id", b.RenterID, "error", err)
+	}
 }
 
 func (s *RentService) GetRenterBookings(ctx context.Context, renterID uuid.UUID, status *string, page, pageSize int32) ([]postgres.BookingListItem, int64, error) {
@@ -999,6 +1040,198 @@ func (s *RentService) HandleSubscriptionChanged(ctx context.Context, event rabbi
 	}
 	s.log.Info("premium status updated", "user_id", userID, "is_premium", event.IsPremium)
 	return nil
+}
+
+// ─── Admin methods ────────────────────────────────────────────────────────────
+
+func (s *RentService) AdminGetListing(ctx context.Context, listingID uuid.UUID) (*postgres.Listing, error) {
+	const op = "service.RentService.AdminGetListing"
+
+	l, err := s.repo.AdminGetListing(ctx, listingID)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+	for i := range l.Media {
+		l.Media[i].ObjectKey = s.storage.URL(l.Media[i].ObjectKey)
+	}
+	return l, nil
+}
+
+func (s *RentService) AdminListListings(ctx context.Context, limit, offset int) ([]postgres.Listing, int64, error) {
+	const op = "service.RentService.AdminListListings"
+
+	listings, total, err := s.repo.AdminListListings(ctx, limit, offset)
+	if err != nil {
+		return nil, 0, fmt.Errorf("%s: %w", op, err)
+	}
+	for i := range listings {
+		for j := range listings[i].Media {
+			listings[i].Media[j].ObjectKey = s.storage.URL(listings[i].Media[j].ObjectKey)
+		}
+	}
+	return listings, total, nil
+}
+
+func (s *RentService) AdminGetBooking(ctx context.Context, bookingID uuid.UUID) (*postgres.Booking, error) {
+	const op = "service.RentService.AdminGetBooking"
+
+	b, err := s.repo.GetBooking(ctx, bookingID)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+	return b, nil
+}
+
+func (s *RentService) AdminListBookings(ctx context.Context, limit, offset int, status *string) ([]postgres.BookingListItem, int64, error) {
+	const op = "service.RentService.AdminListBookings"
+
+	items, total, err := s.repo.AdminListBookings(ctx, limit, offset, status)
+	if err != nil {
+		return nil, 0, fmt.Errorf("%s: %w", op, err)
+	}
+	for i := range items {
+		if items[i].Listing.CoverURL != "" {
+			items[i].Listing.CoverURL = s.storage.URL(items[i].Listing.CoverURL)
+		}
+	}
+	return items, total, nil
+}
+
+func (s *RentService) AdminGetCategoriesWithCount(ctx context.Context) ([]postgres.CategoryWithCount, error) {
+	const op = "service.RentService.AdminGetCategoriesWithCount"
+
+	cats, err := s.repo.GetCategoriesWithCount(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+	return cats, nil
+}
+
+func (s *RentService) AdminCreateCategory(ctx context.Context, nameRu, nameEn string, parentID *int32, sortOrder int32) (*postgres.Category, error) {
+	const op = "service.RentService.AdminCreateCategory"
+
+	slug := generateSlug(nameEn)
+	cat, err := s.repo.CreateCategory(ctx, nameRu, nameEn, slug, parentID, sortOrder)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+	return &cat, nil
+}
+
+func (s *RentService) AdminUpdateCategory(ctx context.Context, id int32, nameRu, nameEn string) (*postgres.Category, error) {
+	const op = "service.RentService.AdminUpdateCategory"
+
+	cat, err := s.repo.UpdateCategory(ctx, id, nameRu, nameEn)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", op, err)
+	}
+	return &cat, nil
+}
+
+func (s *RentService) AdminMigrateAndDeleteCategory(ctx context.Context, fromID, toID int32) (int64, error) {
+	const op = "service.RentService.AdminMigrateAndDeleteCategory"
+
+	count, err := s.repo.AdminMigrateAndDeleteCategory(ctx, fromID, toID)
+	if err != nil {
+		return 0, fmt.Errorf("%s: %w", op, err)
+	}
+	return count, nil
+}
+
+func (s *RentService) AdminGetRentStats(ctx context.Context) (listingsByStatus map[string]int64, bookingsByStatus map[string]int64, totalRevenue float64, totalReviews int64, err error) {
+	const op = "service.RentService.AdminGetRentStats"
+
+	listingsByStatus, err = s.repo.CountListingsByStatus(ctx)
+	if err != nil {
+		return nil, nil, 0, 0, fmt.Errorf("%s: listings: %w", op, err)
+	}
+	bookingsByStatus, err = s.repo.CountBookingsByStatus(ctx)
+	if err != nil {
+		return nil, nil, 0, 0, fmt.Errorf("%s: bookings: %w", op, err)
+	}
+	totalRevenue, err = s.repo.SumCompletedRevenue(ctx)
+	if err != nil {
+		return nil, nil, 0, 0, fmt.Errorf("%s: revenue: %w", op, err)
+	}
+	totalReviews, err = s.repo.CountTotalReviews(ctx)
+	if err != nil {
+		return nil, nil, 0, 0, fmt.Errorf("%s: reviews: %w", op, err)
+	}
+	return listingsByStatus, bookingsByStatus, totalRevenue, totalReviews, nil
+}
+
+func (s *RentService) AdminDeleteListing(ctx context.Context, listingID uuid.UUID) (int64, error) {
+	const op = "service.RentService.AdminDeleteListing"
+
+	count, err := s.repo.AdminDeleteListingWithCascade(ctx, listingID)
+	if err != nil {
+		return 0, fmt.Errorf("%s: %w", op, err)
+	}
+	return count, nil
+}
+
+func (s *RentService) AdminPauseUserListings(ctx context.Context, userID uuid.UUID) (int64, error) {
+	const op = "service.RentService.AdminPauseUserListings"
+
+	count, err := s.repo.AdminPauseUserListings(ctx, userID)
+	if err != nil {
+		return 0, fmt.Errorf("%s: %w", op, err)
+	}
+	return count, nil
+}
+
+func (s *RentService) AdminCancelUserBookings(ctx context.Context, userID uuid.UUID) (int64, error) {
+	const op = "service.RentService.AdminCancelUserBookings"
+
+	count, err := s.repo.AdminCancelUserBookings(ctx, userID)
+	if err != nil {
+		return 0, fmt.Errorf("%s: %w", op, err)
+	}
+	return count, nil
+}
+
+func (s *RentService) AdminListReviews(ctx context.Context, limit, offset int) ([]postgres.Review, int64, error) {
+	const op = "service.RentService.AdminListReviews"
+
+	reviews, total, err := s.repo.AdminListAllReviews(ctx, limit, offset)
+	if err != nil {
+		return nil, 0, fmt.Errorf("%s: %w", op, err)
+	}
+	return reviews, total, nil
+}
+
+func (s *RentService) AdminDeleteReview(ctx context.Context, reviewID uuid.UUID) error {
+	const op = "service.RentService.AdminDeleteReview"
+
+	rv, err := s.repo.AdminDeleteReview(ctx, reviewID)
+	if err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+	if err = s.repo.RecalcListingRating(ctx, rv.ListingID); err != nil {
+		s.log.Warn("AdminDeleteReview: failed to recalc listing rating", "error", err, "listing_id", rv.ListingID)
+	}
+	return nil
+}
+
+// generateSlug создаёт URL-safe slug из названия + timestamp суффикс для уникальности.
+func generateSlug(name string) string {
+	lower := strings.ToLower(name)
+	var b strings.Builder
+	for _, r := range lower {
+		switch {
+		case r >= 'a' && r <= 'z':
+			b.WriteRune(r)
+		case r >= '0' && r <= '9':
+			b.WriteRune(r)
+		case r == ' ' || r == '-' || r == '_':
+			b.WriteRune('-')
+		}
+	}
+	s := strings.Trim(b.String(), "-")
+	if s == "" {
+		s = "category"
+	}
+	return fmt.Sprintf("%s-%d", s, time.Now().UnixNano())
 }
 
 func (s *RentService) publishBookingEvent(ctx context.Context, eventType string, b *postgres.Booking, l *postgres.Listing, actorID, recipientID uuid.UUID) {

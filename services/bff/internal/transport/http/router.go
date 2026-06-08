@@ -10,7 +10,7 @@ import (
 	"github.com/swaggo/swag"
 )
 
-func NewRouter(log *slog.Logger, allowedOrigins []string, ssoH *SSOHandler, ssoM *SSOMiddleware, userH *UserHandler, rentH *RentHandler, notificationH *NotificationHandler, chatH *ChatHandler, subscriptionH *SubscriptionHandler) http.Handler {
+func NewRouter(log *slog.Logger, allowedOrigins []string, ssoH *SSOHandler, ssoM *SSOMiddleware, userH *UserHandler, rentH *RentHandler, notificationH *NotificationHandler, chatH *ChatHandler, subscriptionH *SubscriptionHandler, adminH *AdminHandler) http.Handler {
 	mux := http.NewServeMux()
 
 	// Healthcheck
@@ -18,15 +18,19 @@ func NewRouter(log *slog.Logger, allowedOrigins []string, ssoH *SSOHandler, ssoM
 		w.WriteHeader(http.StatusOK)
 	})
 
-	// Swagger — отдельный UI для web и mobile.
+	// Swagger — отдельный UI для web, mobile и admin.
 	// doc.json регистрируется раньше, чтобы перехватить запрос до WrapHandler.
 	mux.HandleFunc("GET /api/v1/web/swagger/doc.json", swaggerSpec("web"))
 	mux.HandleFunc("GET /api/v1/mobile/swagger/doc.json", swaggerSpec("mobile"))
+	mux.HandleFunc("GET /api/v1/admin/swagger/doc.json", swaggerSpec("admin"))
 	mux.Handle("/api/v1/web/swagger/", httpSwagger.Handler(
 		httpSwagger.URL("/api/v1/web/swagger/doc.json"),
 	))
 	mux.Handle("/api/v1/mobile/swagger/", httpSwagger.Handler(
 		httpSwagger.URL("/api/v1/mobile/swagger/doc.json"),
+	))
+	mux.Handle("/api/v1/admin/swagger/", httpSwagger.Handler(
+		httpSwagger.URL("/api/v1/admin/swagger/doc.json"),
 	))
 
 	// --- SSO: WEB ---
@@ -151,6 +155,34 @@ func NewRouter(log *slog.Logger, allowedOrigins []string, ssoH *SSOHandler, ssoM
 		mux.Handle("GET "+p+"/chat/conversations/{id}/ws", ssoM.VerifySession(http.HandlerFunc(chatH.StreamWS)))
 	}
 
+	// --- ADMIN: VerifySession + AdminOnly middleware ---
+	admin := func(h http.HandlerFunc) http.Handler {
+		return ssoM.VerifySession(AdminOnly(h))
+	}
+	mux.Handle("GET /api/v1/admin/users", admin(adminH.ListUsers))
+	mux.Handle("GET /api/v1/admin/users/{id}", admin(adminH.GetUser))
+	mux.Handle("PUT /api/v1/admin/users/{id}/block", admin(adminH.BlockUser))
+	mux.Handle("PUT /api/v1/admin/users/{id}/unblock", admin(adminH.UnblockUser))
+	mux.Handle("PUT /api/v1/admin/users/{id}/premium", admin(adminH.SetPremium))
+
+	mux.Handle("GET /api/v1/admin/listings", admin(adminH.ListListings))
+	mux.Handle("GET /api/v1/admin/listings/{id}", admin(adminH.GetListing))
+	mux.Handle("DELETE /api/v1/admin/listings/{id}", admin(adminH.DeleteListing))
+
+	mux.Handle("GET /api/v1/admin/bookings", admin(adminH.ListBookings))
+	mux.Handle("GET /api/v1/admin/bookings/{id}", admin(adminH.GetBooking))
+
+	mux.Handle("GET /api/v1/admin/reviews", admin(adminH.ListReviews))
+	mux.Handle("DELETE /api/v1/admin/reviews/{id}", admin(adminH.DeleteReview))
+
+	mux.Handle("GET /api/v1/admin/categories", admin(adminH.ListCategories))
+	mux.Handle("GET /api/v1/admin/categories/{id}", admin(adminH.GetCategory))
+	mux.Handle("POST /api/v1/admin/categories", admin(adminH.CreateCategory))
+	mux.Handle("PUT /api/v1/admin/categories/{id}", admin(adminH.UpdateCategory))
+	mux.Handle("POST /api/v1/admin/categories/{id}/migrate", admin(adminH.MigrateCategory))
+
+	mux.Handle("GET /api/v1/admin/stats", admin(adminH.GetStats))
+
 	var handler http.Handler = mux
 	handler = RequestLog(log)(handler)
 	handler = RequestID(handler)
@@ -190,9 +222,13 @@ func swaggerSpec(clientType string) http.HandlerFunc {
 
 		// Меняем title, чтобы в UI было понятно какой клиент открыт
 		if info, ok := spec["info"].(map[string]any); ok {
-			clientLabel := "Web"
-			if clientType == "mobile" {
-				clientLabel = "Mobile"
+			clientLabel := map[string]string{
+				"web":    "Web",
+				"mobile": "Mobile",
+				"admin":  "Admin",
+			}[clientType]
+			if clientLabel == "" {
+				clientLabel = clientType
 			}
 			info["title"] = info["title"].(string) + " · " + clientLabel
 		}

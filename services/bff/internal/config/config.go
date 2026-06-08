@@ -42,10 +42,16 @@ type RedisConfig struct {
 }
 
 type KeycloakConfig struct {
-	BaseURL     string             `yaml:"base_url"`
-	InternalURL string             `yaml:"internal_url"`
-	Web         WebClientConfig    `yaml:"web"`
-	Mobile      MobileClientConfig `yaml:"mobile"`
+	BaseURL     string              `yaml:"base_url"`
+	InternalURL string              `yaml:"internal_url"`
+	Web         WebClientConfig     `yaml:"web"`
+	Mobile      MobileClientConfig  `yaml:"mobile"`
+	Admin       KeycloakAdminConfig `yaml:"admin"`
+}
+
+type KeycloakAdminConfig struct {
+	Username string `yaml:"username" env:"KEYCLOAK_ADMIN_USERNAME" env-default:"admin"`
+	Password string `yaml:"password" env:"KEYCLOAK_ADMIN_PASSWORD" env-required:"true"`
 }
 
 type WebClientConfig struct {

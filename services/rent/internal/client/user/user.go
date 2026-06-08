@@ -36,3 +36,12 @@ func (c *Client) GetUserProfileByID(ctx context.Context, userID string) (*pb.Pub
 	}
 	return resp, nil
 }
+
+// GetUserPhone возвращает номер телефона пользователя по internal UUID.
+func (c *Client) GetUserPhone(ctx context.Context, userID string) (string, error) {
+	resp, err := c.client.GetUserPhone(ctx, &pb.GetUserPhoneRequest{Id: userID})
+	if err != nil {
+		return "", fmt.Errorf("UserService.GetUserPhone: %w", err)
+	}
+	return resp.Phone, nil
+}

@@ -13,6 +13,8 @@ import (
 )
 
 const stateKeyPrefix = "oauth_state:"
+const userSessionsPrefix = "user_sessions:"
+const userSessionsTTL = 30 * 24 * time.Hour // максимальный TTL сессии (mobile)
 
 type SessionRepository struct {
 	client *redis.Client
@@ -88,6 +90,32 @@ func (r *SessionRepository) Delete(ctx context.Context, sessionID string) error 
 		return fmt.Errorf("%s: %w", op, err)
 	}
 	return nil
+}
+
+// AddUserSession добавляет sessionID в set сессий пользователя.
+func (r *SessionRepository) AddUserSession(ctx context.Context, userID, sessionID string) error {
+	key := userSessionsPrefix + userID
+	pipe := r.client.Pipeline()
+	pipe.SAdd(ctx, key, sessionID)
+	pipe.Expire(ctx, key, userSessionsTTL)
+	_, err := pipe.Exec(ctx)
+	return err
+}
+
+// RemoveUserSession удаляет sessionID из set сессий пользователя (при логауте с одного устройства).
+func (r *SessionRepository) RemoveUserSession(ctx context.Context, userID, sessionID string) error {
+	return r.client.SRem(ctx, userSessionsPrefix+userID, sessionID).Err()
+}
+
+// DeleteAllUserSessions удаляет все сессии пользователя (при блокировке).
+func (r *SessionRepository) DeleteAllUserSessions(ctx context.Context, userID string) error {
+	key := userSessionsPrefix + userID
+	sessionIDs, err := r.client.SMembers(ctx, key).Result()
+	if err != nil || len(sessionIDs) == 0 {
+		return err
+	}
+	keys := append(sessionIDs, key)
+	return r.client.Del(ctx, keys...).Err()
 }
 
 // SaveState сохраняет OAuth state для CSRF-защиты

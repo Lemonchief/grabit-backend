@@ -32,6 +32,7 @@ type User struct {
 	CreatedAt             time.Time
 	UpdatedAt             time.Time
 	DeletedAt             *time.Time
+	BlockedAt             *time.Time
 }
 
 // IsProfileComplete — единый критерий завершённости профиля.
@@ -50,6 +51,7 @@ func (u *User) IsPremium() bool {
 var ErrNotFound = errors.New("user not found")
 var ErrUsernameTaken = errors.New("username already taken")
 var ErrDeleted = errors.New("user account is deleted")
+var ErrBlocked = errors.New("user account is blocked")
 
 type CompleteProfileParams struct {
 	Username  string
@@ -92,7 +94,7 @@ func (r *UserRepository) Upsert(ctx context.Context, keycloakID uuid.UUID, email
 		          avg_rating_as_owner, review_count_as_owner,
 		          avg_rating_as_renter, review_count_as_renter,
 		          subscription_tier, subscription_expires_at,
-		          created_at, updated_at, deleted_at
+		          created_at, updated_at, deleted_at, blocked_at
 	`
 
 	u, err := r.scanUser(ctx, op, r.db.QueryRow(ctx, query, keycloakID, email, language))
@@ -101,6 +103,9 @@ func (r *UserRepository) Upsert(ctx context.Context, keycloakID uuid.UUID, email
 	}
 	if u.DeletedAt != nil {
 		return nil, ErrDeleted
+	}
+	if u.BlockedAt != nil {
+		return nil, ErrBlocked
 	}
 	return u, nil
 }
@@ -115,7 +120,7 @@ func (r *UserRepository) GetByKeycloakID(ctx context.Context, keycloakID uuid.UU
 		       avg_rating_as_owner, review_count_as_owner,
 		       avg_rating_as_renter, review_count_as_renter,
 		       subscription_tier, subscription_expires_at,
-		       created_at, updated_at, deleted_at
+		       created_at, updated_at, deleted_at, blocked_at
 		FROM users
 		WHERE keycloak_id = $1 AND deleted_at IS NULL
 	`
@@ -133,7 +138,7 @@ func (r *UserRepository) GetByID(ctx context.Context, id uuid.UUID) (*User, erro
 		       avg_rating_as_owner, review_count_as_owner,
 		       avg_rating_as_renter, review_count_as_renter,
 		       subscription_tier, subscription_expires_at,
-		       created_at, updated_at, deleted_at
+		       created_at, updated_at, deleted_at, blocked_at
 		FROM users
 		WHERE id = $1 AND deleted_at IS NULL
 	`
@@ -151,7 +156,7 @@ func (r *UserRepository) GetByUsername(ctx context.Context, username string) (*U
 		       avg_rating_as_owner, review_count_as_owner,
 		       avg_rating_as_renter, review_count_as_renter,
 		       subscription_tier, subscription_expires_at,
-		       created_at, updated_at, deleted_at
+		       created_at, updated_at, deleted_at, blocked_at
 		FROM users
 		WHERE username = $1 AND deleted_at IS NULL
 	`
@@ -193,7 +198,7 @@ func (r *UserRepository) CompleteProfile(ctx context.Context, keycloakID uuid.UU
 		          avg_rating_as_owner, review_count_as_owner,
 		          avg_rating_as_renter, review_count_as_renter,
 		          subscription_tier, subscription_expires_at,
-		          created_at, updated_at, deleted_at
+		          created_at, updated_at, deleted_at, blocked_at
 	`
 
 	return r.scanUser(ctx, op, r.db.QueryRow(ctx, query,
@@ -220,7 +225,7 @@ func (r *UserRepository) UpdateProfile(ctx context.Context, keycloakID uuid.UUID
 		          avg_rating_as_owner, review_count_as_owner,
 		          avg_rating_as_renter, review_count_as_renter,
 		          subscription_tier, subscription_expires_at,
-		          created_at, updated_at, deleted_at
+		          created_at, updated_at, deleted_at, blocked_at
 	`
 
 	return r.scanUser(ctx, op, r.db.QueryRow(ctx, query,
@@ -240,7 +245,7 @@ func (r *UserRepository) UpdateAvatarKey(ctx context.Context, keycloakID uuid.UU
 		          avg_rating_as_owner, review_count_as_owner,
 		          avg_rating_as_renter, review_count_as_renter,
 		          subscription_tier, subscription_expires_at,
-		          created_at, updated_at, deleted_at
+		          created_at, updated_at, deleted_at, blocked_at
 	`
 
 	return r.scanUser(ctx, op, r.db.QueryRow(ctx, query, avatarKey, keycloakID))
@@ -328,7 +333,7 @@ func (r *UserRepository) UpdateLanguage(ctx context.Context, keycloakID uuid.UUI
 		          avg_rating_as_owner, review_count_as_owner,
 		          avg_rating_as_renter, review_count_as_renter,
 		          subscription_tier, subscription_expires_at,
-		          created_at, updated_at, deleted_at
+		          created_at, updated_at, deleted_at, blocked_at
 	`
 
 	return r.scanUser(ctx, op, r.db.QueryRow(ctx, query, language, keycloakID))
@@ -381,6 +386,161 @@ func (r *UserRepository) ResetExpiredSubscriptions(ctx context.Context) ([]uuid.
 	return ids, rows.Err()
 }
 
+// ─── Admin methods ────────────────────────────────────────────────────────────
+
+// ListUsers возвращает всех пользователей (включая удалённых и заблокированных) для admin-панели.
+func (r *UserRepository) ListUsers(ctx context.Context, limit, offset int) ([]User, int64, error) {
+	const op = "postgres.UserRepository.ListUsers"
+
+	rows, err := r.db.Query(ctx, `
+		SELECT id, keycloak_id, email, username, first_name, last_name,
+		       gender, birth_date, phone, language, avatar_key,
+		       avg_rating_as_owner, review_count_as_owner,
+		       avg_rating_as_renter, review_count_as_renter,
+		       subscription_tier, subscription_expires_at,
+		       created_at, updated_at, deleted_at, blocked_at
+		FROM users
+		ORDER BY created_at DESC
+		LIMIT $1 OFFSET $2`, limit, offset)
+	if err != nil {
+		return nil, 0, fmt.Errorf("%s: %w", op, err)
+	}
+	defer rows.Close()
+
+	var users []User
+	for rows.Next() {
+		var u User
+		if err = rows.Scan(
+			&u.ID, &u.KeycloakID, &u.Email,
+			&u.Username, &u.FirstName, &u.LastName,
+			&u.Gender, &u.BirthDate, &u.Phone, &u.Language, &u.AvatarKey,
+			&u.AvgRatingAsOwner, &u.ReviewCountAsOwner,
+			&u.AvgRatingAsRenter, &u.ReviewCountAsRenter,
+			&u.SubscriptionTier, &u.SubscriptionExpiresAt,
+			&u.CreatedAt, &u.UpdatedAt, &u.DeletedAt, &u.BlockedAt,
+		); err != nil {
+			return nil, 0, fmt.Errorf("%s: scan: %w", op, err)
+		}
+		users = append(users, u)
+	}
+	if err = rows.Err(); err != nil {
+		return nil, 0, fmt.Errorf("%s: rows: %w", op, err)
+	}
+
+	var total int64
+	if err = r.db.QueryRow(ctx, `SELECT COUNT(*) FROM users`).Scan(&total); err != nil {
+		return nil, 0, fmt.Errorf("%s: count: %w", op, err)
+	}
+	return users, total, nil
+}
+
+// BlockUser выставляет blocked_at = NOW() для пользователя по internal UUID.
+func (r *UserRepository) BlockUser(ctx context.Context, id uuid.UUID) error {
+	const op = "postgres.UserRepository.BlockUser"
+	tag, err := r.db.Exec(ctx,
+		`UPDATE users SET blocked_at = NOW(), updated_at = NOW() WHERE id = $1 AND deleted_at IS NULL`,
+		id)
+	if err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+	if tag.RowsAffected() == 0 {
+		return fmt.Errorf("%s: %w", op, ErrNotFound)
+	}
+	return nil
+}
+
+// UnblockUser сбрасывает blocked_at = NULL для пользователя по internal UUID.
+func (r *UserRepository) UnblockUser(ctx context.Context, id uuid.UUID) error {
+	const op = "postgres.UserRepository.UnblockUser"
+	tag, err := r.db.Exec(ctx,
+		`UPDATE users SET blocked_at = NULL, updated_at = NOW() WHERE id = $1 AND deleted_at IS NULL`,
+		id)
+	if err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+	if tag.RowsAffected() == 0 {
+		return fmt.Errorf("%s: %w", op, ErrNotFound)
+	}
+	return nil
+}
+
+// CountUsersCreatedAfter возвращает кол-во пользователей, зарегистрированных после указанного времени.
+func (r *UserRepository) CountUsersCreatedAfter(ctx context.Context, t time.Time) (int64, error) {
+	const op = "postgres.UserRepository.CountUsersCreatedAfter"
+	var count int64
+	err := r.db.QueryRow(ctx,
+		`SELECT COUNT(*) FROM users WHERE created_at >= $1 AND deleted_at IS NULL`, t,
+	).Scan(&count)
+	if err != nil {
+		return 0, fmt.Errorf("%s: %w", op, err)
+	}
+	return count, nil
+}
+
+// CountBlockedUsers возвращает кол-во активных (не удалённых) заблокированных пользователей.
+func (r *UserRepository) CountBlockedUsers(ctx context.Context) (int64, error) {
+	const op = "postgres.UserRepository.CountBlockedUsers"
+	var count int64
+	err := r.db.QueryRow(ctx,
+		`SELECT COUNT(*) FROM users WHERE blocked_at IS NOT NULL AND deleted_at IS NULL`,
+	).Scan(&count)
+	if err != nil {
+		return 0, fmt.Errorf("%s: %w", op, err)
+	}
+	return count, nil
+}
+
+// CountDeletedUsers возвращает кол-во мягко удалённых пользователей.
+func (r *UserRepository) CountDeletedUsers(ctx context.Context) (int64, error) {
+	const op = "postgres.UserRepository.CountDeletedUsers"
+	var count int64
+	err := r.db.QueryRow(ctx,
+		`SELECT COUNT(*) FROM users WHERE deleted_at IS NOT NULL`,
+	).Scan(&count)
+	if err != nil {
+		return 0, fmt.Errorf("%s: %w", op, err)
+	}
+	return count, nil
+}
+
+// AdminSetPremium устанавливает подписку по internal UUID.
+// tier: "premium"|"free", expiresAt: nil для "free".
+func (r *UserRepository) AdminSetPremium(ctx context.Context, id uuid.UUID, tier string, expiresAt *time.Time) error {
+	const op = "postgres.UserRepository.AdminSetPremium"
+
+	tag, err := r.db.Exec(ctx,
+		`UPDATE users SET subscription_tier=$2, subscription_expires_at=$3, updated_at=NOW()
+		 WHERE id=$1 AND deleted_at IS NULL`,
+		id, tier, expiresAt)
+	if err != nil {
+		return fmt.Errorf("%s: %w", op, err)
+	}
+	if tag.RowsAffected() == 0 {
+		return fmt.Errorf("%s: %w", op, ErrNotFound)
+	}
+	return nil
+}
+
+// GetPhone возвращает номер телефона пользователя по internal UUID.
+func (r *UserRepository) GetPhone(ctx context.Context, id uuid.UUID) (string, error) {
+	const op = "postgres.UserRepository.GetPhone"
+
+	var phone *string
+	err := r.db.QueryRow(ctx,
+		`SELECT phone FROM users WHERE id = $1 AND deleted_at IS NULL`, id,
+	).Scan(&phone)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", fmt.Errorf("%s: %w", op, ErrNotFound)
+	}
+	if err != nil {
+		return "", fmt.Errorf("%s: %w", op, err)
+	}
+	if phone == nil {
+		return "", nil
+	}
+	return *phone, nil
+}
+
 // ─── helpers ─────────────────────────────────────────────────────────────────
 
 func (r *UserRepository) scanUser(ctx context.Context, op string, row pgx.Row) (*User, error) {
@@ -392,7 +552,7 @@ func (r *UserRepository) scanUser(ctx context.Context, op string, row pgx.Row) (
 		&u.AvgRatingAsOwner, &u.ReviewCountAsOwner,
 		&u.AvgRatingAsRenter, &u.ReviewCountAsRenter,
 		&u.SubscriptionTier, &u.SubscriptionExpiresAt,
-		&u.CreatedAt, &u.UpdatedAt, &u.DeletedAt,
+		&u.CreatedAt, &u.UpdatedAt, &u.DeletedAt, &u.BlockedAt,
 	)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, fmt.Errorf("%s: %w", op, ErrNotFound)

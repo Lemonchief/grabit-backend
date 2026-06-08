@@ -26,6 +26,15 @@ var publicMethods = map[string]bool{
 	"/user.v1.UserService/CheckUsername":      true,
 	"/user.v1.UserService/GetUserProfileByID": true,
 	"/user.v1.UserService/GetContactByUserID": true,
+	// Admin методы — авторизация проверяется в BFF (роль grabit-admin в JWT).
+	"/user.v1.UserService/AdminListUsers":     true,
+	"/user.v1.UserService/AdminGetUserRecord": true,
+	"/user.v1.UserService/AdminBlockUser":     true,
+	"/user.v1.UserService/AdminUnblockUser":   true,
+	"/user.v1.UserService/AdminGetUserStats":  true,
+	"/user.v1.UserService/AdminSetPremium":    true,
+	// Internal: вызывается Rent Service без JWT.
+	"/user.v1.UserService/GetUserPhone": true,
 }
 
 // AuthInterceptor валидирует JWT через JWKS Keycloak для защищённых методов.
