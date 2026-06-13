@@ -1078,46 +1078,68 @@ func (r *Repository) CreateReview(ctx context.Context, p CreateReviewParams) (*R
 	return &rev, nil
 }
 
-type ListReviewsParams struct {
-	ListingID *uuid.UUID
-	TargetID  *uuid.UUID
-	Page      int32
-	PageSize  int32
-}
-
-func (r *Repository) ListReviews(ctx context.Context, p ListReviewsParams) ([]Review, int64, error) {
-	if p.PageSize <= 0 {
-		p.PageSize = 20
+func (r *Repository) ListListingReviews(ctx context.Context, listingID uuid.UUID, page, pageSize int32) ([]Review, int64, error) {
+	if pageSize <= 0 {
+		pageSize = 20
 	}
-	if p.Page <= 0 {
-		p.Page = 1
+	if page <= 0 {
+		page = 1
 	}
-	offset := (p.Page - 1) * p.PageSize
+	offset := (page - 1) * pageSize
 
 	rows, err := r.db.Query(ctx, `
 		SELECT id, booking_id, listing_id, author_id, target_id,
 		       review_type, rating, comment, author_is_premium, created_at,
 		       COUNT(*) OVER() AS total
 		FROM reviews
-		WHERE ($1::uuid IS NULL OR listing_id = $1)
-		  AND ($2::uuid IS NULL OR target_id  = $2)
+		WHERE listing_id = $1 AND review_type = 'renter_to_listing'
 		ORDER BY created_at DESC
-		LIMIT $3 OFFSET $4`,
-		p.ListingID, p.TargetID, p.PageSize, offset)
+		LIMIT $2 OFFSET $3`,
+		listingID, pageSize, offset)
 	if err != nil {
-		return nil, 0, fmt.Errorf("ListReviews: %w", err)
+		return nil, 0, fmt.Errorf("ListListingReviews: %w", err)
 	}
 	defer rows.Close()
 
+	return scanReviews(rows)
+}
+
+func (r *Repository) ListUserReviews(ctx context.Context, userID uuid.UUID, page, pageSize int32) ([]Review, int64, error) {
+	if pageSize <= 0 {
+		pageSize = 20
+	}
+	if page <= 0 {
+		page = 1
+	}
+	offset := (page - 1) * pageSize
+
+	rows, err := r.db.Query(ctx, `
+		SELECT id, booking_id, listing_id, author_id, target_id,
+		       review_type, rating, comment, author_is_premium, created_at,
+		       COUNT(*) OVER() AS total
+		FROM reviews
+		WHERE target_id = $1 AND review_type = 'owner_to_renter'
+		ORDER BY created_at DESC
+		LIMIT $2 OFFSET $3`,
+		userID, pageSize, offset)
+	if err != nil {
+		return nil, 0, fmt.Errorf("ListUserReviews: %w", err)
+	}
+	defer rows.Close()
+
+	return scanReviews(rows)
+}
+
+func scanReviews(rows pgx.Rows) ([]Review, int64, error) {
 	var reviews []Review
 	var total int64
 	for rows.Next() {
 		var rv Review
-		if err = rows.Scan(
+		if err := rows.Scan(
 			&rv.ID, &rv.BookingID, &rv.ListingID, &rv.AuthorID, &rv.TargetID,
 			&rv.ReviewType, &rv.Rating, &rv.Comment, &rv.AuthorIsPremium, &rv.CreatedAt, &total,
 		); err != nil {
-			return nil, 0, fmt.Errorf("ListReviews scan: %w", err)
+			return nil, 0, fmt.Errorf("scanReviews: %w", err)
 		}
 		reviews = append(reviews, rv)
 	}

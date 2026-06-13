@@ -75,7 +75,8 @@ type RentRepository interface {
 
 	// Reviews
 	CreateReview(ctx context.Context, p postgres.CreateReviewParams) (*postgres.Review, error)
-	ListReviews(ctx context.Context, p postgres.ListReviewsParams) ([]postgres.Review, int64, error)
+	ListListingReviews(ctx context.Context, listingID uuid.UUID, page, pageSize int32) ([]postgres.Review, int64, error)
+	ListUserReviews(ctx context.Context, userID uuid.UUID, page, pageSize int32) ([]postgres.Review, int64, error)
 	UpdateListingRating(ctx context.Context, listingID uuid.UUID, newAvg float64, newCount int32) error
 
 	// Premium
@@ -946,19 +947,11 @@ func (s *RentService) CreateReview(ctx context.Context, callerID uuid.UUID, book
 }
 
 func (s *RentService) GetListingReviews(ctx context.Context, listingID uuid.UUID, page, pageSize int32) ([]postgres.Review, int64, error) {
-	return s.repo.ListReviews(ctx, postgres.ListReviewsParams{
-		ListingID: &listingID,
-		Page:      page,
-		PageSize:  pageSize,
-	})
+	return s.repo.ListListingReviews(ctx, listingID, page, pageSize)
 }
 
 func (s *RentService) GetUserReviews(ctx context.Context, userID uuid.UUID, page, pageSize int32) ([]postgres.Review, int64, error) {
-	return s.repo.ListReviews(ctx, postgres.ListReviewsParams{
-		TargetID: &userID,
-		Page:     page,
-		PageSize: pageSize,
-	})
+	return s.repo.ListUserReviews(ctx, userID, page, pageSize)
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════

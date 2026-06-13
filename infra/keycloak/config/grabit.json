@@ -418,7 +418,7 @@
     } ],
     "disableableCredentialTypes" : [ ],
     "requiredActions" : [ ],
-    "realmRoles" : [ "default-roles-grabit" ],
+    "realmRoles" : [ "default-roles-grabit", "grabit-admin" ],
     "clientRoles" : {
       "realm-management" : [ "realm-admin" ]
     },
