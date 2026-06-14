@@ -3973,6 +3973,17 @@ paths:
         in: query
         name: page_size
         type: integer
+      - description: 'Сортировка: new|old|high|low (default: new)'
+        in: query
+        name: sort
+        type: string
+      - collectionFormat: multi
+        description: Фильтр по рейтингу (1-5, multi)
+        in: query
+        items:
+          type: integer
+        name: rating
+        type: array
       produces:
       - application/json
       responses:
@@ -3985,6 +3996,10 @@ paths:
                 data:
                   $ref: '#/definitions/http.GetReviewsResp'
               type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
         "404":
           description: Not Found
           schema:
@@ -4090,6 +4105,17 @@ paths:
         in: query
         name: page_size
         type: integer
+      - description: 'Сортировка: new|old|high|low (default: new)'
+        in: query
+        name: sort
+        type: string
+      - collectionFormat: multi
+        description: Фильтр по рейтингу (1-5, multi)
+        in: query
+        items:
+          type: integer
+        name: rating
+        type: array
       produces:
       - application/json
       responses:
@@ -4102,6 +4128,10 @@ paths:
                 data:
                   $ref: '#/definitions/http.GetReviewsResp'
               type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
         "404":
           description: Not Found
           schema:
@@ -6602,6 +6632,17 @@ paths:
         in: query
         name: page_size
         type: integer
+      - description: 'Сортировка: new|old|high|low (default: new)'
+        in: query
+        name: sort
+        type: string
+      - collectionFormat: multi
+        description: Фильтр по рейтингу (1-5, multi)
+        in: query
+        items:
+          type: integer
+        name: rating
+        type: array
       produces:
       - application/json
       responses:
@@ -6614,6 +6655,10 @@ paths:
                 data:
                   $ref: '#/definitions/http.GetReviewsResp'
               type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
         "404":
           description: Not Found
           schema:
@@ -6719,6 +6764,17 @@ paths:
         in: query
         name: page_size
         type: integer
+      - description: 'Сортировка: new|old|high|low (default: new)'
+        in: query
+        name: sort
+        type: string
+      - collectionFormat: multi
+        description: Фильтр по рейтингу (1-5, multi)
+        in: query
+        items:
+          type: integer
+        name: rating
+        type: array
       produces:
       - application/json
       responses:
@@ -6731,6 +6787,10 @@ paths:
                 data:
                   $ref: '#/definitions/http.GetReviewsResp'
               type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
         "404":
           description: Not Found
           schema:

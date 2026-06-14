@@ -3580,6 +3580,8 @@ type GetListingReviewsRequest struct {
 	ListingId     string                 `protobuf:"bytes,1,opt,name=listing_id,json=listingId,proto3" json:"listing_id,omitempty"`
 	Page          int32                  `protobuf:"varint,2,opt,name=page,proto3" json:"page,omitempty"`
 	PageSize      int32                  `protobuf:"varint,3,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	Sort          string                 `protobuf:"bytes,4,opt,name=sort,proto3" json:"sort,omitempty"`                                             // new|old|high|low, default: new
+	RatingFilter  []int32                `protobuf:"varint,5,rep,packed,name=rating_filter,json=ratingFilter,proto3" json:"rating_filter,omitempty"` // 1-5; empty = all
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3635,11 +3637,27 @@ func (x *GetListingReviewsRequest) GetPageSize() int32 {
 	return 0
 }
 
+func (x *GetListingReviewsRequest) GetSort() string {
+	if x != nil {
+		return x.Sort
+	}
+	return ""
+}
+
+func (x *GetListingReviewsRequest) GetRatingFilter() []int32 {
+	if x != nil {
+		return x.RatingFilter
+	}
+	return nil
+}
+
 type GetUserReviewsRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"` // internal user UUID
 	Page          int32                  `protobuf:"varint,2,opt,name=page,proto3" json:"page,omitempty"`
 	PageSize      int32                  `protobuf:"varint,3,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	Sort          string                 `protobuf:"bytes,4,opt,name=sort,proto3" json:"sort,omitempty"`                                             // new|old|high|low, default: new
+	RatingFilter  []int32                `protobuf:"varint,5,rep,packed,name=rating_filter,json=ratingFilter,proto3" json:"rating_filter,omitempty"` // 1-5; empty = all
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3693,6 +3711,20 @@ func (x *GetUserReviewsRequest) GetPageSize() int32 {
 		return x.PageSize
 	}
 	return 0
+}
+
+func (x *GetUserReviewsRequest) GetSort() string {
+	if x != nil {
+		return x.Sort
+	}
+	return ""
+}
+
+func (x *GetUserReviewsRequest) GetRatingFilter() []int32 {
+	if x != nil {
+		return x.RatingFilter
+	}
+	return nil
 }
 
 type ReviewResponse struct {
@@ -5282,16 +5314,20 @@ const file_rent_proto_rawDesc = "" +
 	"\x06rating\x18\x03 \x01(\x05R\x06rating\x12\x1d\n" +
 	"\acomment\x18\x04 \x01(\tH\x00R\acomment\x88\x01\x01B\n" +
 	"\n" +
-	"\b_comment\"j\n" +
+	"\b_comment\"\xa3\x01\n" +
 	"\x18GetListingReviewsRequest\x12\x1d\n" +
 	"\n" +
 	"listing_id\x18\x01 \x01(\tR\tlistingId\x12\x12\n" +
 	"\x04page\x18\x02 \x01(\x05R\x04page\x12\x1b\n" +
-	"\tpage_size\x18\x03 \x01(\x05R\bpageSize\"a\n" +
+	"\tpage_size\x18\x03 \x01(\x05R\bpageSize\x12\x12\n" +
+	"\x04sort\x18\x04 \x01(\tR\x04sort\x12#\n" +
+	"\rrating_filter\x18\x05 \x03(\x05R\fratingFilter\"\x9a\x01\n" +
 	"\x15GetUserReviewsRequest\x12\x17\n" +
 	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x12\n" +
 	"\x04page\x18\x02 \x01(\x05R\x04page\x12\x1b\n" +
-	"\tpage_size\x18\x03 \x01(\x05R\bpageSize\"\xf2\x02\n" +
+	"\tpage_size\x18\x03 \x01(\x05R\bpageSize\x12\x12\n" +
+	"\x04sort\x18\x04 \x01(\tR\x04sort\x12#\n" +
+	"\rrating_filter\x18\x05 \x03(\x05R\fratingFilter\"\xf2\x02\n" +
 	"\x0eReviewResponse\x12\x1b\n" +
 	"\treview_id\x18\x01 \x01(\tR\breviewId\x12\x1d\n" +
 	"\n" +

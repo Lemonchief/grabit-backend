@@ -456,15 +456,19 @@ message CreateReviewRequest {
 }
 
 message GetListingReviewsRequest {
-  string listing_id = 1;
-  int32  page       = 2;
-  int32  page_size  = 3;
+  string         listing_id    = 1;
+  int32          page          = 2;
+  int32          page_size     = 3;
+  string         sort          = 4; // new|old|high|low, default: new
+  repeated int32 rating_filter = 5; // 1-5; empty = all
 }
 
 message GetUserReviewsRequest {
-  string user_id   = 1;  // internal user UUID
-  int32  page      = 2;
-  int32  page_size = 3;
+  string         user_id       = 1;  // internal user UUID
+  int32          page          = 2;
+  int32          page_size     = 3;
+  string         sort          = 4; // new|old|high|low, default: new
+  repeated int32 rating_filter = 5; // 1-5; empty = all
 }
 
 message ReviewResponse {

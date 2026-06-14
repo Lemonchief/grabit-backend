@@ -49,8 +49,8 @@ type RentServiceServer interface {
 	RejectExtension(ctx context.Context, callerID, bookingID uuid.UUID) (*postgres.BookingExtension, error)
 	MarkNoShow(ctx context.Context, callerID, bookingID uuid.UUID) (*postgres.Booking, error)
 	CreateReview(ctx context.Context, callerID uuid.UUID, bookingID uuid.UUID, reviewType string, rating int32, comment string) (*postgres.Review, error)
-	GetListingReviews(ctx context.Context, listingID uuid.UUID, page, pageSize int32) ([]postgres.Review, int64, error)
-	GetUserReviews(ctx context.Context, userID uuid.UUID, page, pageSize int32) ([]postgres.Review, int64, error)
+	GetListingReviews(ctx context.Context, listingID uuid.UUID, page, pageSize int32, sort string, ratingFilter []int32) ([]postgres.Review, int64, error)
+	GetUserReviews(ctx context.Context, userID uuid.UUID, page, pageSize int32, sort string, ratingFilter []int32) ([]postgres.Review, int64, error)
 	ReplaceAttributes(ctx context.Context, listingID uuid.UUID, attrs []postgres.ListingAttribute) error
 	// Admin methods
 	AdminGetListing(ctx context.Context, listingID uuid.UUID) (*postgres.Listing, error)
@@ -676,7 +676,12 @@ func (h *Handler) GetListingReviews(ctx context.Context, req *pb.GetListingRevie
 	if err != nil {
 		return nil, status.Error(codes.InvalidArgument, "invalid listing_id")
 	}
-	reviews, total, err := h.svc.GetListingReviews(ctx, listingID, req.Page, req.PageSize)
+	for _, r := range req.RatingFilter {
+		if r < 1 || r > 5 {
+			return nil, status.Error(codes.InvalidArgument, "rating_filter values must be between 1 and 5")
+		}
+	}
+	reviews, total, err := h.svc.GetListingReviews(ctx, listingID, req.Page, req.PageSize, req.Sort, req.RatingFilter)
 	if err != nil {
 		return nil, h.internalErr("GetListingReviews", err)
 	}
@@ -688,7 +693,12 @@ func (h *Handler) GetUserReviews(ctx context.Context, req *pb.GetUserReviewsRequ
 	if err != nil {
 		return nil, status.Error(codes.InvalidArgument, "invalid user_id")
 	}
-	reviews, total, err := h.svc.GetUserReviews(ctx, userID, req.Page, req.PageSize)
+	for _, r := range req.RatingFilter {
+		if r < 1 || r > 5 {
+			return nil, status.Error(codes.InvalidArgument, "rating_filter values must be between 1 and 5")
+		}
+	}
+	reviews, total, err := h.svc.GetUserReviews(ctx, userID, req.Page, req.PageSize, req.Sort, req.RatingFilter)
 	if err != nil {
 		return nil, h.internalErr("GetUserReviews", err)
 	}

@@ -1257,7 +1257,20 @@ func (r *Repository) CreateReview(ctx context.Context, p CreateReviewParams) (*R
 	return &rev, nil
 }
 
-func (r *Repository) ListListingReviews(ctx context.Context, listingID uuid.UUID, page, pageSize int32) ([]Review, int64, error) {
+func reviewsOrderBy(sort string) string {
+	switch sort {
+	case "old":
+		return "ORDER BY created_at ASC"
+	case "high":
+		return "ORDER BY rating DESC, created_at DESC"
+	case "low":
+		return "ORDER BY rating ASC, created_at DESC"
+	default:
+		return "ORDER BY created_at DESC"
+	}
+}
+
+func (r *Repository) ListListingReviews(ctx context.Context, listingID uuid.UUID, page, pageSize int32, sort string, ratingFilter []int32) ([]Review, int64, error) {
 	if pageSize <= 0 {
 		pageSize = 20
 	}
@@ -1266,15 +1279,33 @@ func (r *Repository) ListListingReviews(ctx context.Context, listingID uuid.UUID
 	}
 	offset := (page - 1) * pageSize
 
-	rows, err := r.db.Query(ctx, `
-		SELECT id, booking_id, listing_id, author_id, target_id,
-		       review_type, rating, comment, author_is_premium, created_at,
-		       COUNT(*) OVER() AS total
-		FROM reviews
-		WHERE listing_id = $1 AND review_type = 'renter_to_listing'
-		ORDER BY created_at DESC
-		LIMIT $2 OFFSET $3`,
-		listingID, pageSize, offset)
+	var (
+		query string
+		args  []any
+	)
+	if len(ratingFilter) > 0 {
+		query = fmt.Sprintf(`
+			SELECT id, booking_id, listing_id, author_id, target_id,
+			       review_type, rating, comment, author_is_premium, created_at,
+			       COUNT(*) OVER() AS total
+			FROM reviews
+			WHERE listing_id = $1 AND review_type = 'renter_to_listing' AND rating = ANY($4)
+			%s
+			LIMIT $2 OFFSET $3`, reviewsOrderBy(sort))
+		args = []any{listingID, pageSize, offset, ratingFilter}
+	} else {
+		query = fmt.Sprintf(`
+			SELECT id, booking_id, listing_id, author_id, target_id,
+			       review_type, rating, comment, author_is_premium, created_at,
+			       COUNT(*) OVER() AS total
+			FROM reviews
+			WHERE listing_id = $1 AND review_type = 'renter_to_listing'
+			%s
+			LIMIT $2 OFFSET $3`, reviewsOrderBy(sort))
+		args = []any{listingID, pageSize, offset}
+	}
+
+	rows, err := r.db.Query(ctx, query, args...)
 	if err != nil {
 		return nil, 0, fmt.Errorf("ListListingReviews: %w", err)
 	}
@@ -1283,7 +1314,7 @@ func (r *Repository) ListListingReviews(ctx context.Context, listingID uuid.UUID
 	return scanReviews(rows)
 }
 
-func (r *Repository) ListUserReviews(ctx context.Context, userID uuid.UUID, page, pageSize int32) ([]Review, int64, error) {
+func (r *Repository) ListUserReviews(ctx context.Context, userID uuid.UUID, page, pageSize int32, sort string, ratingFilter []int32) ([]Review, int64, error) {
 	if pageSize <= 0 {
 		pageSize = 20
 	}
@@ -1292,15 +1323,33 @@ func (r *Repository) ListUserReviews(ctx context.Context, userID uuid.UUID, page
 	}
 	offset := (page - 1) * pageSize
 
-	rows, err := r.db.Query(ctx, `
-		SELECT id, booking_id, listing_id, author_id, target_id,
-		       review_type, rating, comment, author_is_premium, created_at,
-		       COUNT(*) OVER() AS total
-		FROM reviews
-		WHERE target_id = $1 AND review_type = 'owner_to_renter'
-		ORDER BY created_at DESC
-		LIMIT $2 OFFSET $3`,
-		userID, pageSize, offset)
+	var (
+		query string
+		args  []any
+	)
+	if len(ratingFilter) > 0 {
+		query = fmt.Sprintf(`
+			SELECT id, booking_id, listing_id, author_id, target_id,
+			       review_type, rating, comment, author_is_premium, created_at,
+			       COUNT(*) OVER() AS total
+			FROM reviews
+			WHERE target_id = $1 AND review_type = 'owner_to_renter' AND rating = ANY($4)
+			%s
+			LIMIT $2 OFFSET $3`, reviewsOrderBy(sort))
+		args = []any{userID, pageSize, offset, ratingFilter}
+	} else {
+		query = fmt.Sprintf(`
+			SELECT id, booking_id, listing_id, author_id, target_id,
+			       review_type, rating, comment, author_is_premium, created_at,
+			       COUNT(*) OVER() AS total
+			FROM reviews
+			WHERE target_id = $1 AND review_type = 'owner_to_renter'
+			%s
+			LIMIT $2 OFFSET $3`, reviewsOrderBy(sort))
+		args = []any{userID, pageSize, offset}
+	}
+
+	rows, err := r.db.Query(ctx, query, args...)
 	if err != nil {
 		return nil, 0, fmt.Errorf("ListUserReviews: %w", err)
 	}

@@ -1417,16 +1417,21 @@ func (h *RentHandler) CreateReview(w http.ResponseWriter, r *http.Request) {
 // @Param        id         path   string  true   "ID объявления"
 // @Param        page       query  int     false  "Страница"
 // @Param        page_size  query  int     false  "Размер страницы"
+// @Param        sort       query  string  false  "Сортировка: new|old|high|low (default: new)"
+// @Param        rating     query  []int   false  "Фильтр по рейтингу (1-5, multi)" collectionFormat(multi)
 // @Success      200  {object}  APIResponse{data=GetReviewsResp}
+// @Failure      400  {object}  ErrorResponse
 // @Failure      404  {object}  ErrorResponse
 // @Router       /web/rent/listings/{id}/reviews [get]
 // @Router       /mobile/rent/listings/{id}/reviews [get]
 func (h *RentHandler) GetListingReviews(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	resp, err := h.rent.GetListingReviews(r.Context(), &pb.GetListingReviewsRequest{
-		ListingId: r.PathValue("id"),
-		Page:      parseIntQ(q.Get("page"), 1),
-		PageSize:  parseIntQ(q.Get("page_size"), 20),
+		ListingId:    r.PathValue("id"),
+		Page:         parseIntQ(q.Get("page"), 1),
+		PageSize:     parseIntQ(q.Get("page_size"), 20),
+		Sort:         q.Get("sort"),
+		RatingFilter: parseIntSliceQ(q["rating"]),
 	})
 	if err != nil {
 		writeRentGRPCError(w, err)
@@ -1442,16 +1447,21 @@ func (h *RentHandler) GetListingReviews(w http.ResponseWriter, r *http.Request) 
 // @Param        userID     path   string  true   "ID пользователя (UUID)"
 // @Param        page       query  int     false  "Страница"
 // @Param        page_size  query  int     false  "Размер страницы"
+// @Param        sort       query  string  false  "Сортировка: new|old|high|low (default: new)"
+// @Param        rating     query  []int   false  "Фильтр по рейтингу (1-5, multi)" collectionFormat(multi)
 // @Success      200  {object}  APIResponse{data=GetReviewsResp}
+// @Failure      400  {object}  ErrorResponse
 // @Failure      404  {object}  ErrorResponse
 // @Router       /web/rent/users/{userID}/reviews [get]
 // @Router       /mobile/rent/users/{userID}/reviews [get]
 func (h *RentHandler) GetUserReviews(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	resp, err := h.rent.GetUserReviews(r.Context(), &pb.GetUserReviewsRequest{
-		UserId:   r.PathValue("userID"),
-		Page:     parseIntQ(q.Get("page"), 1),
-		PageSize: parseIntQ(q.Get("page_size"), 20),
+		UserId:       r.PathValue("userID"),
+		Page:         parseIntQ(q.Get("page"), 1),
+		PageSize:     parseIntQ(q.Get("page_size"), 20),
+		Sort:         q.Get("sort"),
+		RatingFilter: parseIntSliceQ(q["rating"]),
 	})
 	if err != nil {
 		writeRentGRPCError(w, err)
@@ -1726,6 +1736,19 @@ func parseIntQ(s string, def int32) int32 {
 		return def
 	}
 	return int32(v)
+}
+
+func parseIntSliceQ(vals []string) []int32 {
+	if len(vals) == 0 {
+		return nil
+	}
+	out := make([]int32, 0, len(vals))
+	for _, s := range vals {
+		if v, err := strconv.Atoi(s); err == nil {
+			out = append(out, int32(v))
+		}
+	}
+	return out
 }
 
 func parseFloat(s string) *float64 {
