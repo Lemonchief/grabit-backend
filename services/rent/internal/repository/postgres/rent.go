@@ -106,6 +106,7 @@ type Booking struct {
 	RenterIsPremium  bool
 	OwnerPhone       string // заполняется сервисом при status in (approved,active,completed)
 	RenterPhone      string // заполняется сервисом при status in (approved,active,completed)
+	HasMyReview      bool
 }
 
 type BookingExtension struct {
@@ -144,6 +145,7 @@ type BookingListItem struct {
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
 	Listing         BookingListingInfo
+	HasMyReview     bool
 }
 
 type Review struct {
@@ -917,6 +919,7 @@ type ListBookingsParams struct {
 	Status    *string
 	Page      int32
 	PageSize  int32
+	CallerID  *uuid.UUID
 }
 
 func (r *Repository) ListBookings(ctx context.Context, p ListBookingsParams) ([]BookingListItem, int64, error) {
@@ -937,6 +940,11 @@ func (r *Repository) ListBookings(ctx context.Context, p ListBookingsParams) ([]
 		       (SELECT object_key FROM listing_media
 		        WHERE listing_id = l.id AND media_type = 'photo'
 		        ORDER BY sort_order ASC LIMIT 1) AS cover_key,
+		       COALESCE((
+		           SELECT TRUE FROM reviews
+		           WHERE booking_id = b.id AND author_id = $7
+		           LIMIT 1
+		       ), FALSE) AS has_my_review,
 		       COUNT(*) OVER() AS total
 		FROM bookings b
 		JOIN listings l ON l.id = b.listing_id
@@ -946,7 +954,7 @@ func (r *Repository) ListBookings(ctx context.Context, p ListBookingsParams) ([]
 		  AND ($4::text IS NULL OR b.status     = $4)
 		ORDER BY upper(b.booking_range) ASC
 		LIMIT $5 OFFSET $6`,
-		p.ListingID, p.RenterID, p.OwnerID, p.Status, p.PageSize, offset)
+		p.ListingID, p.RenterID, p.OwnerID, p.Status, p.PageSize, offset, p.CallerID)
 	if err != nil {
 		return nil, 0, fmt.Errorf("ListBookings: %w", err)
 	}
@@ -964,7 +972,7 @@ func (r *Repository) ListBookings(ctx context.Context, p ListBookingsParams) ([]
 			&b.Listing.OwnerID, &b.Listing.Title, &b.Listing.PricePerHour,
 			&b.Listing.Address, &b.Listing.Status,
 			&b.Listing.AvgRating, &b.Listing.ReviewCount, &b.Listing.OwnerIsPremium,
-			&coverKey, &total,
+			&coverKey, &b.HasMyReview, &total,
 		); err != nil {
 			return nil, 0, fmt.Errorf("ListBookings scan: %w", err)
 		}
@@ -975,6 +983,15 @@ func (r *Repository) ListBookings(ctx context.Context, p ListBookingsParams) ([]
 		items = append(items, b)
 	}
 	return items, total, rows.Err()
+}
+
+func (r *Repository) HasReview(ctx context.Context, bookingID, authorID uuid.UUID) (bool, error) {
+	var exists bool
+	err := r.db.QueryRow(ctx,
+		`SELECT EXISTS(SELECT 1 FROM reviews WHERE booking_id=$1 AND author_id=$2)`,
+		bookingID, authorID,
+	).Scan(&exists)
+	return exists, err
 }
 
 func (r *Repository) UpdateBookingStatus(ctx context.Context, bookingID uuid.UUID, status string, cancelledBy *string) (*Booking, error) {

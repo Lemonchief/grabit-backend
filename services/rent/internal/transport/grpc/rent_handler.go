@@ -852,6 +852,7 @@ func toBookingPB(b *postgres.Booking) *pb.BookingResponse {
 		CancelledBy:     b.CancelledBy,
 		TotalPrice:      b.TotalPrice,
 		RenterIsPremium: b.RenterIsPremium,
+		HasMyReview:     b.HasMyReview,
 		CreatedAt:       timestamppb.New(b.CreatedAt),
 		UpdatedAt:       timestamppb.New(b.UpdatedAt),
 	}
@@ -889,6 +890,7 @@ func toBookingListItemPB(b *postgres.BookingListItem) *pb.BookingListItem {
 		CancelledBy:     b.CancelledBy,
 		TotalPrice:      b.TotalPrice,
 		RenterIsPremium: b.RenterIsPremium,
+		HasMyReview:     b.HasMyReview,
 		CreatedAt:       timestamppb.New(b.CreatedAt),
 		UpdatedAt:       timestamppb.New(b.UpdatedAt),
 		Listing: &pb.BookingListingInfo{

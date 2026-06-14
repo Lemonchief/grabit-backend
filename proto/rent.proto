@@ -403,6 +403,7 @@ message BookingResponse {
   bool renter_is_premium           = 13;
   optional string owner_phone      = 14; // только при approved/active/completed
   optional string renter_phone     = 15; // только при approved/active/completed
+  bool has_my_review               = 16;
 }
 
 // BookingListingInfo — краткая информация об объявлении внутри списка бронирований.
@@ -433,6 +434,7 @@ message BookingListItem {
   google.protobuf.Timestamp updated_at = 10;
   BookingListingInfo listing   = 11;
   bool renter_is_premium       = 12;
+  bool has_my_review           = 13;
 }
 
 message GetBookingsResponse {

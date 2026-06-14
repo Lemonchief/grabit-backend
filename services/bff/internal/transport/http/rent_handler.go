@@ -285,6 +285,7 @@ type BookingResp struct {
 	CancelledBy      *string               `json:"cancelled_by,omitempty"       example:"renter"`
 	TotalPrice       float64               `json:"total_price"                  example:"300.00"`
 	RenterIsPremium  bool                  `json:"renter_is_premium"            example:"false"`
+	HasMyReview      bool                  `json:"has_my_review"                example:"false"`
 	CreatedAt        string                `json:"created_at"                   example:"2026-05-20T08:00:00Z"`
 	UpdatedAt        string                `json:"updated_at"                   example:"2026-05-20T08:00:00Z"`
 	PendingExtension *BookingExtensionResp `json:"pending_extension,omitempty"`
@@ -313,6 +314,7 @@ type BookingListItemResp struct {
 	CancelledBy     *string                `json:"cancelled_by,omitempty"  example:"renter"`
 	TotalPrice      float64                `json:"total_price"             example:"300.00"`
 	RenterIsPremium bool                   `json:"renter_is_premium"       example:"false"`
+	HasMyReview     bool                   `json:"has_my_review"           example:"false"`
 	CreatedAt       string                 `json:"created_at"              example:"2026-05-20T08:00:00Z"`
 	UpdatedAt       string                 `json:"updated_at"              example:"2026-05-20T08:00:00Z"`
 	Listing         BookingListingInfoResp `json:"listing"`
@@ -1577,6 +1579,7 @@ func toBookingResp(b *pb.BookingResponse) BookingResp {
 		CancelledBy:     b.CancelledBy,
 		TotalPrice:      b.TotalPrice,
 		RenterIsPremium: b.RenterIsPremium,
+		HasMyReview:     b.HasMyReview,
 	}
 	if b.CreatedAt != nil {
 		r.CreatedAt = b.CreatedAt.AsTime().Format(time.RFC3339)
@@ -1602,6 +1605,7 @@ func toBookingListItemResp(b *pb.BookingListItem) BookingListItemResp {
 		CancelledBy:     b.CancelledBy,
 		TotalPrice:      b.TotalPrice,
 		RenterIsPremium: b.RenterIsPremium,
+		HasMyReview:     b.HasMyReview,
 	}
 	if b.CreatedAt != nil {
 		r.CreatedAt = b.CreatedAt.AsTime().Format(time.RFC3339)

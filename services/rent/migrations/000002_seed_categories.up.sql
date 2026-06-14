@@ -20,7 +20,7 @@ INSERT INTO categories (id, parent_id, name_ru, name_en, slug, sort_order) VALUE
 (22, 2,   'Проекторы',             'Projectors',        'projectors',   3),
 (23, 2,   'Дроны',                 'Drones',            'drones',       4),
 (24, 2,   'Игровые консоли',       'Gaming Consoles',   'gaming',       5),
-(25, 2,   'Экшн-ка1меры',           'Action Cameras',    'action-cams',  6),
+(25, 2,   'Экшн-камеры',            'Action Cameras',    'action-cams',  6),
 -- Инструменты
 (30, 3,   'Электроинструмент',            'Power Tools',            'power-tools',        1),
 (31, 3,   'Садовый инвентарь',            'Garden Tools',           'garden-tools',       2),

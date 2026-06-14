@@ -62,6 +62,7 @@ type RentRepository interface {
 	CreateBooking(ctx context.Context, p postgres.CreateBookingParams) (*postgres.Booking, error)
 	GetBooking(ctx context.Context, bookingID uuid.UUID) (*postgres.Booking, error)
 	ListBookings(ctx context.Context, p postgres.ListBookingsParams) ([]postgres.BookingListItem, int64, error)
+	HasReview(ctx context.Context, bookingID, authorID uuid.UUID) (bool, error)
 	UpdateBookingStatus(ctx context.Context, bookingID uuid.UUID, status string, cancelledBy *string) (*postgres.Booking, error)
 	ExtendBooking(ctx context.Context, bookingID uuid.UUID, newEnd time.Time) (*postgres.Booking, error)
 	ExpirePendingBookings(ctx context.Context) ([]postgres.Booking, error)
@@ -582,6 +583,11 @@ func (s *RentService) GetBooking(ctx context.Context, callerID, bookingID uuid.U
 		}
 	}
 	s.fillBookingPhones(ctx, b, ownerID)
+	if hasMyReview, err := s.repo.HasReview(ctx, b.ID, callerID); err != nil {
+		s.log.Warn("GetBooking: failed to check review status", "booking_id", b.ID, "error", err)
+	} else {
+		b.HasMyReview = hasMyReview
+	}
 	return b, nil
 }
 
@@ -608,6 +614,7 @@ func (s *RentService) fillBookingPhones(ctx context.Context, b *postgres.Booking
 func (s *RentService) GetRenterBookings(ctx context.Context, renterID uuid.UUID, status *string, page, pageSize int32) ([]postgres.BookingListItem, int64, error) {
 	items, total, err := s.repo.ListBookings(ctx, postgres.ListBookingsParams{
 		RenterID: &renterID,
+		CallerID: &renterID,
 		Status:   status,
 		Page:     page,
 		PageSize: pageSize,
@@ -622,6 +629,7 @@ func (s *RentService) GetRenterBookings(ctx context.Context, renterID uuid.UUID,
 func (s *RentService) GetOwnerBookings(ctx context.Context, ownerID uuid.UUID, status *string, page, pageSize int32) ([]postgres.BookingListItem, int64, error) {
 	items, total, err := s.repo.ListBookings(ctx, postgres.ListBookingsParams{
 		OwnerID:  &ownerID,
+		CallerID: &ownerID,
 		Status:   status,
 		Page:     page,
 		PageSize: pageSize,
@@ -643,6 +651,7 @@ func (s *RentService) GetListingBookings(ctx context.Context, callerID, listingI
 	}
 	items, total, err := s.repo.ListBookings(ctx, postgres.ListBookingsParams{
 		ListingID: &listingID,
+		CallerID:  &callerID,
 		Status:    status,
 		Page:      page,
 		PageSize:  pageSize,

@@ -10057,6 +10057,10 @@ const docTemplate = `{
                     "type": "string",
                     "example": "2026-06-15T12:00:00Z"
                 },
+                "has_my_review": {
+                    "type": "boolean",
+                    "example": false
+                },
                 "listing": {
                     "$ref": "#/definitions/http.BookingListingInfoResp"
                 },
@@ -10153,6 +10157,10 @@ const docTemplate = `{
                 "end_time": {
                     "type": "string",
                     "example": "2026-06-15T12:00:00Z"
+                },
+                "has_my_review": {
+                    "type": "boolean",
+                    "example": false
                 },
                 "listing_id": {
                     "type": "string",

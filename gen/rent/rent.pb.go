@@ -3018,6 +3018,7 @@ type BookingResponse struct {
 	RenterIsPremium  bool                      `protobuf:"varint,13,opt,name=renter_is_premium,json=renterIsPremium,proto3" json:"renter_is_premium,omitempty"`
 	OwnerPhone       *string                   `protobuf:"bytes,14,opt,name=owner_phone,json=ownerPhone,proto3,oneof" json:"owner_phone,omitempty"`    // только при approved/active/completed
 	RenterPhone      *string                   `protobuf:"bytes,15,opt,name=renter_phone,json=renterPhone,proto3,oneof" json:"renter_phone,omitempty"` // только при approved/active/completed
+	HasMyReview      bool                      `protobuf:"varint,16,opt,name=has_my_review,json=hasMyReview,proto3" json:"has_my_review,omitempty"`
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
@@ -3157,6 +3158,13 @@ func (x *BookingResponse) GetRenterPhone() string {
 	return ""
 }
 
+func (x *BookingResponse) GetHasMyReview() bool {
+	if x != nil {
+		return x.HasMyReview
+	}
+	return false
+}
+
 // BookingListingInfo — краткая информация об объявлении внутри списка бронирований.
 type BookingListingInfo struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
@@ -3289,6 +3297,7 @@ type BookingListItem struct {
 	UpdatedAt       *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
 	Listing         *BookingListingInfo    `protobuf:"bytes,11,opt,name=listing,proto3" json:"listing,omitempty"`
 	RenterIsPremium bool                   `protobuf:"varint,12,opt,name=renter_is_premium,json=renterIsPremium,proto3" json:"renter_is_premium,omitempty"`
+	HasMyReview     bool                   `protobuf:"varint,13,opt,name=has_my_review,json=hasMyReview,proto3" json:"has_my_review,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -3403,6 +3412,13 @@ func (x *BookingListItem) GetListing() *BookingListingInfo {
 func (x *BookingListItem) GetRenterIsPremium() bool {
 	if x != nil {
 		return x.RenterIsPremium
+	}
+	return false
+}
+
+func (x *BookingListItem) GetHasMyReview() bool {
+	if x != nil {
+		return x.HasMyReview
 	}
 	return false
 }
@@ -5164,7 +5180,7 @@ const file_rent_proto_rawDesc = "" +
 	"updated_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"2\n" +
 	"\x11MarkNoShowRequest\x12\x1d\n" +
 	"\n" +
-	"booking_id\x18\x01 \x01(\tR\tbookingId\"\xb0\x05\n" +
+	"booking_id\x18\x01 \x01(\tR\tbookingId\"\xd4\x05\n" +
 	"\x0fBookingResponse\x12\x1d\n" +
 	"\n" +
 	"booking_id\x18\x01 \x01(\tR\tbookingId\x12\x1d\n" +
@@ -5188,7 +5204,8 @@ const file_rent_proto_rawDesc = "" +
 	"\x11renter_is_premium\x18\r \x01(\bR\x0frenterIsPremium\x12$\n" +
 	"\vowner_phone\x18\x0e \x01(\tH\x02R\n" +
 	"ownerPhone\x88\x01\x01\x12&\n" +
-	"\frenter_phone\x18\x0f \x01(\tH\x03R\vrenterPhone\x88\x01\x01B\x0f\n" +
+	"\frenter_phone\x18\x0f \x01(\tH\x03R\vrenterPhone\x88\x01\x01\x12\"\n" +
+	"\rhas_my_review\x18\x10 \x01(\bR\vhasMyReviewB\x0f\n" +
 	"\r_cancelled_byB\x14\n" +
 	"\x12_pending_extensionB\x0e\n" +
 	"\f_owner_phoneB\x0f\n" +
@@ -5210,7 +5227,7 @@ const file_rent_proto_rawDesc = "" +
 	"\n" +
 	"\b_addressB\f\n" +
 	"\n" +
-	"_cover_url\"\xee\x03\n" +
+	"_cover_url\"\x92\x04\n" +
 	"\x0fBookingListItem\x12\x1d\n" +
 	"\n" +
 	"booking_id\x18\x01 \x01(\tR\tbookingId\x12\x1b\n" +
@@ -5229,7 +5246,8 @@ const file_rent_proto_rawDesc = "" +
 	"updated_at\x18\n" +
 	" \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\x125\n" +
 	"\alisting\x18\v \x01(\v2\x1b.rent.v1.BookingListingInfoR\alisting\x12*\n" +
-	"\x11renter_is_premium\x18\f \x01(\bR\x0frenterIsPremiumB\x0f\n" +
+	"\x11renter_is_premium\x18\f \x01(\bR\x0frenterIsPremium\x12\"\n" +
+	"\rhas_my_review\x18\r \x01(\bR\vhasMyReviewB\x0f\n" +
 	"\r_cancelled_by\"\x8c\x01\n" +
 	"\x13GetBookingsResponse\x12.\n" +
 	"\x05items\x18\x01 \x03(\v2\x18.rent.v1.BookingListItemR\x05items\x12\x14\n" +
