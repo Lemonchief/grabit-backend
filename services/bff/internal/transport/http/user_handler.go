@@ -49,8 +49,8 @@ type CompleteProfileReq struct {
 	FirstName string  `json:"first_name" example:"Александр"`
 	LastName  string  `json:"last_name"  example:"Беляев"`
 	BirthDate string  `json:"birth_date" example:"1992-06-15"` // YYYY-MM-DD
-	Gender    *string `json:"gender,omitempty" example:"male"` // male | female | other
-	Phone     *string `json:"phone,omitempty"  example:"+79161234567"`
+	Gender    *string `json:"gender"           example:"male"` // male | female | other
+	Phone     *string `json:"phone"            example:"+79161234567"`
 }
 
 // UpdateLanguageReq — тело запроса для смены языка интерфейса.
@@ -60,11 +60,11 @@ type UpdateLanguageReq struct {
 
 // UpdateProfileReq — тело запроса для обновления профиля (все поля необязательные).
 type UpdateProfileReq struct {
-	FirstName *string `json:"first_name,omitempty" example:"Александр"`
-	LastName  *string `json:"last_name,omitempty"  example:"Беляев"`
-	Gender    *string `json:"gender,omitempty"     example:"male"`       // male | female | other
-	BirthDate *string `json:"birth_date,omitempty" example:"1992-06-15"` // YYYY-MM-DD
-	Phone     *string `json:"phone,omitempty"      example:"+79161234567"`
+	FirstName *string `json:"first_name"           example:"Александр"`
+	LastName  *string `json:"last_name"            example:"Беляев"`
+	Gender    *string `json:"gender"               example:"male"`       // male | female | other
+	BirthDate *string `json:"birth_date"           example:"1992-06-15"` // YYYY-MM-DD
+	Phone     *string `json:"phone"                example:"+79161234567"`
 }
 
 // ─── Response DTOs ────────────────────────────────────────────────────────────
@@ -90,18 +90,18 @@ type OKResponse struct {
 type UserProfileResp struct {
 	ID                    string  `json:"id"                     example:"550e8400-e29b-41d4-a716-446655440000"`
 	Email                 string  `json:"email"                  example:"user@example.com"`
-	Username              string  `json:"username,omitempty"     example:"alex_92"`
-	FirstName             string  `json:"first_name,omitempty"   example:"Александр"`
-	LastName              string  `json:"last_name,omitempty"    example:"Беляев"`
-	Gender                *string `json:"gender,omitempty"       example:"male"`
-	BirthDate             *string `json:"birth_date,omitempty"   example:"1992-06-15"`
-	Phone                 *string `json:"phone,omitempty"        example:"+79161234567"`
+	Username              string  `json:"username"               example:"alex_92"`
+	FirstName             string  `json:"first_name"             example:"Александр"`
+	LastName              string  `json:"last_name"              example:"Беляев"`
+	Gender                *string `json:"gender"                 example:"male"`
+	BirthDate             *string `json:"birth_date"             example:"1992-06-15"`
+	Phone                 *string `json:"phone"                  example:"+79161234567"`
 	Language              string  `json:"language"               example:"ru"`
-	AvatarURL             *string `json:"avatar_url,omitempty"   example:"https://minio.example.com/avatars/abc.jpg"`
+	AvatarURL             *string `json:"avatar_url"             example:"https://minio.example.com/avatars/abc.jpg"`
 	ProfileComplete       bool    `json:"profile_complete"                  example:"false"`
 	IsPremium             bool    `json:"is_premium"                        example:"false"`
 	SubscriptionTier      string  `json:"subscription_tier"                 example:"free"`
-	SubscriptionExpiresAt *string `json:"subscription_expires_at,omitempty" example:"2026-07-08T12:00:00Z"`
+	SubscriptionExpiresAt *string `json:"subscription_expires_at"           example:"2026-07-08T12:00:00Z"`
 	ActiveListingsCount   int32   `json:"active_listings_count"             example:"3"`
 	AvgRatingAsOwner      float64 `json:"avg_rating_as_owner"               example:"4.8"`
 	ReviewCountAsOwner    int32   `json:"review_count_as_owner"             example:"12"`
@@ -116,7 +116,7 @@ type PublicUserProfileResp struct {
 	Username            string  `json:"username"               example:"alex_92"`
 	FirstName           string  `json:"first_name"             example:"Александр"`
 	LastName            string  `json:"last_name"              example:"Беляев"`
-	AvatarURL           *string `json:"avatar_url,omitempty"   example:"https://minio.example.com/avatars/abc.jpg"`
+	AvatarURL           *string `json:"avatar_url"             example:"https://minio.example.com/avatars/abc.jpg"`
 	IsPremium           bool    `json:"is_premium"             example:"false"`
 	ActiveListingsCount int32   `json:"active_listings_count"  example:"3"`
 	AvgRatingAsOwner    float64 `json:"avg_rating_as_owner"    example:"4.8"`

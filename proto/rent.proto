@@ -233,6 +233,8 @@ message ListingResponse {
   google.protobuf.Timestamp created_at = 17;
   google.protobuf.Timestamp updated_at = 18;
   bool owner_is_premium = 19;
+  optional string available_from  = 20; // "YYYY-MM-DD", null если расписания нет или все периоды истекли
+  optional string available_until = 21; // "YYYY-MM-DD"
 }
 
 // ─── Медиа ───────────────────────────────────────────────────────────────────

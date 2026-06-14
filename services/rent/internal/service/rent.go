@@ -42,6 +42,7 @@ type RentRepository interface {
 	GetListing(ctx context.Context, listingID uuid.UUID) (*postgres.Listing, error)
 	SetListingStatus(ctx context.Context, listingID uuid.UUID, status string) error
 	SearchListings(ctx context.Context, p postgres.SearchListingsParams) ([]postgres.Listing, int64, error)
+	GetOwnerListings(ctx context.Context, p postgres.GetOwnerListingsParams) ([]postgres.Listing, int64, error)
 	ReplaceAttributes(ctx context.Context, listingID uuid.UUID, attrs []postgres.ListingAttribute) error
 
 	// Media
@@ -248,12 +249,19 @@ func (s *RentService) SearchListings(ctx context.Context, p postgres.SearchListi
 }
 
 func (s *RentService) GetMyListings(ctx context.Context, ownerID uuid.UUID, status *string, page, pageSize int32) ([]postgres.Listing, int64, error) {
-	return s.SearchListings(ctx, postgres.SearchListingsParams{
-		OwnerID:  &ownerID,
+	listings, total, err := s.repo.GetOwnerListings(ctx, postgres.GetOwnerListingsParams{
+		OwnerID:  ownerID,
 		Status:   status,
 		Page:     page,
 		PageSize: pageSize,
 	})
+	if err != nil {
+		return nil, 0, err
+	}
+	for i := range listings {
+		s.resolveListingMedia(&listings[i])
+	}
+	return listings, total, nil
 }
 
 func (s *RentService) PauseListing(ctx context.Context, callerID, listingID uuid.UUID) (*postgres.Listing, error) {

@@ -689,6 +689,12 @@ definitions:
         items:
           $ref: '#/definitions/http.ListingAttributeResp'
         type: array
+      available_from:
+        example: "2026-06-15"
+        type: string
+      available_until:
+        example: "2026-12-31"
+        type: string
       avg_rating:
         example: 4.8
         type: number

@@ -30,8 +30,8 @@ type AdminUserResp struct {
 	ProfileComplete bool    `json:"profile_complete" example:"true"`
 	Blocked         bool    `json:"blocked"          example:"false"`
 	CreatedAt       string  `json:"created_at"       example:"2024-01-15T10:30:00Z"`
-	DeletedAt       *string `json:"deleted_at,omitempty"`
-	BlockedAt       *string `json:"blocked_at,omitempty"`
+	DeletedAt       *string `json:"deleted_at"`
+	BlockedAt       *string `json:"blocked_at"`
 }
 
 // AdminListingResp — объявление в admin-панели.
@@ -63,7 +63,7 @@ type AdminBookingResp struct {
 // AdminCategoryResp — категория с кол-вом объявлений.
 type AdminCategoryResp struct {
 	ID           int32  `json:"id"            example:"3"`
-	ParentID     *int32 `json:"parent_id,omitempty" example:"1"`
+	ParentID     *int32 `json:"parent_id"           example:"1"`
 	NameRu       string `json:"name_ru"       example:"Велосипеды"`
 	NameEn       string `json:"name_en"       example:"Bicycles"`
 	Slug         string `json:"slug"          example:"bicycles-1700000000"`
@@ -87,8 +87,8 @@ type AdminStatsResp struct {
 type AdminCreateCategoryReq struct {
 	NameRu    string `json:"name_ru"             example:"Электроника"`
 	NameEn    string `json:"name_en"             example:"Electronics"`
-	ParentID  *int32 `json:"parent_id,omitempty" example:"1"`
-	SortOrder *int32 `json:"sort_order,omitempty" example:"5"`
+	ParentID  *int32 `json:"parent_id"           example:"1"`
+	SortOrder *int32 `json:"sort_order"           example:"5"`
 }
 
 // AdminUpdateCategoryReq — тело запроса обновления категории.
@@ -132,7 +132,7 @@ type AdminSetPremiumReq struct {
 // AdminSubscriptionResp — текущий статус подписки пользователя.
 type AdminSubscriptionResp struct {
 	SubscriptionTier      string  `json:"subscription_tier"       example:"premium"`
-	SubscriptionExpiresAt *string `json:"subscription_expires_at,omitempty" example:"2025-03-01T00:00:00Z"`
+	SubscriptionExpiresAt *string `json:"subscription_expires_at"           example:"2025-03-01T00:00:00Z"`
 }
 
 // ─── Interfaces ───────────────────────────────────────────────────────────────

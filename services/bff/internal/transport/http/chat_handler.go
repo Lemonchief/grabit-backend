@@ -139,21 +139,21 @@ type MessageResp struct {
 	MessageID      string  `json:"message_id"`
 	ConversationID string  `json:"conversation_id"`
 	SenderID       string  `json:"sender_id"`
-	MessageType    int32   `json:"message_type"`         // 0=text, 1=system
-	EventType      string  `json:"event_type,omitempty"` // для system: booking_created и т.д.
+	MessageType    int32   `json:"message_type"` // 0=text, 1=system
+	EventType      *string `json:"event_type"`   // для system: booking_created и т.д.; null для text-сообщений
 	Content        string  `json:"content"`
-	ReferenceID    string  `json:"reference_id,omitempty"` // для system: booking_id
+	ReferenceID    *string `json:"reference_id"` // для system: booking_id; null для text-сообщений
 	IsDeleted      bool    `json:"is_deleted"`
 	IsEdited       bool    `json:"is_edited"`
 	SentAt         string  `json:"sent_at"`
 	ReadAt         *string `json:"read_at"` // null = непрочитано, string = прочитано
-	EditedAt       *string `json:"edited_at,omitempty"`
+	EditedAt       *string `json:"edited_at"`
 }
 
 // wsEventResp — WS-событие с нормальными датами.
 type wsEventResp struct {
 	Kind    string       `json:"kind"` // "message", "system", "typing"
-	Message *MessageResp `json:"message,omitempty"`
+	Message *MessageResp `json:"message"`
 }
 
 func protoEventToResp(e *pb.MessageEvent) wsEventResp {
@@ -176,11 +176,17 @@ func protoMsgToResp(m *pb.MessageResponse) MessageResp {
 		ConversationID: m.ConversationId,
 		SenderID:       m.SenderId,
 		MessageType:    int32(m.MessageType),
-		EventType:      m.EventType,
 		Content:        m.Content,
-		ReferenceID:    m.ReferenceId,
 		IsDeleted:      m.IsDeleted,
 		IsEdited:       m.IsEdited,
+	}
+	if m.EventType != "" {
+		et := m.EventType
+		r.EventType = &et
+	}
+	if m.ReferenceId != "" {
+		ref := m.ReferenceId
+		r.ReferenceID = &ref
 	}
 	if m.SentAt != nil {
 		t := m.SentAt.AsTime().UTC().Format(time.RFC3339)

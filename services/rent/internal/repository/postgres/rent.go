@@ -60,8 +60,10 @@ type Listing struct {
 	CreatedAt      time.Time
 	UpdatedAt      time.Time
 	// Loaded separately
-	Media      []ListingMedia
-	Attributes []ListingAttribute
+	Media          []ListingMedia
+	Attributes     []ListingAttribute
+	AvailableFrom  *time.Time
+	AvailableUntil *time.Time
 }
 
 type ListingMedia struct {
@@ -329,10 +331,16 @@ type SearchListingsParams struct {
 	RadiusKm   *float64
 	MinPrice   *float64
 	MaxPrice   *float64
-	OwnerID    *uuid.UUID
-	Status     *string
+	OwnerID    *uuid.UUID // optional: filter by owner (public profile view)
 	Page       int32
 	PageSize   int32
+}
+
+type GetOwnerListingsParams struct {
+	OwnerID  uuid.UUID
+	Status   *string // nil = active+paused (не deleted)
+	Page     int32
+	PageSize int32
 }
 
 func (r *Repository) SearchListings(ctx context.Context, p SearchListingsParams) ([]Listing, int64, error) {
@@ -344,9 +352,11 @@ func (r *Repository) SearchListings(ctx context.Context, p SearchListingsParams)
 	}
 	offset := (p.Page - 1) * p.PageSize
 
+	// $1=CategoryID, $2=MinPrice, $3=MaxPrice, $4=OwnerID, $5=Query,
+	// $6=Lat, $7=Lon, $8=RadiusKm, $9=PageSize, $10=offset
 	query := `
 		WITH RECURSIVE category_tree AS (
-		    SELECT id FROM categories WHERE id = $2
+		    SELECT id FROM categories WHERE id = $1
 		    UNION ALL
 		    SELECT cat.id FROM categories cat
 		    JOIN category_tree ct ON cat.parent_id = ct.id
@@ -359,40 +369,28 @@ func (r *Repository) SearchListings(ctx context.Context, p SearchListingsParams)
 		       COUNT(*) OVER() AS total
 		FROM listings l
 		JOIN categories c ON c.id = l.category_id
-		WHERE ($1::text IS NULL OR l.status = $1)
-		  AND ($2::int IS NULL OR l.category_id IN (SELECT id FROM category_tree))
-		  AND ($3::double precision IS NULL OR l.price_per_hour >= $3)
-		  AND ($4::double precision IS NULL OR l.price_per_hour <= $4)
-		  AND ($5::uuid IS NULL OR l.owner_id = $5)
-		  AND ($6::text IS NULL OR l.search_vector @@ plainto_tsquery('russian', $6))
-		  AND ($7::double precision IS NULL OR $8::double precision IS NULL OR l.location IS NULL OR
-		       ST_DWithin(l.location, ST_SetSRID(ST_MakePoint($8, $7), 4326)::geography, $9 * 1000))
-		  AND l.status != 'deleted'
+		WHERE l.status = 'active'
+		  AND ($1::int IS NULL OR l.category_id IN (SELECT id FROM category_tree))
+		  AND ($2::double precision IS NULL OR l.price_per_hour >= $2)
+		  AND ($3::double precision IS NULL OR l.price_per_hour <= $3)
+		  AND ($4::uuid IS NULL OR l.owner_id = $4)
+		  AND ($5::text IS NULL OR l.search_vector @@ plainto_tsquery('russian', $5))
+		  AND ($6::double precision IS NULL OR $7::double precision IS NULL OR l.location IS NULL OR
+		       ST_DWithin(l.location, ST_SetSRID(ST_MakePoint($7, $6), 4326)::geography, $8 * 1000))
+		  AND EXISTS (
+		      SELECT 1 FROM listing_availability la
+		      WHERE la.listing_id = l.id AND la.valid_until >= CURRENT_DATE
+		  )
 		ORDER BY
 		    l.owner_is_premium DESC,
-		    CASE WHEN $6::text IS NOT NULL THEN ts_rank(l.search_vector, plainto_tsquery('russian', $6)) END DESC NULLS LAST,
-		    CASE WHEN $7::double precision IS NOT NULL AND $8::double precision IS NOT NULL AND l.location IS NOT NULL
-		         THEN ST_Distance(l.location, ST_SetSRID(ST_MakePoint($8, $7), 4326)::geography) END ASC NULLS LAST,
+		    CASE WHEN $5::text IS NOT NULL THEN ts_rank(l.search_vector, plainto_tsquery('russian', $5)) END DESC NULLS LAST,
+		    CASE WHEN $6::double precision IS NOT NULL AND $7::double precision IS NOT NULL AND l.location IS NOT NULL
+		         THEN ST_Distance(l.location, ST_SetSRID(ST_MakePoint($7, $6), 4326)::geography) END ASC NULLS LAST,
 		    l.created_at DESC
-		LIMIT $10 OFFSET $11`
-
-	// Default status for search: active only; for GetMyListings: filter by owner
-	status := "active"
-	if p.Status != nil {
-		status = *p.Status
-	}
-	var statusParam interface{}
-	if p.OwnerID != nil {
-		// For owner's own listings, don't filter by status unless specified
-		if p.Status != nil {
-			statusParam = *p.Status
-		}
-	} else {
-		statusParam = status
-	}
+		LIMIT $9 OFFSET $10`
 
 	rows, err := r.db.Query(ctx, query,
-		statusParam, p.CategoryID, p.MinPrice, p.MaxPrice, p.OwnerID,
+		p.CategoryID, p.MinPrice, p.MaxPrice, p.OwnerID,
 		p.Query, p.Lat, p.Lon, p.RadiusKm,
 		p.PageSize, offset)
 	if err != nil {
@@ -414,6 +412,64 @@ func (r *Repository) SearchListings(ctx context.Context, p SearchListingsParams)
 			&total,
 		); err != nil {
 			return nil, 0, fmt.Errorf("SearchListings scan: %w", err)
+		}
+		l.Category = &cat
+		listings = append(listings, l)
+	}
+	if err = rows.Err(); err != nil {
+		return nil, 0, err
+	}
+	if err = r.loadListingsBatchSummary(ctx, listings); err != nil {
+		return nil, 0, err
+	}
+	return listings, total, nil
+}
+
+func (r *Repository) GetOwnerListings(ctx context.Context, p GetOwnerListingsParams) ([]Listing, int64, error) {
+	if p.PageSize <= 0 {
+		p.PageSize = 20
+	}
+	if p.Page <= 0 {
+		p.Page = 1
+	}
+	offset := (p.Page - 1) * p.PageSize
+
+	// $1=OwnerID, $2=Status, $3=PageSize, $4=offset
+	query := `
+		SELECT l.id, l.owner_id, l.title, l.description, l.category_id, l.price_per_hour,
+		       l.quantity, l.buffer_hours,
+		       ST_Y(l.location::geometry), ST_X(l.location::geometry),
+		       l.address, l.status, l.avg_rating, l.review_count, l.owner_is_premium, l.created_at, l.updated_at,
+		       c.id, c.name_ru, c.name_en,
+		       COUNT(*) OVER() AS total
+		FROM listings l
+		JOIN categories c ON c.id = l.category_id
+		WHERE l.owner_id = $1
+		  AND ($2::text IS NULL OR l.status = $2)
+		  AND l.status != 'deleted'
+		ORDER BY l.created_at DESC
+		LIMIT $3 OFFSET $4`
+
+	rows, err := r.db.Query(ctx, query, p.OwnerID, p.Status, p.PageSize, offset)
+	if err != nil {
+		return nil, 0, fmt.Errorf("GetOwnerListings: %w", err)
+	}
+	defer rows.Close()
+
+	var listings []Listing
+	var total int64
+	for rows.Next() {
+		var l Listing
+		var cat Category
+		if err = rows.Scan(
+			&l.ID, &l.OwnerID, &l.Title, &l.Description, &l.CategoryID, &l.PricePerHour,
+			&l.Quantity, &l.BufferHours, &l.Lat, &l.Lon,
+			&l.Address, &l.Status, &l.AvgRating, &l.ReviewCount, &l.OwnerIsPremium,
+			&l.CreatedAt, &l.UpdatedAt,
+			&cat.ID, &cat.NameRu, &cat.NameEn,
+			&total,
+		); err != nil {
+			return nil, 0, fmt.Errorf("GetOwnerListings scan: %w", err)
 		}
 		l.Category = &cat
 		listings = append(listings, l)
@@ -1800,7 +1856,20 @@ func (r *Repository) loadListingRelations(ctx context.Context, l *Listing) error
 		}
 		l.Attributes = append(l.Attributes, a)
 	}
-	return attrRows.Err()
+	if err = attrRows.Err(); err != nil {
+		return err
+	}
+
+	// Availability bounds: earliest bookable date and latest end date across current/future periods.
+	// GREATEST(..., CURRENT_DATE) ensures available_from is never in the past.
+	if err = r.db.QueryRow(ctx, `
+		SELECT GREATEST(MIN(valid_from), CURRENT_DATE), MAX(valid_until)
+		FROM listing_availability
+		WHERE listing_id = $1 AND valid_until >= CURRENT_DATE
+	`, l.ID).Scan(&l.AvailableFrom, &l.AvailableUntil); err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return fmt.Errorf("loadListingRelations availability: %w", err)
+	}
+	return nil
 }
 
 func isUniqueViolation(err error) bool {

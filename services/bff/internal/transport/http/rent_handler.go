@@ -89,11 +89,11 @@ type CreateListingReq struct {
 	CategoryID   int32              `json:"category_id"             example:"10"`
 	PricePerHour float64            `json:"price_per_hour"          example:"150.00"`
 	Quantity     int32              `json:"quantity"                example:"1"`
-	BufferHours  *int32             `json:"buffer_hours,omitempty"  example:"1"`
-	Lat          *float64           `json:"lat,omitempty"           example:"55.7558"`
-	Lon          *float64           `json:"lon,omitempty"           example:"37.6173"`
-	Address      *string            `json:"address,omitempty"       example:"Москва, ул. Арбат, 1"`
-	Attributes   []AttributeItemReq `json:"attributes,omitempty"`
+	BufferHours  *int32             `json:"buffer_hours"            example:"1"`
+	Lat          *float64           `json:"lat"                     example:"55.7558"`
+	Lon          *float64           `json:"lon"                     example:"37.6173"`
+	Address      *string            `json:"address"                 example:"Москва, ул. Арбат, 1"`
+	Attributes   []AttributeItemReq `json:"attributes"`
 }
 
 type AttributeItemReq struct {
@@ -102,16 +102,16 @@ type AttributeItemReq struct {
 }
 
 type UpdateListingReq struct {
-	Title        *string            `json:"title,omitempty"         example:"Велосипед Trek XL"`
-	Description  *string            `json:"description,omitempty"   example:"Горный велосипед, размер XL"`
-	CategoryID   *int32             `json:"category_id,omitempty"   example:"10"`
-	PricePerHour *float64           `json:"price_per_hour,omitempty" example:"175.00"`
-	Quantity     *int32             `json:"quantity,omitempty"      example:"2"`
-	BufferHours  *int32             `json:"buffer_hours,omitempty"  example:"1"`
-	Lat          *float64           `json:"lat,omitempty"           example:"55.7558"`
-	Lon          *float64           `json:"lon,omitempty"           example:"37.6173"`
-	Address      *string            `json:"address,omitempty"       example:"Москва, ул. Арбат, 1"`
-	Attributes   []AttributeItemReq `json:"attributes,omitempty"`
+	Title        *string            `json:"title"                   example:"Велосипед Trek XL"`
+	Description  *string            `json:"description"             example:"Горный велосипед, размер XL"`
+	CategoryID   *int32             `json:"category_id"             example:"10"`
+	PricePerHour *float64           `json:"price_per_hour"          example:"175.00"`
+	Quantity     *int32             `json:"quantity"                example:"2"`
+	BufferHours  *int32             `json:"buffer_hours"            example:"1"`
+	Lat          *float64           `json:"lat"                     example:"55.7558"`
+	Lon          *float64           `json:"lon"                     example:"37.6173"`
+	Address      *string            `json:"address"                 example:"Москва, ул. Арбат, 1"`
+	Attributes   []AttributeItemReq `json:"attributes"`
 }
 
 type SetAvailabilityReq struct {
@@ -138,15 +138,15 @@ type RequestExtensionReq struct {
 type CreateReviewReq struct {
 	ReviewType string  `json:"review_type"        example:"renter_to_listing"`
 	Rating     int32   `json:"rating"             example:"5"`
-	Comment    *string `json:"comment,omitempty"  example:"Отличный велосипед!"`
+	Comment    *string `json:"comment"            example:"Отличный велосипед!"`
 }
 
 type RejectBookingReq struct {
-	Reason *string `json:"reason,omitempty" example:"Уже сдано другому арендатору"`
+	Reason *string `json:"reason"           example:"Уже сдано другому арендатору"`
 }
 
 type CancelBookingReq struct {
-	Reason *string `json:"reason,omitempty" example:"Планы изменились"`
+	Reason *string `json:"reason"           example:"Планы изменились"`
 }
 
 // ─── Response DTOs ────────────────────────────────────────────────────────────
@@ -158,7 +158,7 @@ type CategoryShortResp struct {
 
 type CategoryResp struct {
 	ID        int32  `json:"id"                  example:"10"`
-	ParentID  *int32 `json:"parent_id,omitempty" example:"5"`
+	ParentID  *int32 `json:"parent_id"           example:"5"`
 	Name      string `json:"name"                example:"Велосипеды"`
 	Slug      string `json:"slug"                example:"bicycles"`
 	SortOrder int32  `json:"sort_order"          example:"1"`
@@ -189,9 +189,9 @@ type ListingResp struct {
 	PricePerHour   float64                `json:"price_per_hour"      example:"150.00"`
 	Quantity       int32                  `json:"quantity"            example:"1"`
 	BufferHours    int32                  `json:"buffer_hours"        example:"1"`
-	Lat            *float64               `json:"lat,omitempty"       example:"55.7558"`
-	Lon            *float64               `json:"lon,omitempty"       example:"37.6173"`
-	Address        *string                `json:"address,omitempty"   example:"Москва, ул. Арбат, 1"`
+	Lat            *float64               `json:"lat"                 example:"55.7558"`
+	Lon            *float64               `json:"lon"                 example:"37.6173"`
+	Address        *string                `json:"address"             example:"Москва, ул. Арбат, 1"`
 	Status         string                 `json:"status"              example:"active"`
 	AvgRating      float64                `json:"avg_rating"          example:"4.8"`
 	ReviewCount    int32                  `json:"review_count"        example:"12"`
@@ -200,6 +200,8 @@ type ListingResp struct {
 	Attributes     []ListingAttributeResp `json:"attributes"`
 	CreatedAt      string                 `json:"created_at"          example:"2024-01-15T10:30:00Z"`
 	UpdatedAt      string                 `json:"updated_at"          example:"2024-01-20T14:00:00Z"`
+	AvailableFrom  *string                `json:"available_from"      example:"2026-06-15"`
+	AvailableUntil *string                `json:"available_until"     example:"2026-12-31"`
 }
 
 type ListingSummaryResp struct {
@@ -208,7 +210,7 @@ type ListingSummaryResp struct {
 	Title          string             `json:"title"               example:"Велосипед Trek"`
 	Category       CategoryShortResp  `json:"category"`
 	PricePerHour   float64            `json:"price_per_hour"      example:"150.00"`
-	Address        *string            `json:"address,omitempty"   example:"Москва, ул. Арбат, 1"`
+	Address        *string            `json:"address"             example:"Москва, ул. Арбат, 1"`
 	Lat            *float64           `json:"lat"                 example:"55.7558"`
 	Lon            *float64           `json:"lon"                 example:"37.6176"`
 	Status         string             `json:"status"              example:"active"`
@@ -282,13 +284,13 @@ type BookingResp struct {
 	StartTime        string                `json:"start_time"                   example:"2026-06-15T10:00:00Z"`
 	EndTime          string                `json:"end_time"                     example:"2026-06-15T12:00:00Z"`
 	Status           string                `json:"status"                       example:"pending"`
-	CancelledBy      *string               `json:"cancelled_by,omitempty"       example:"renter"`
+	CancelledBy      *string               `json:"cancelled_by"                 example:"renter"`
 	TotalPrice       float64               `json:"total_price"                  example:"300.00"`
 	RenterIsPremium  bool                  `json:"renter_is_premium"            example:"false"`
 	HasMyReview      bool                  `json:"has_my_review"                example:"false"`
 	CreatedAt        string                `json:"created_at"                   example:"2026-05-20T08:00:00Z"`
 	UpdatedAt        string                `json:"updated_at"                   example:"2026-05-20T08:00:00Z"`
-	PendingExtension *BookingExtensionResp `json:"pending_extension,omitempty"`
+	PendingExtension *BookingExtensionResp `json:"pending_extension"`
 }
 
 type BookingListingInfoResp struct {
@@ -296,7 +298,7 @@ type BookingListingInfoResp struct {
 	OwnerID        string  `json:"owner_id"       example:"660e8400-e29b-41d4-a716-446655440002"`
 	Title          string  `json:"title"          example:"Велосипед горный Trek"`
 	PricePerHour   float64 `json:"price_per_hour" example:"150.00"`
-	Address        *string `json:"address,omitempty" example:"Москва, ул. Арбат, 1"`
+	Address        *string `json:"address"           example:"Москва, ул. Арбат, 1"`
 	Status         string  `json:"status"         example:"active"`
 	AvgRating      float64 `json:"avg_rating"     example:"4.8"`
 	ReviewCount    int32   `json:"review_count"   example:"12"`
@@ -311,7 +313,7 @@ type BookingListItemResp struct {
 	StartTime       string                 `json:"start_time"              example:"2026-06-15T10:00:00Z"`
 	EndTime         string                 `json:"end_time"                example:"2026-06-15T12:00:00Z"`
 	Status          string                 `json:"status"                  example:"pending"`
-	CancelledBy     *string                `json:"cancelled_by,omitempty"  example:"renter"`
+	CancelledBy     *string                `json:"cancelled_by"            example:"renter"`
 	TotalPrice      float64                `json:"total_price"             example:"300.00"`
 	RenterIsPremium bool                   `json:"renter_is_premium"       example:"false"`
 	HasMyReview     bool                   `json:"has_my_review"           example:"false"`
@@ -332,7 +334,7 @@ type ReviewResp struct {
 	BookingID       string  `json:"booking_id"          example:"550e8400-e29b-41d4-a716-446655440001"`
 	ListingID       string  `json:"listing_id"          example:"550e8400-e29b-41d4-a716-446655440002"`
 	AuthorID        string  `json:"author_id"           example:"660e8400-e29b-41d4-a716-446655440003"`
-	TargetID        *string `json:"target_id,omitempty" example:"660e8400-e29b-41d4-a716-446655440004"`
+	TargetID        *string `json:"target_id"           example:"660e8400-e29b-41d4-a716-446655440004"`
 	ReviewType      string  `json:"review_type"         example:"renter_to_listing"`
 	Rating          int32   `json:"rating"              example:"5"`
 	Comment         string  `json:"comment"             example:"Отличный велосипед!"`
@@ -1495,6 +1497,8 @@ func toListingResp(l *pb.ListingResponse) ListingResp {
 		AvgRating:      l.AvgRating,
 		ReviewCount:    l.ReviewCount,
 		OwnerIsPremium: l.OwnerIsPremium,
+		AvailableFrom:  l.AvailableFrom,
+		AvailableUntil: l.AvailableUntil,
 		Media:          make([]ListingMediaResp, 0, len(l.Media)),
 		Attributes:     make([]ListingAttributeResp, 0, len(l.Attributes)),
 	}

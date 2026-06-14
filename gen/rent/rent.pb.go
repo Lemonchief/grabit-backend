@@ -1322,6 +1322,8 @@ type ListingResponse struct {
 	CreatedAt      *timestamppb.Timestamp `protobuf:"bytes,17,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	UpdatedAt      *timestamppb.Timestamp `protobuf:"bytes,18,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
 	OwnerIsPremium bool                   `protobuf:"varint,19,opt,name=owner_is_premium,json=ownerIsPremium,proto3" json:"owner_is_premium,omitempty"`
+	AvailableFrom  *string                `protobuf:"bytes,20,opt,name=available_from,json=availableFrom,proto3,oneof" json:"available_from,omitempty"`    // "YYYY-MM-DD", null если расписания нет или все периоды истекли
+	AvailableUntil *string                `protobuf:"bytes,21,opt,name=available_until,json=availableUntil,proto3,oneof" json:"available_until,omitempty"` // "YYYY-MM-DD"
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -1487,6 +1489,20 @@ func (x *ListingResponse) GetOwnerIsPremium() bool {
 		return x.OwnerIsPremium
 	}
 	return false
+}
+
+func (x *ListingResponse) GetAvailableFrom() string {
+	if x != nil && x.AvailableFrom != nil {
+		return *x.AvailableFrom
+	}
+	return ""
+}
+
+func (x *ListingResponse) GetAvailableUntil() string {
+	if x != nil && x.AvailableUntil != nil {
+		return *x.AvailableUntil
+	}
+	return ""
 }
 
 type UploadListingPhotoRequest struct {
@@ -5012,7 +5028,7 @@ const file_rent_proto_rawDesc = "" +
 	"\n" +
 	"listing_id\x18\x01 \x01(\tR\tlistingId\x12\x17\n" +
 	"\x04lang\x18\x02 \x01(\tH\x00R\x04lang\x88\x01\x01B\a\n" +
-	"\x05_lang\"\xea\x05\n" +
+	"\x05_lang\"\xeb\x06\n" +
 	"\x0fListingResponse\x12\x1d\n" +
 	"\n" +
 	"listing_id\x18\x01 \x01(\tR\tlistingId\x12\x19\n" +
@@ -5039,11 +5055,15 @@ const file_rent_proto_rawDesc = "" +
 	"created_at\x18\x11 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
 	"\n" +
 	"updated_at\x18\x12 \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\x12(\n" +
-	"\x10owner_is_premium\x18\x13 \x01(\bR\x0eownerIsPremiumB\x06\n" +
+	"\x10owner_is_premium\x18\x13 \x01(\bR\x0eownerIsPremium\x12*\n" +
+	"\x0eavailable_from\x18\x14 \x01(\tH\x03R\ravailableFrom\x88\x01\x01\x12,\n" +
+	"\x0favailable_until\x18\x15 \x01(\tH\x04R\x0eavailableUntil\x88\x01\x01B\x06\n" +
 	"\x04_latB\x06\n" +
 	"\x04_lonB\n" +
 	"\n" +
-	"\b_address\"m\n" +
+	"\b_addressB\x11\n" +
+	"\x0f_available_fromB\x12\n" +
+	"\x10_available_until\"m\n" +
 	"\x19UploadListingPhotoRequest\x12\x1d\n" +
 	"\n" +
 	"listing_id\x18\x01 \x01(\tR\tlistingId\x12\x12\n" +

@@ -54,14 +54,14 @@ type RegisterWebPushReq struct {
 	Endpoint  string  `json:"endpoint"              example:"https://fcm.googleapis.com/fcm/send/..."`
 	P256DH    string  `json:"p256dh"               example:"BEl62iUYgUivxIkv..."`
 	Auth      string  `json:"auth"                 example:"HTk0RNUT..."`
-	UserAgent *string `json:"user_agent,omitempty" example:"Mozilla/5.0 (Windows NT 10.0)"`
+	UserAgent *string `json:"user_agent"           example:"Mozilla/5.0 (Windows NT 10.0)"`
 }
 
 type UpdatePreferencesReq struct {
-	EmailEnabled       *bool `json:"email_enabled,omitempty"        example:"true"`
-	MobilePushEnabled  *bool `json:"mobile_push_enabled,omitempty"  example:"true"`
-	BrowserPushEnabled *bool `json:"browser_push_enabled,omitempty" example:"false"`
-	InboxEnabled       *bool `json:"inbox_enabled,omitempty"        example:"true"`
+	EmailEnabled       *bool `json:"email_enabled"                  example:"true"`
+	MobilePushEnabled  *bool `json:"mobile_push_enabled"            example:"true"`
+	BrowserPushEnabled *bool `json:"browser_push_enabled"           example:"false"`
+	InboxEnabled       *bool `json:"inbox_enabled"                  example:"true"`
 }
 
 // ─── Response DTOs ────────────────────────────────────────────────────────────
@@ -76,7 +76,7 @@ type NotificationItemResp struct {
 	Data      json.RawMessage `json:"data" swaggertype:"object"`
 	IsRead    bool            `json:"is_read"             example:"false"`
 	CreatedAt string          `json:"created_at"          example:"2026-06-01T12:00:00Z"`
-	ReadAt    string          `json:"read_at,omitempty"   example:"2026-06-01T13:00:00Z"`
+	ReadAt    *string         `json:"read_at"             example:"2026-06-01T13:00:00Z"`
 }
 
 type GetNotificationsResp struct {
@@ -151,7 +151,8 @@ func (h *NotificationHandler) GetNotifications(w http.ResponseWriter, r *http.Re
 			CreatedAt: n.CreatedAt.AsTime().Format("2006-01-02T15:04:05Z07:00"),
 		}
 		if n.ReadAt != nil {
-			item.ReadAt = n.ReadAt.AsTime().Format("2006-01-02T15:04:05Z07:00")
+			t := n.ReadAt.AsTime().Format("2006-01-02T15:04:05Z07:00")
+			item.ReadAt = &t
 		}
 		items = append(items, item)
 	}

@@ -26,7 +26,7 @@ type ActivateSubscriptionReq struct {
 // SubscriptionResp — данные активной подписки.
 type SubscriptionResp struct {
 	SubscriptionTier      string  `json:"subscription_tier"                 example:"premium"`
-	SubscriptionExpiresAt *string `json:"subscription_expires_at,omitempty" example:"2026-07-08T12:00:00Z"`
+	SubscriptionExpiresAt *string `json:"subscription_expires_at"           example:"2026-07-08T12:00:00Z"`
 }
 
 // ─── Handler ──────────────────────────────────────────────────────────────────

@@ -783,6 +783,14 @@ func toListingPB(l *postgres.Listing, lang string) *pb.ListingResponse {
 		CreatedAt:      timestamppb.New(l.CreatedAt),
 		UpdatedAt:      timestamppb.New(l.UpdatedAt),
 	}
+	if l.AvailableFrom != nil {
+		s := l.AvailableFrom.Format("2006-01-02")
+		resp.AvailableFrom = &s
+	}
+	if l.AvailableUntil != nil {
+		s := l.AvailableUntil.Format("2006-01-02")
+		resp.AvailableUntil = &s
+	}
 	for _, m := range l.Media {
 		resp.Media = append(resp.Media, &pb.ListingMedia{
 			Id: m.ID.String(), Url: m.ObjectKey, MediaType: m.MediaType, SortOrder: m.SortOrder,

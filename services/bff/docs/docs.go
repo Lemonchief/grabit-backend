@@ -10580,6 +10580,14 @@ const docTemplate = `{
                         "$ref": "#/definitions/http.ListingAttributeResp"
                     }
                 },
+                "available_from": {
+                    "type": "string",
+                    "example": "2026-06-15"
+                },
+                "available_until": {
+                    "type": "string",
+                    "example": "2026-12-31"
+                },
                 "avg_rating": {
                     "type": "number",
                     "example": 4.8
