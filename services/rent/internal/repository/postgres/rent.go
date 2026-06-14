@@ -334,6 +334,7 @@ type SearchListingsParams struct {
 	OwnerID    *uuid.UUID // optional: filter by owner (public profile view)
 	Page       int32
 	PageSize   int32
+	Sort       string // new|old|cheap|expensive|popular|highRating|lowRating
 }
 
 type GetOwnerListingsParams struct {
@@ -341,6 +342,25 @@ type GetOwnerListingsParams struct {
 	Status   *string // nil = active+paused (не deleted)
 	Page     int32
 	PageSize int32
+}
+
+func listingsSortClause(sort string) string {
+	switch sort {
+	case "old":
+		return "l.created_at ASC,"
+	case "cheap":
+		return "l.price_per_hour ASC,"
+	case "expensive":
+		return "l.price_per_hour DESC,"
+	case "popular":
+		return "l.review_count DESC,"
+	case "highRating":
+		return "l.avg_rating DESC, l.review_count DESC,"
+	case "lowRating":
+		return "l.avg_rating ASC,"
+	default:
+		return ""
+	}
 }
 
 func (r *Repository) SearchListings(ctx context.Context, p SearchListingsParams) ([]Listing, int64, error) {
@@ -354,7 +374,7 @@ func (r *Repository) SearchListings(ctx context.Context, p SearchListingsParams)
 
 	// $1=CategoryID, $2=MinPrice, $3=MaxPrice, $4=OwnerID, $5=Query,
 	// $6=Lat, $7=Lon, $8=RadiusKm, $9=PageSize, $10=offset
-	query := `
+	query := fmt.Sprintf(`
 		WITH RECURSIVE category_tree AS (
 		    SELECT id FROM categories WHERE id = $1
 		    UNION ALL
@@ -383,11 +403,12 @@ func (r *Repository) SearchListings(ctx context.Context, p SearchListingsParams)
 		  )
 		ORDER BY
 		    l.owner_is_premium DESC,
+		    %s
 		    CASE WHEN $5::text IS NOT NULL THEN ts_rank(l.search_vector, plainto_tsquery('russian', $5)) END DESC NULLS LAST,
 		    CASE WHEN $6::double precision IS NOT NULL AND $7::double precision IS NOT NULL AND l.location IS NOT NULL
 		         THEN ST_Distance(l.location, ST_SetSRID(ST_MakePoint($7, $6), 4326)::geography) END ASC NULLS LAST,
 		    l.created_at DESC
-		LIMIT $9 OFFSET $10`
+		LIMIT $9 OFFSET $10`, listingsSortClause(p.Sort))
 
 	rows, err := r.db.Query(ctx, query,
 		p.CategoryID, p.MinPrice, p.MaxPrice, p.OwnerID,

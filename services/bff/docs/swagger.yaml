@@ -3275,6 +3275,19 @@ paths:
         in: query
         name: lang
         type: string
+      - description: 'Сортировка: new|old|cheap|expensive|popular|highRating|lowRating
+          (по умолчанию: new)'
+        enum:
+        - new
+        - old
+        - cheap
+        - expensive
+        - popular
+        - highRating
+        - lowRating
+        in: query
+        name: sort
+        type: string
       produces:
       - application/json
       responses:
@@ -3974,6 +3987,11 @@ paths:
         name: page_size
         type: integer
       - description: 'Сортировка: new|old|high|low (default: new)'
+        enum:
+        - new
+        - old
+        - high
+        - low
         in: query
         name: sort
         type: string
@@ -4106,6 +4124,11 @@ paths:
         name: page_size
         type: integer
       - description: 'Сортировка: new|old|high|low (default: new)'
+        enum:
+        - new
+        - old
+        - high
+        - low
         in: query
         name: sort
         type: string
@@ -5934,6 +5957,19 @@ paths:
         in: query
         name: lang
         type: string
+      - description: 'Сортировка: new|old|cheap|expensive|popular|highRating|lowRating
+          (по умолчанию: new)'
+        enum:
+        - new
+        - old
+        - cheap
+        - expensive
+        - popular
+        - highRating
+        - lowRating
+        in: query
+        name: sort
+        type: string
       produces:
       - application/json
       responses:
@@ -6633,6 +6669,11 @@ paths:
         name: page_size
         type: integer
       - description: 'Сортировка: new|old|high|low (default: new)'
+        enum:
+        - new
+        - old
+        - high
+        - low
         in: query
         name: sort
         type: string
@@ -6765,6 +6806,11 @@ paths:
         name: page_size
         type: integer
       - description: 'Сортировка: new|old|high|low (default: new)'
+        enum:
+        - new
+        - old
+        - high
+        - low
         in: query
         name: sort
         type: string

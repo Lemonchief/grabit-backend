@@ -536,6 +536,7 @@ func (h *RentHandler) DeleteListing(w http.ResponseWriter, r *http.Request) {
 // @Param        page         query  int     false  "Страница (по умолчанию 1)"
 // @Param        page_size    query  int     false  "Размер страницы (по умолчанию 20)"
 // @Param        lang         query  string  false  "Язык названия категории: ru (по умолчанию) или en"  Enums(ru,en)
+// @Param        sort         query  string  false  "Сортировка: new|old|cheap|expensive|popular|highRating|lowRating (по умолчанию: new)"  Enums(new,old,cheap,expensive,popular,highRating,lowRating)
 // @Success      200  {object}  APIResponse{data=SearchListingsResp}
 // @Failure      400  {object}  ErrorResponse
 // @Router       /web/rent/listings [get]
@@ -573,6 +574,7 @@ func (h *RentHandler) SearchListings(w http.ResponseWriter, r *http.Request) {
 	if v := q.Get("owner_id"); v != "" {
 		req.OwnerId = &v
 	}
+	req.Sort = q.Get("sort")
 	lang := langFromRequest(r)
 	req.Lang = &lang
 
@@ -1417,7 +1419,7 @@ func (h *RentHandler) CreateReview(w http.ResponseWriter, r *http.Request) {
 // @Param        id         path   string  true   "ID объявления"
 // @Param        page       query  int     false  "Страница"
 // @Param        page_size  query  int     false  "Размер страницы"
-// @Param        sort       query  string  false  "Сортировка: new|old|high|low (default: new)"
+// @Param        sort       query  string  false  "Сортировка: new|old|high|low (default: new)"  Enums(new,old,high,low)
 // @Param        rating     query  []int   false  "Фильтр по рейтингу (1-5, multi)" collectionFormat(multi)
 // @Success      200  {object}  APIResponse{data=GetReviewsResp}
 // @Failure      400  {object}  ErrorResponse
@@ -1447,7 +1449,7 @@ func (h *RentHandler) GetListingReviews(w http.ResponseWriter, r *http.Request) 
 // @Param        userID     path   string  true   "ID пользователя (UUID)"
 // @Param        page       query  int     false  "Страница"
 // @Param        page_size  query  int     false  "Размер страницы"
-// @Param        sort       query  string  false  "Сортировка: new|old|high|low (default: new)"
+// @Param        sort       query  string  false  "Сортировка: new|old|high|low (default: new)"  Enums(new,old,high,low)
 // @Param        rating     query  []int   false  "Фильтр по рейтингу (1-5, multi)" collectionFormat(multi)
 // @Success      200  {object}  APIResponse{data=GetReviewsResp}
 // @Failure      400  {object}  ErrorResponse

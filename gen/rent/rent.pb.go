@@ -781,6 +781,7 @@ type SearchListingsRequest struct {
 	PageSize      int32                  `protobuf:"varint,12,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
 	OwnerId       *string                `protobuf:"bytes,13,opt,name=owner_id,json=ownerId,proto3,oneof" json:"owner_id,omitempty"` // internal user UUID — фильтр по владельцу
 	Lang          *string                `protobuf:"bytes,14,opt,name=lang,proto3,oneof" json:"lang,omitempty"`                      // "ru" | "en", по умолчанию "ru"
+	Sort          string                 `protobuf:"bytes,15,opt,name=sort,proto3" json:"sort,omitempty"`                            // new|old|cheap|expensive|popular|highRating|lowRating, default: new
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -909,6 +910,13 @@ func (x *SearchListingsRequest) GetOwnerId() string {
 func (x *SearchListingsRequest) GetLang() string {
 	if x != nil && x.Lang != nil {
 		return *x.Lang
+	}
+	return ""
+}
+
+func (x *SearchListingsRequest) GetSort() string {
+	if x != nil {
+		return x.Sort
 	}
 	return ""
 }
@@ -4981,7 +4989,7 @@ const file_rent_proto_rawDesc = "" +
 	"\n" +
 	"listing_id\x18\x01 \x01(\tR\tlistingId\x12\x17\n" +
 	"\x04lang\x18\x02 \x01(\tH\x00R\x04lang\x88\x01\x01B\a\n" +
-	"\x05_lang\"\xce\x04\n" +
+	"\x05_lang\"\xe2\x04\n" +
 	"\x15SearchListingsRequest\x12\x19\n" +
 	"\x05query\x18\x01 \x01(\tH\x00R\x05query\x88\x01\x01\x12$\n" +
 	"\vcategory_id\x18\x02 \x01(\x05H\x01R\n" +
@@ -5000,7 +5008,8 @@ const file_rent_proto_rawDesc = "" +
 	"\tpage_size\x18\f \x01(\x05R\bpageSize\x12\x1e\n" +
 	"\bowner_id\x18\r \x01(\tH\n" +
 	"R\aownerId\x88\x01\x01\x12\x17\n" +
-	"\x04lang\x18\x0e \x01(\tH\vR\x04lang\x88\x01\x01B\b\n" +
+	"\x04lang\x18\x0e \x01(\tH\vR\x04lang\x88\x01\x01\x12\x12\n" +
+	"\x04sort\x18\x0f \x01(\tR\x04sortB\b\n" +
 	"\x06_queryB\x0e\n" +
 	"\f_category_idB\x06\n" +
 	"\x04_latB\x06\n" +

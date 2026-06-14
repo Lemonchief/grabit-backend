@@ -177,6 +177,7 @@ message SearchListingsRequest {
   int32 page_size = 12;
   optional string owner_id    = 13; // internal user UUID — фильтр по владельцу
   optional string lang        = 14; // "ru" | "en", по умолчанию "ru"
+  string          sort        = 15; // new|old|cheap|expensive|popular|highRating|lowRating, default: new
 }
 
 message ListingSummaryResponse {

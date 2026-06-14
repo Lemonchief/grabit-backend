@@ -206,6 +206,7 @@ func (h *Handler) SearchListings(ctx context.Context, req *pb.SearchListingsRequ
 		MaxPrice:   req.MaxPrice,
 		Page:       req.Page,
 		PageSize:   req.PageSize,
+		Sort:       req.Sort,
 	}
 	if req.OwnerId != nil {
 		id, err := uuid.Parse(*req.OwnerId)

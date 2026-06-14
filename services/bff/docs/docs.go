@@ -3329,6 +3329,21 @@ const docTemplate = `{
                         "description": "Язык названия категории: ru (по умолчанию) или en",
                         "name": "lang",
                         "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "new",
+                            "old",
+                            "cheap",
+                            "expensive",
+                            "popular",
+                            "highRating",
+                            "lowRating"
+                        ],
+                        "type": "string",
+                        "description": "Сортировка: new|old|cheap|expensive|popular|highRating|lowRating (по умолчанию: new)",
+                        "name": "sort",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -4508,6 +4523,12 @@ const docTemplate = `{
                         "in": "query"
                     },
                     {
+                        "enum": [
+                            "new",
+                            "old",
+                            "high",
+                            "low"
+                        ],
                         "type": "string",
                         "description": "Сортировка: new|old|high|low (default: new)",
                         "name": "sort",
@@ -4649,6 +4670,12 @@ const docTemplate = `{
                         "in": "query"
                     },
                     {
+                        "enum": [
+                            "new",
+                            "old",
+                            "high",
+                            "low"
+                        ],
                         "type": "string",
                         "description": "Сортировка: new|old|high|low (default: new)",
                         "name": "sort",
@@ -7651,6 +7678,21 @@ const docTemplate = `{
                         "description": "Язык названия категории: ru (по умолчанию) или en",
                         "name": "lang",
                         "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "new",
+                            "old",
+                            "cheap",
+                            "expensive",
+                            "popular",
+                            "highRating",
+                            "lowRating"
+                        ],
+                        "type": "string",
+                        "description": "Сортировка: new|old|cheap|expensive|popular|highRating|lowRating (по умолчанию: new)",
+                        "name": "sort",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -8830,6 +8872,12 @@ const docTemplate = `{
                         "in": "query"
                     },
                     {
+                        "enum": [
+                            "new",
+                            "old",
+                            "high",
+                            "low"
+                        ],
                         "type": "string",
                         "description": "Сортировка: new|old|high|low (default: new)",
                         "name": "sort",
@@ -8971,6 +9019,12 @@ const docTemplate = `{
                         "in": "query"
                     },
                     {
+                        "enum": [
+                            "new",
+                            "old",
+                            "high",
+                            "low"
+                        ],
                         "type": "string",
                         "description": "Сортировка: new|old|high|low (default: new)",
                         "name": "sort",
