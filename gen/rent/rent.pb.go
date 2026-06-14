@@ -866,6 +866,8 @@ type ListingSummaryResponse struct {
 	Media          []*ListingMedia        `protobuf:"bytes,9,rep,name=media,proto3" json:"media,omitempty"` // только фото, максимум 5
 	CreatedAt      *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	OwnerIsPremium bool                   `protobuf:"varint,11,opt,name=owner_is_premium,json=ownerIsPremium,proto3" json:"owner_is_premium,omitempty"`
+	Lat            *float64               `protobuf:"fixed64,12,opt,name=lat,proto3,oneof" json:"lat,omitempty"`
+	Lon            *float64               `protobuf:"fixed64,13,opt,name=lon,proto3,oneof" json:"lon,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -975,6 +977,20 @@ func (x *ListingSummaryResponse) GetOwnerIsPremium() bool {
 		return x.OwnerIsPremium
 	}
 	return false
+}
+
+func (x *ListingSummaryResponse) GetLat() float64 {
+	if x != nil && x.Lat != nil {
+		return *x.Lat
+	}
+	return 0
+}
+
+func (x *ListingSummaryResponse) GetLon() float64 {
+	if x != nil && x.Lon != nil {
+		return *x.Lon
+	}
+	return 0
 }
 
 type SearchListingsResponse struct {
@@ -2055,6 +2071,188 @@ func (x *GetAvailableSlotsResponse) GetAvailableHours() []int32 {
 	return nil
 }
 
+type GetListingCalendarRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ListingId     string                 `protobuf:"bytes,1,opt,name=listing_id,json=listingId,proto3" json:"listing_id,omitempty"`
+	Year          int32                  `protobuf:"varint,2,opt,name=year,proto3" json:"year,omitempty"`
+	Month         int32                  `protobuf:"varint,3,opt,name=month,proto3" json:"month,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetListingCalendarRequest) Reset() {
+	*x = GetListingCalendarRequest{}
+	mi := &file_rent_proto_msgTypes[29]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetListingCalendarRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetListingCalendarRequest) ProtoMessage() {}
+
+func (x *GetListingCalendarRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_rent_proto_msgTypes[29]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetListingCalendarRequest.ProtoReflect.Descriptor instead.
+func (*GetListingCalendarRequest) Descriptor() ([]byte, []int) {
+	return file_rent_proto_rawDescGZIP(), []int{29}
+}
+
+func (x *GetListingCalendarRequest) GetListingId() string {
+	if x != nil {
+		return x.ListingId
+	}
+	return ""
+}
+
+func (x *GetListingCalendarRequest) GetYear() int32 {
+	if x != nil {
+		return x.Year
+	}
+	return 0
+}
+
+func (x *GetListingCalendarRequest) GetMonth() int32 {
+	if x != nil {
+		return x.Month
+	}
+	return 0
+}
+
+// CalendarDay — загруженность одного дня месяца.
+// utilization: 0–100 (% занятых часов по расписанию); не задан если день вне расписания.
+type CalendarDay struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Date          string                 `protobuf:"bytes,1,opt,name=date,proto3" json:"date,omitempty"` // YYYY-MM-DD
+	Utilization   *int32                 `protobuf:"varint,2,opt,name=utilization,proto3,oneof" json:"utilization,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CalendarDay) Reset() {
+	*x = CalendarDay{}
+	mi := &file_rent_proto_msgTypes[30]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CalendarDay) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CalendarDay) ProtoMessage() {}
+
+func (x *CalendarDay) ProtoReflect() protoreflect.Message {
+	mi := &file_rent_proto_msgTypes[30]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CalendarDay.ProtoReflect.Descriptor instead.
+func (*CalendarDay) Descriptor() ([]byte, []int) {
+	return file_rent_proto_rawDescGZIP(), []int{30}
+}
+
+func (x *CalendarDay) GetDate() string {
+	if x != nil {
+		return x.Date
+	}
+	return ""
+}
+
+func (x *CalendarDay) GetUtilization() int32 {
+	if x != nil && x.Utilization != nil {
+		return *x.Utilization
+	}
+	return 0
+}
+
+type GetListingCalendarResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ListingId     string                 `protobuf:"bytes,1,opt,name=listing_id,json=listingId,proto3" json:"listing_id,omitempty"`
+	Year          int32                  `protobuf:"varint,2,opt,name=year,proto3" json:"year,omitempty"`
+	Month         int32                  `protobuf:"varint,3,opt,name=month,proto3" json:"month,omitempty"`
+	Days          []*CalendarDay         `protobuf:"bytes,4,rep,name=days,proto3" json:"days,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetListingCalendarResponse) Reset() {
+	*x = GetListingCalendarResponse{}
+	mi := &file_rent_proto_msgTypes[31]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetListingCalendarResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetListingCalendarResponse) ProtoMessage() {}
+
+func (x *GetListingCalendarResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_rent_proto_msgTypes[31]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetListingCalendarResponse.ProtoReflect.Descriptor instead.
+func (*GetListingCalendarResponse) Descriptor() ([]byte, []int) {
+	return file_rent_proto_rawDescGZIP(), []int{31}
+}
+
+func (x *GetListingCalendarResponse) GetListingId() string {
+	if x != nil {
+		return x.ListingId
+	}
+	return ""
+}
+
+func (x *GetListingCalendarResponse) GetYear() int32 {
+	if x != nil {
+		return x.Year
+	}
+	return 0
+}
+
+func (x *GetListingCalendarResponse) GetMonth() int32 {
+	if x != nil {
+		return x.Month
+	}
+	return 0
+}
+
+func (x *GetListingCalendarResponse) GetDays() []*CalendarDay {
+	if x != nil {
+		return x.Days
+	}
+	return nil
+}
+
 type CreateBookingRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	ListingId     string                 `protobuf:"bytes,1,opt,name=listing_id,json=listingId,proto3" json:"listing_id,omitempty"`
@@ -2067,7 +2265,7 @@ type CreateBookingRequest struct {
 
 func (x *CreateBookingRequest) Reset() {
 	*x = CreateBookingRequest{}
-	mi := &file_rent_proto_msgTypes[29]
+	mi := &file_rent_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2079,7 +2277,7 @@ func (x *CreateBookingRequest) String() string {
 func (*CreateBookingRequest) ProtoMessage() {}
 
 func (x *CreateBookingRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rent_proto_msgTypes[29]
+	mi := &file_rent_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2092,7 +2290,7 @@ func (x *CreateBookingRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateBookingRequest.ProtoReflect.Descriptor instead.
 func (*CreateBookingRequest) Descriptor() ([]byte, []int) {
-	return file_rent_proto_rawDescGZIP(), []int{29}
+	return file_rent_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *CreateBookingRequest) GetListingId() string {
@@ -2132,7 +2330,7 @@ type GetBookingRequest struct {
 
 func (x *GetBookingRequest) Reset() {
 	*x = GetBookingRequest{}
-	mi := &file_rent_proto_msgTypes[30]
+	mi := &file_rent_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2144,7 +2342,7 @@ func (x *GetBookingRequest) String() string {
 func (*GetBookingRequest) ProtoMessage() {}
 
 func (x *GetBookingRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rent_proto_msgTypes[30]
+	mi := &file_rent_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2157,7 +2355,7 @@ func (x *GetBookingRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetBookingRequest.ProtoReflect.Descriptor instead.
 func (*GetBookingRequest) Descriptor() ([]byte, []int) {
-	return file_rent_proto_rawDescGZIP(), []int{30}
+	return file_rent_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *GetBookingRequest) GetBookingId() string {
@@ -2178,7 +2376,7 @@ type GetRenterBookingsRequest struct {
 
 func (x *GetRenterBookingsRequest) Reset() {
 	*x = GetRenterBookingsRequest{}
-	mi := &file_rent_proto_msgTypes[31]
+	mi := &file_rent_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2190,7 +2388,7 @@ func (x *GetRenterBookingsRequest) String() string {
 func (*GetRenterBookingsRequest) ProtoMessage() {}
 
 func (x *GetRenterBookingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rent_proto_msgTypes[31]
+	mi := &file_rent_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2203,7 +2401,7 @@ func (x *GetRenterBookingsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetRenterBookingsRequest.ProtoReflect.Descriptor instead.
 func (*GetRenterBookingsRequest) Descriptor() ([]byte, []int) {
-	return file_rent_proto_rawDescGZIP(), []int{31}
+	return file_rent_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *GetRenterBookingsRequest) GetStatus() string {
@@ -2238,7 +2436,7 @@ type GetOwnerBookingsRequest struct {
 
 func (x *GetOwnerBookingsRequest) Reset() {
 	*x = GetOwnerBookingsRequest{}
-	mi := &file_rent_proto_msgTypes[32]
+	mi := &file_rent_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2250,7 +2448,7 @@ func (x *GetOwnerBookingsRequest) String() string {
 func (*GetOwnerBookingsRequest) ProtoMessage() {}
 
 func (x *GetOwnerBookingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rent_proto_msgTypes[32]
+	mi := &file_rent_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2263,7 +2461,7 @@ func (x *GetOwnerBookingsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetOwnerBookingsRequest.ProtoReflect.Descriptor instead.
 func (*GetOwnerBookingsRequest) Descriptor() ([]byte, []int) {
-	return file_rent_proto_rawDescGZIP(), []int{32}
+	return file_rent_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *GetOwnerBookingsRequest) GetStatus() string {
@@ -2299,7 +2497,7 @@ type GetListingBookingsRequest struct {
 
 func (x *GetListingBookingsRequest) Reset() {
 	*x = GetListingBookingsRequest{}
-	mi := &file_rent_proto_msgTypes[33]
+	mi := &file_rent_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2311,7 +2509,7 @@ func (x *GetListingBookingsRequest) String() string {
 func (*GetListingBookingsRequest) ProtoMessage() {}
 
 func (x *GetListingBookingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rent_proto_msgTypes[33]
+	mi := &file_rent_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2324,7 +2522,7 @@ func (x *GetListingBookingsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetListingBookingsRequest.ProtoReflect.Descriptor instead.
 func (*GetListingBookingsRequest) Descriptor() ([]byte, []int) {
-	return file_rent_proto_rawDescGZIP(), []int{33}
+	return file_rent_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *GetListingBookingsRequest) GetListingId() string {
@@ -2364,7 +2562,7 @@ type ApproveBookingRequest struct {
 
 func (x *ApproveBookingRequest) Reset() {
 	*x = ApproveBookingRequest{}
-	mi := &file_rent_proto_msgTypes[34]
+	mi := &file_rent_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2376,7 +2574,7 @@ func (x *ApproveBookingRequest) String() string {
 func (*ApproveBookingRequest) ProtoMessage() {}
 
 func (x *ApproveBookingRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rent_proto_msgTypes[34]
+	mi := &file_rent_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2389,7 +2587,7 @@ func (x *ApproveBookingRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApproveBookingRequest.ProtoReflect.Descriptor instead.
 func (*ApproveBookingRequest) Descriptor() ([]byte, []int) {
-	return file_rent_proto_rawDescGZIP(), []int{34}
+	return file_rent_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *ApproveBookingRequest) GetBookingId() string {
@@ -2409,7 +2607,7 @@ type RejectBookingRequest struct {
 
 func (x *RejectBookingRequest) Reset() {
 	*x = RejectBookingRequest{}
-	mi := &file_rent_proto_msgTypes[35]
+	mi := &file_rent_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2421,7 +2619,7 @@ func (x *RejectBookingRequest) String() string {
 func (*RejectBookingRequest) ProtoMessage() {}
 
 func (x *RejectBookingRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rent_proto_msgTypes[35]
+	mi := &file_rent_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2434,7 +2632,7 @@ func (x *RejectBookingRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RejectBookingRequest.ProtoReflect.Descriptor instead.
 func (*RejectBookingRequest) Descriptor() ([]byte, []int) {
-	return file_rent_proto_rawDescGZIP(), []int{35}
+	return file_rent_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *RejectBookingRequest) GetBookingId() string {
@@ -2461,7 +2659,7 @@ type CancelBookingRequest struct {
 
 func (x *CancelBookingRequest) Reset() {
 	*x = CancelBookingRequest{}
-	mi := &file_rent_proto_msgTypes[36]
+	mi := &file_rent_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2473,7 +2671,7 @@ func (x *CancelBookingRequest) String() string {
 func (*CancelBookingRequest) ProtoMessage() {}
 
 func (x *CancelBookingRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rent_proto_msgTypes[36]
+	mi := &file_rent_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2486,7 +2684,7 @@ func (x *CancelBookingRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CancelBookingRequest.ProtoReflect.Descriptor instead.
 func (*CancelBookingRequest) Descriptor() ([]byte, []int) {
-	return file_rent_proto_rawDescGZIP(), []int{36}
+	return file_rent_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *CancelBookingRequest) GetBookingId() string {
@@ -2513,7 +2711,7 @@ type RequestExtensionRequest struct {
 
 func (x *RequestExtensionRequest) Reset() {
 	*x = RequestExtensionRequest{}
-	mi := &file_rent_proto_msgTypes[37]
+	mi := &file_rent_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2525,7 +2723,7 @@ func (x *RequestExtensionRequest) String() string {
 func (*RequestExtensionRequest) ProtoMessage() {}
 
 func (x *RequestExtensionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rent_proto_msgTypes[37]
+	mi := &file_rent_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2538,7 +2736,7 @@ func (x *RequestExtensionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RequestExtensionRequest.ProtoReflect.Descriptor instead.
 func (*RequestExtensionRequest) Descriptor() ([]byte, []int) {
-	return file_rent_proto_rawDescGZIP(), []int{37}
+	return file_rent_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *RequestExtensionRequest) GetBookingId() string {
@@ -2564,7 +2762,7 @@ type ExtensionActionRequest struct {
 
 func (x *ExtensionActionRequest) Reset() {
 	*x = ExtensionActionRequest{}
-	mi := &file_rent_proto_msgTypes[38]
+	mi := &file_rent_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2576,7 +2774,7 @@ func (x *ExtensionActionRequest) String() string {
 func (*ExtensionActionRequest) ProtoMessage() {}
 
 func (x *ExtensionActionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rent_proto_msgTypes[38]
+	mi := &file_rent_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2589,7 +2787,7 @@ func (x *ExtensionActionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExtensionActionRequest.ProtoReflect.Descriptor instead.
 func (*ExtensionActionRequest) Descriptor() ([]byte, []int) {
-	return file_rent_proto_rawDescGZIP(), []int{38}
+	return file_rent_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *ExtensionActionRequest) GetBookingId() string {
@@ -2613,7 +2811,7 @@ type BookingExtensionResponse struct {
 
 func (x *BookingExtensionResponse) Reset() {
 	*x = BookingExtensionResponse{}
-	mi := &file_rent_proto_msgTypes[39]
+	mi := &file_rent_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2625,7 +2823,7 @@ func (x *BookingExtensionResponse) String() string {
 func (*BookingExtensionResponse) ProtoMessage() {}
 
 func (x *BookingExtensionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_rent_proto_msgTypes[39]
+	mi := &file_rent_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2638,7 +2836,7 @@ func (x *BookingExtensionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BookingExtensionResponse.ProtoReflect.Descriptor instead.
 func (*BookingExtensionResponse) Descriptor() ([]byte, []int) {
-	return file_rent_proto_rawDescGZIP(), []int{39}
+	return file_rent_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *BookingExtensionResponse) GetId() string {
@@ -2692,7 +2890,7 @@ type MarkNoShowRequest struct {
 
 func (x *MarkNoShowRequest) Reset() {
 	*x = MarkNoShowRequest{}
-	mi := &file_rent_proto_msgTypes[40]
+	mi := &file_rent_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2704,7 +2902,7 @@ func (x *MarkNoShowRequest) String() string {
 func (*MarkNoShowRequest) ProtoMessage() {}
 
 func (x *MarkNoShowRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rent_proto_msgTypes[40]
+	mi := &file_rent_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2717,7 +2915,7 @@ func (x *MarkNoShowRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MarkNoShowRequest.ProtoReflect.Descriptor instead.
 func (*MarkNoShowRequest) Descriptor() ([]byte, []int) {
-	return file_rent_proto_rawDescGZIP(), []int{40}
+	return file_rent_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *MarkNoShowRequest) GetBookingId() string {
@@ -2750,7 +2948,7 @@ type BookingResponse struct {
 
 func (x *BookingResponse) Reset() {
 	*x = BookingResponse{}
-	mi := &file_rent_proto_msgTypes[41]
+	mi := &file_rent_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2762,7 +2960,7 @@ func (x *BookingResponse) String() string {
 func (*BookingResponse) ProtoMessage() {}
 
 func (x *BookingResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_rent_proto_msgTypes[41]
+	mi := &file_rent_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2775,7 +2973,7 @@ func (x *BookingResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BookingResponse.ProtoReflect.Descriptor instead.
 func (*BookingResponse) Descriptor() ([]byte, []int) {
-	return file_rent_proto_rawDescGZIP(), []int{41}
+	return file_rent_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *BookingResponse) GetBookingId() string {
@@ -2902,7 +3100,7 @@ type BookingListingInfo struct {
 
 func (x *BookingListingInfo) Reset() {
 	*x = BookingListingInfo{}
-	mi := &file_rent_proto_msgTypes[42]
+	mi := &file_rent_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2914,7 +3112,7 @@ func (x *BookingListingInfo) String() string {
 func (*BookingListingInfo) ProtoMessage() {}
 
 func (x *BookingListingInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_rent_proto_msgTypes[42]
+	mi := &file_rent_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2927,7 +3125,7 @@ func (x *BookingListingInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BookingListingInfo.ProtoReflect.Descriptor instead.
 func (*BookingListingInfo) Descriptor() ([]byte, []int) {
-	return file_rent_proto_rawDescGZIP(), []int{42}
+	return file_rent_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *BookingListingInfo) GetListingId() string {
@@ -3021,7 +3219,7 @@ type BookingListItem struct {
 
 func (x *BookingListItem) Reset() {
 	*x = BookingListItem{}
-	mi := &file_rent_proto_msgTypes[43]
+	mi := &file_rent_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3033,7 +3231,7 @@ func (x *BookingListItem) String() string {
 func (*BookingListItem) ProtoMessage() {}
 
 func (x *BookingListItem) ProtoReflect() protoreflect.Message {
-	mi := &file_rent_proto_msgTypes[43]
+	mi := &file_rent_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3046,7 +3244,7 @@ func (x *BookingListItem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BookingListItem.ProtoReflect.Descriptor instead.
 func (*BookingListItem) Descriptor() ([]byte, []int) {
-	return file_rent_proto_rawDescGZIP(), []int{43}
+	return file_rent_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *BookingListItem) GetBookingId() string {
@@ -3145,7 +3343,7 @@ type GetBookingsResponse struct {
 
 func (x *GetBookingsResponse) Reset() {
 	*x = GetBookingsResponse{}
-	mi := &file_rent_proto_msgTypes[44]
+	mi := &file_rent_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3157,7 +3355,7 @@ func (x *GetBookingsResponse) String() string {
 func (*GetBookingsResponse) ProtoMessage() {}
 
 func (x *GetBookingsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_rent_proto_msgTypes[44]
+	mi := &file_rent_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3170,7 +3368,7 @@ func (x *GetBookingsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetBookingsResponse.ProtoReflect.Descriptor instead.
 func (*GetBookingsResponse) Descriptor() ([]byte, []int) {
-	return file_rent_proto_rawDescGZIP(), []int{44}
+	return file_rent_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *GetBookingsResponse) GetItems() []*BookingListItem {
@@ -3213,7 +3411,7 @@ type CreateReviewRequest struct {
 
 func (x *CreateReviewRequest) Reset() {
 	*x = CreateReviewRequest{}
-	mi := &file_rent_proto_msgTypes[45]
+	mi := &file_rent_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3225,7 +3423,7 @@ func (x *CreateReviewRequest) String() string {
 func (*CreateReviewRequest) ProtoMessage() {}
 
 func (x *CreateReviewRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rent_proto_msgTypes[45]
+	mi := &file_rent_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3238,7 +3436,7 @@ func (x *CreateReviewRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateReviewRequest.ProtoReflect.Descriptor instead.
 func (*CreateReviewRequest) Descriptor() ([]byte, []int) {
-	return file_rent_proto_rawDescGZIP(), []int{45}
+	return file_rent_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *CreateReviewRequest) GetBookingId() string {
@@ -3280,7 +3478,7 @@ type GetListingReviewsRequest struct {
 
 func (x *GetListingReviewsRequest) Reset() {
 	*x = GetListingReviewsRequest{}
-	mi := &file_rent_proto_msgTypes[46]
+	mi := &file_rent_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3292,7 +3490,7 @@ func (x *GetListingReviewsRequest) String() string {
 func (*GetListingReviewsRequest) ProtoMessage() {}
 
 func (x *GetListingReviewsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rent_proto_msgTypes[46]
+	mi := &file_rent_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3305,7 +3503,7 @@ func (x *GetListingReviewsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetListingReviewsRequest.ProtoReflect.Descriptor instead.
 func (*GetListingReviewsRequest) Descriptor() ([]byte, []int) {
-	return file_rent_proto_rawDescGZIP(), []int{46}
+	return file_rent_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *GetListingReviewsRequest) GetListingId() string {
@@ -3340,7 +3538,7 @@ type GetUserReviewsRequest struct {
 
 func (x *GetUserReviewsRequest) Reset() {
 	*x = GetUserReviewsRequest{}
-	mi := &file_rent_proto_msgTypes[47]
+	mi := &file_rent_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3352,7 +3550,7 @@ func (x *GetUserReviewsRequest) String() string {
 func (*GetUserReviewsRequest) ProtoMessage() {}
 
 func (x *GetUserReviewsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rent_proto_msgTypes[47]
+	mi := &file_rent_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3365,7 +3563,7 @@ func (x *GetUserReviewsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetUserReviewsRequest.ProtoReflect.Descriptor instead.
 func (*GetUserReviewsRequest) Descriptor() ([]byte, []int) {
-	return file_rent_proto_rawDescGZIP(), []int{47}
+	return file_rent_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *GetUserReviewsRequest) GetUserId() string {
@@ -3407,7 +3605,7 @@ type ReviewResponse struct {
 
 func (x *ReviewResponse) Reset() {
 	*x = ReviewResponse{}
-	mi := &file_rent_proto_msgTypes[48]
+	mi := &file_rent_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3419,7 +3617,7 @@ func (x *ReviewResponse) String() string {
 func (*ReviewResponse) ProtoMessage() {}
 
 func (x *ReviewResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_rent_proto_msgTypes[48]
+	mi := &file_rent_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3432,7 +3630,7 @@ func (x *ReviewResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReviewResponse.ProtoReflect.Descriptor instead.
 func (*ReviewResponse) Descriptor() ([]byte, []int) {
-	return file_rent_proto_rawDescGZIP(), []int{48}
+	return file_rent_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *ReviewResponse) GetReviewId() string {
@@ -3517,7 +3715,7 @@ type GetReviewsResponse struct {
 
 func (x *GetReviewsResponse) Reset() {
 	*x = GetReviewsResponse{}
-	mi := &file_rent_proto_msgTypes[49]
+	mi := &file_rent_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3529,7 +3727,7 @@ func (x *GetReviewsResponse) String() string {
 func (*GetReviewsResponse) ProtoMessage() {}
 
 func (x *GetReviewsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_rent_proto_msgTypes[49]
+	mi := &file_rent_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3542,7 +3740,7 @@ func (x *GetReviewsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetReviewsResponse.ProtoReflect.Descriptor instead.
 func (*GetReviewsResponse) Descriptor() ([]byte, []int) {
-	return file_rent_proto_rawDescGZIP(), []int{49}
+	return file_rent_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *GetReviewsResponse) GetItems() []*ReviewResponse {
@@ -3583,7 +3781,7 @@ type AdminListRequest struct {
 
 func (x *AdminListRequest) Reset() {
 	*x = AdminListRequest{}
-	mi := &file_rent_proto_msgTypes[50]
+	mi := &file_rent_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3595,7 +3793,7 @@ func (x *AdminListRequest) String() string {
 func (*AdminListRequest) ProtoMessage() {}
 
 func (x *AdminListRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rent_proto_msgTypes[50]
+	mi := &file_rent_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3608,7 +3806,7 @@ func (x *AdminListRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AdminListRequest.ProtoReflect.Descriptor instead.
 func (*AdminListRequest) Descriptor() ([]byte, []int) {
-	return file_rent_proto_rawDescGZIP(), []int{50}
+	return file_rent_proto_rawDescGZIP(), []int{53}
 }
 
 func (x *AdminListRequest) GetLimit() int32 {
@@ -3635,7 +3833,7 @@ type AdminListListingsResponse struct {
 
 func (x *AdminListListingsResponse) Reset() {
 	*x = AdminListListingsResponse{}
-	mi := &file_rent_proto_msgTypes[51]
+	mi := &file_rent_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3647,7 +3845,7 @@ func (x *AdminListListingsResponse) String() string {
 func (*AdminListListingsResponse) ProtoMessage() {}
 
 func (x *AdminListListingsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_rent_proto_msgTypes[51]
+	mi := &file_rent_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3660,7 +3858,7 @@ func (x *AdminListListingsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AdminListListingsResponse.ProtoReflect.Descriptor instead.
 func (*AdminListListingsResponse) Descriptor() ([]byte, []int) {
-	return file_rent_proto_rawDescGZIP(), []int{51}
+	return file_rent_proto_rawDescGZIP(), []int{54}
 }
 
 func (x *AdminListListingsResponse) GetListings() []*ListingSummaryResponse {
@@ -3688,7 +3886,7 @@ type AdminListBookingsRequest struct {
 
 func (x *AdminListBookingsRequest) Reset() {
 	*x = AdminListBookingsRequest{}
-	mi := &file_rent_proto_msgTypes[52]
+	mi := &file_rent_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3700,7 +3898,7 @@ func (x *AdminListBookingsRequest) String() string {
 func (*AdminListBookingsRequest) ProtoMessage() {}
 
 func (x *AdminListBookingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rent_proto_msgTypes[52]
+	mi := &file_rent_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3713,7 +3911,7 @@ func (x *AdminListBookingsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AdminListBookingsRequest.ProtoReflect.Descriptor instead.
 func (*AdminListBookingsRequest) Descriptor() ([]byte, []int) {
-	return file_rent_proto_rawDescGZIP(), []int{52}
+	return file_rent_proto_rawDescGZIP(), []int{55}
 }
 
 func (x *AdminListBookingsRequest) GetLimit() int32 {
@@ -3747,7 +3945,7 @@ type AdminListBookingsResponse struct {
 
 func (x *AdminListBookingsResponse) Reset() {
 	*x = AdminListBookingsResponse{}
-	mi := &file_rent_proto_msgTypes[53]
+	mi := &file_rent_proto_msgTypes[56]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3759,7 +3957,7 @@ func (x *AdminListBookingsResponse) String() string {
 func (*AdminListBookingsResponse) ProtoMessage() {}
 
 func (x *AdminListBookingsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_rent_proto_msgTypes[53]
+	mi := &file_rent_proto_msgTypes[56]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3772,7 +3970,7 @@ func (x *AdminListBookingsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AdminListBookingsResponse.ProtoReflect.Descriptor instead.
 func (*AdminListBookingsResponse) Descriptor() ([]byte, []int) {
-	return file_rent_proto_rawDescGZIP(), []int{53}
+	return file_rent_proto_rawDescGZIP(), []int{56}
 }
 
 func (x *AdminListBookingsResponse) GetBookings() []*BookingListItem {
@@ -3804,7 +4002,7 @@ type AdminCategoryWithCount struct {
 
 func (x *AdminCategoryWithCount) Reset() {
 	*x = AdminCategoryWithCount{}
-	mi := &file_rent_proto_msgTypes[54]
+	mi := &file_rent_proto_msgTypes[57]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3816,7 +4014,7 @@ func (x *AdminCategoryWithCount) String() string {
 func (*AdminCategoryWithCount) ProtoMessage() {}
 
 func (x *AdminCategoryWithCount) ProtoReflect() protoreflect.Message {
-	mi := &file_rent_proto_msgTypes[54]
+	mi := &file_rent_proto_msgTypes[57]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3829,7 +4027,7 @@ func (x *AdminCategoryWithCount) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AdminCategoryWithCount.ProtoReflect.Descriptor instead.
 func (*AdminCategoryWithCount) Descriptor() ([]byte, []int) {
-	return file_rent_proto_rawDescGZIP(), []int{54}
+	return file_rent_proto_rawDescGZIP(), []int{57}
 }
 
 func (x *AdminCategoryWithCount) GetId() int32 {
@@ -3890,7 +4088,7 @@ type AdminCategoriesWithCountResponse struct {
 
 func (x *AdminCategoriesWithCountResponse) Reset() {
 	*x = AdminCategoriesWithCountResponse{}
-	mi := &file_rent_proto_msgTypes[55]
+	mi := &file_rent_proto_msgTypes[58]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3902,7 +4100,7 @@ func (x *AdminCategoriesWithCountResponse) String() string {
 func (*AdminCategoriesWithCountResponse) ProtoMessage() {}
 
 func (x *AdminCategoriesWithCountResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_rent_proto_msgTypes[55]
+	mi := &file_rent_proto_msgTypes[58]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3915,7 +4113,7 @@ func (x *AdminCategoriesWithCountResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AdminCategoriesWithCountResponse.ProtoReflect.Descriptor instead.
 func (*AdminCategoriesWithCountResponse) Descriptor() ([]byte, []int) {
-	return file_rent_proto_rawDescGZIP(), []int{55}
+	return file_rent_proto_rawDescGZIP(), []int{58}
 }
 
 func (x *AdminCategoriesWithCountResponse) GetCategories() []*AdminCategoryWithCount {
@@ -3937,7 +4135,7 @@ type AdminCategoryRequest struct {
 
 func (x *AdminCategoryRequest) Reset() {
 	*x = AdminCategoryRequest{}
-	mi := &file_rent_proto_msgTypes[56]
+	mi := &file_rent_proto_msgTypes[59]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3949,7 +4147,7 @@ func (x *AdminCategoryRequest) String() string {
 func (*AdminCategoryRequest) ProtoMessage() {}
 
 func (x *AdminCategoryRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rent_proto_msgTypes[56]
+	mi := &file_rent_proto_msgTypes[59]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3962,7 +4160,7 @@ func (x *AdminCategoryRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AdminCategoryRequest.ProtoReflect.Descriptor instead.
 func (*AdminCategoryRequest) Descriptor() ([]byte, []int) {
-	return file_rent_proto_rawDescGZIP(), []int{56}
+	return file_rent_proto_rawDescGZIP(), []int{59}
 }
 
 func (x *AdminCategoryRequest) GetNameRu() string {
@@ -4004,7 +4202,7 @@ type AdminUpdateCategoryRequest struct {
 
 func (x *AdminUpdateCategoryRequest) Reset() {
 	*x = AdminUpdateCategoryRequest{}
-	mi := &file_rent_proto_msgTypes[57]
+	mi := &file_rent_proto_msgTypes[60]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4016,7 +4214,7 @@ func (x *AdminUpdateCategoryRequest) String() string {
 func (*AdminUpdateCategoryRequest) ProtoMessage() {}
 
 func (x *AdminUpdateCategoryRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rent_proto_msgTypes[57]
+	mi := &file_rent_proto_msgTypes[60]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4029,7 +4227,7 @@ func (x *AdminUpdateCategoryRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AdminUpdateCategoryRequest.ProtoReflect.Descriptor instead.
 func (*AdminUpdateCategoryRequest) Descriptor() ([]byte, []int) {
-	return file_rent_proto_rawDescGZIP(), []int{57}
+	return file_rent_proto_rawDescGZIP(), []int{60}
 }
 
 func (x *AdminUpdateCategoryRequest) GetId() int32 {
@@ -4063,7 +4261,7 @@ type AdminMigrateCategoryRequest struct {
 
 func (x *AdminMigrateCategoryRequest) Reset() {
 	*x = AdminMigrateCategoryRequest{}
-	mi := &file_rent_proto_msgTypes[58]
+	mi := &file_rent_proto_msgTypes[61]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4075,7 +4273,7 @@ func (x *AdminMigrateCategoryRequest) String() string {
 func (*AdminMigrateCategoryRequest) ProtoMessage() {}
 
 func (x *AdminMigrateCategoryRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rent_proto_msgTypes[58]
+	mi := &file_rent_proto_msgTypes[61]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4088,7 +4286,7 @@ func (x *AdminMigrateCategoryRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AdminMigrateCategoryRequest.ProtoReflect.Descriptor instead.
 func (*AdminMigrateCategoryRequest) Descriptor() ([]byte, []int) {
-	return file_rent_proto_rawDescGZIP(), []int{58}
+	return file_rent_proto_rawDescGZIP(), []int{61}
 }
 
 func (x *AdminMigrateCategoryRequest) GetFromId() int32 {
@@ -4114,7 +4312,7 @@ type AdminMigrateCategoryResponse struct {
 
 func (x *AdminMigrateCategoryResponse) Reset() {
 	*x = AdminMigrateCategoryResponse{}
-	mi := &file_rent_proto_msgTypes[59]
+	mi := &file_rent_proto_msgTypes[62]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4126,7 +4324,7 @@ func (x *AdminMigrateCategoryResponse) String() string {
 func (*AdminMigrateCategoryResponse) ProtoMessage() {}
 
 func (x *AdminMigrateCategoryResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_rent_proto_msgTypes[59]
+	mi := &file_rent_proto_msgTypes[62]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4139,7 +4337,7 @@ func (x *AdminMigrateCategoryResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AdminMigrateCategoryResponse.ProtoReflect.Descriptor instead.
 func (*AdminMigrateCategoryResponse) Descriptor() ([]byte, []int) {
-	return file_rent_proto_rawDescGZIP(), []int{59}
+	return file_rent_proto_rawDescGZIP(), []int{62}
 }
 
 func (x *AdminMigrateCategoryResponse) GetMigratedCount() int64 {
@@ -4161,7 +4359,7 @@ type AdminRentStatsResponse struct {
 
 func (x *AdminRentStatsResponse) Reset() {
 	*x = AdminRentStatsResponse{}
-	mi := &file_rent_proto_msgTypes[60]
+	mi := &file_rent_proto_msgTypes[63]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4173,7 +4371,7 @@ func (x *AdminRentStatsResponse) String() string {
 func (*AdminRentStatsResponse) ProtoMessage() {}
 
 func (x *AdminRentStatsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_rent_proto_msgTypes[60]
+	mi := &file_rent_proto_msgTypes[63]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4186,7 +4384,7 @@ func (x *AdminRentStatsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AdminRentStatsResponse.ProtoReflect.Descriptor instead.
 func (*AdminRentStatsResponse) Descriptor() ([]byte, []int) {
-	return file_rent_proto_rawDescGZIP(), []int{60}
+	return file_rent_proto_rawDescGZIP(), []int{63}
 }
 
 func (x *AdminRentStatsResponse) GetListingsByStatus() map[string]int64 {
@@ -4226,7 +4424,7 @@ type AdminListingIDRequest struct {
 
 func (x *AdminListingIDRequest) Reset() {
 	*x = AdminListingIDRequest{}
-	mi := &file_rent_proto_msgTypes[61]
+	mi := &file_rent_proto_msgTypes[64]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4238,7 +4436,7 @@ func (x *AdminListingIDRequest) String() string {
 func (*AdminListingIDRequest) ProtoMessage() {}
 
 func (x *AdminListingIDRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rent_proto_msgTypes[61]
+	mi := &file_rent_proto_msgTypes[64]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4251,7 +4449,7 @@ func (x *AdminListingIDRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AdminListingIDRequest.ProtoReflect.Descriptor instead.
 func (*AdminListingIDRequest) Descriptor() ([]byte, []int) {
-	return file_rent_proto_rawDescGZIP(), []int{61}
+	return file_rent_proto_rawDescGZIP(), []int{64}
 }
 
 func (x *AdminListingIDRequest) GetListingId() string {
@@ -4270,7 +4468,7 @@ type AdminOwnerRequest struct {
 
 func (x *AdminOwnerRequest) Reset() {
 	*x = AdminOwnerRequest{}
-	mi := &file_rent_proto_msgTypes[62]
+	mi := &file_rent_proto_msgTypes[65]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4282,7 +4480,7 @@ func (x *AdminOwnerRequest) String() string {
 func (*AdminOwnerRequest) ProtoMessage() {}
 
 func (x *AdminOwnerRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rent_proto_msgTypes[62]
+	mi := &file_rent_proto_msgTypes[65]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4295,7 +4493,7 @@ func (x *AdminOwnerRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AdminOwnerRequest.ProtoReflect.Descriptor instead.
 func (*AdminOwnerRequest) Descriptor() ([]byte, []int) {
-	return file_rent_proto_rawDescGZIP(), []int{62}
+	return file_rent_proto_rawDescGZIP(), []int{65}
 }
 
 func (x *AdminOwnerRequest) GetUserId() string {
@@ -4314,7 +4512,7 @@ type AdminActionCountResponse struct {
 
 func (x *AdminActionCountResponse) Reset() {
 	*x = AdminActionCountResponse{}
-	mi := &file_rent_proto_msgTypes[63]
+	mi := &file_rent_proto_msgTypes[66]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4326,7 +4524,7 @@ func (x *AdminActionCountResponse) String() string {
 func (*AdminActionCountResponse) ProtoMessage() {}
 
 func (x *AdminActionCountResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_rent_proto_msgTypes[63]
+	mi := &file_rent_proto_msgTypes[66]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4339,7 +4537,7 @@ func (x *AdminActionCountResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AdminActionCountResponse.ProtoReflect.Descriptor instead.
 func (*AdminActionCountResponse) Descriptor() ([]byte, []int) {
-	return file_rent_proto_rawDescGZIP(), []int{63}
+	return file_rent_proto_rawDescGZIP(), []int{66}
 }
 
 func (x *AdminActionCountResponse) GetCount() int64 {
@@ -4358,7 +4556,7 @@ type AdminReviewIDRequest struct {
 
 func (x *AdminReviewIDRequest) Reset() {
 	*x = AdminReviewIDRequest{}
-	mi := &file_rent_proto_msgTypes[64]
+	mi := &file_rent_proto_msgTypes[67]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4370,7 +4568,7 @@ func (x *AdminReviewIDRequest) String() string {
 func (*AdminReviewIDRequest) ProtoMessage() {}
 
 func (x *AdminReviewIDRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_rent_proto_msgTypes[64]
+	mi := &file_rent_proto_msgTypes[67]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4383,7 +4581,7 @@ func (x *AdminReviewIDRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AdminReviewIDRequest.ProtoReflect.Descriptor instead.
 func (*AdminReviewIDRequest) Descriptor() ([]byte, []int) {
-	return file_rent_proto_rawDescGZIP(), []int{64}
+	return file_rent_proto_rawDescGZIP(), []int{67}
 }
 
 func (x *AdminReviewIDRequest) GetReviewId() string {
@@ -4409,7 +4607,7 @@ type AdminReviewRecord struct {
 
 func (x *AdminReviewRecord) Reset() {
 	*x = AdminReviewRecord{}
-	mi := &file_rent_proto_msgTypes[65]
+	mi := &file_rent_proto_msgTypes[68]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4421,7 +4619,7 @@ func (x *AdminReviewRecord) String() string {
 func (*AdminReviewRecord) ProtoMessage() {}
 
 func (x *AdminReviewRecord) ProtoReflect() protoreflect.Message {
-	mi := &file_rent_proto_msgTypes[65]
+	mi := &file_rent_proto_msgTypes[68]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4434,7 +4632,7 @@ func (x *AdminReviewRecord) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AdminReviewRecord.ProtoReflect.Descriptor instead.
 func (*AdminReviewRecord) Descriptor() ([]byte, []int) {
-	return file_rent_proto_rawDescGZIP(), []int{65}
+	return file_rent_proto_rawDescGZIP(), []int{68}
 }
 
 func (x *AdminReviewRecord) GetReviewId() string {
@@ -4503,7 +4701,7 @@ type AdminListReviewsResponse struct {
 
 func (x *AdminListReviewsResponse) Reset() {
 	*x = AdminListReviewsResponse{}
-	mi := &file_rent_proto_msgTypes[66]
+	mi := &file_rent_proto_msgTypes[69]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4515,7 +4713,7 @@ func (x *AdminListReviewsResponse) String() string {
 func (*AdminListReviewsResponse) ProtoMessage() {}
 
 func (x *AdminListReviewsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_rent_proto_msgTypes[66]
+	mi := &file_rent_proto_msgTypes[69]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4528,7 +4726,7 @@ func (x *AdminListReviewsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AdminListReviewsResponse.ProtoReflect.Descriptor instead.
 func (*AdminListReviewsResponse) Descriptor() ([]byte, []int) {
-	return file_rent_proto_rawDescGZIP(), []int{66}
+	return file_rent_proto_rawDescGZIP(), []int{69}
 }
 
 func (x *AdminListReviewsResponse) GetReviews() []*AdminReviewRecord {
@@ -4672,7 +4870,7 @@ const file_rent_proto_rawDesc = "" +
 	"\v_start_timeB\v\n" +
 	"\t_end_timeB\v\n" +
 	"\t_quantityB\v\n" +
-	"\t_owner_id\"\xa5\x03\n" +
+	"\t_owner_id\"\xe3\x03\n" +
 	"\x16ListingSummaryResponse\x12\x1d\n" +
 	"\n" +
 	"listing_id\x18\x01 \x01(\tR\tlistingId\x12\x19\n" +
@@ -4688,9 +4886,13 @@ const file_rent_proto_rawDesc = "" +
 	"\n" +
 	"created_at\x18\n" +
 	" \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x12(\n" +
-	"\x10owner_is_premium\x18\v \x01(\bR\x0eownerIsPremiumB\n" +
+	"\x10owner_is_premium\x18\v \x01(\bR\x0eownerIsPremium\x12\x15\n" +
+	"\x03lat\x18\f \x01(\x01H\x01R\x03lat\x88\x01\x01\x12\x15\n" +
+	"\x03lon\x18\r \x01(\x01H\x02R\x03lon\x88\x01\x01B\n" +
 	"\n" +
-	"\b_address\"\x96\x01\n" +
+	"\b_addressB\x06\n" +
+	"\x04_latB\x06\n" +
+	"\x04_lon\"\x96\x01\n" +
 	"\x16SearchListingsResponse\x125\n" +
 	"\x05items\x18\x01 \x03(\v2\x1f.rent.v1.ListingSummaryResponseR\x05items\x12\x14\n" +
 	"\x05total\x18\x02 \x01(\x03R\x05total\x12\x12\n" +
@@ -4801,7 +5003,22 @@ const file_rent_proto_rawDesc = "" +
 	"\x04date\x18\x02 \x01(\tR\x04date\"X\n" +
 	"\x19GetAvailableSlotsResponse\x12\x12\n" +
 	"\x04date\x18\x01 \x01(\tR\x04date\x12'\n" +
-	"\x0favailable_hours\x18\x02 \x03(\x05R\x0eavailableHours\"\x8b\x01\n" +
+	"\x0favailable_hours\x18\x02 \x03(\x05R\x0eavailableHours\"d\n" +
+	"\x19GetListingCalendarRequest\x12\x1d\n" +
+	"\n" +
+	"listing_id\x18\x01 \x01(\tR\tlistingId\x12\x12\n" +
+	"\x04year\x18\x02 \x01(\x05R\x04year\x12\x14\n" +
+	"\x05month\x18\x03 \x01(\x05R\x05month\"X\n" +
+	"\vCalendarDay\x12\x12\n" +
+	"\x04date\x18\x01 \x01(\tR\x04date\x12%\n" +
+	"\vutilization\x18\x02 \x01(\x05H\x00R\vutilization\x88\x01\x01B\x0e\n" +
+	"\f_utilization\"\x8f\x01\n" +
+	"\x1aGetListingCalendarResponse\x12\x1d\n" +
+	"\n" +
+	"listing_id\x18\x01 \x01(\tR\tlistingId\x12\x12\n" +
+	"\x04year\x18\x02 \x01(\x05R\x04year\x12\x14\n" +
+	"\x05month\x18\x03 \x01(\x05R\x05month\x12(\n" +
+	"\x04days\x18\x04 \x03(\v2\x14.rent.v1.CalendarDayR\x04days\"\x8b\x01\n" +
 	"\x14CreateBookingRequest\x12\x1d\n" +
 	"\n" +
 	"listing_id\x18\x01 \x01(\tR\tlistingId\x12\x1a\n" +
@@ -5058,7 +5275,7 @@ const file_rent_proto_rawDesc = "" +
 	"created_at\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\"f\n" +
 	"\x18AdminListReviewsResponse\x124\n" +
 	"\areviews\x18\x01 \x03(\v2\x1a.rent.v1.AdminReviewRecordR\areviews\x12\x14\n" +
-	"\x05total\x18\x02 \x01(\x03R\x05total2\x8f\x1d\n" +
+	"\x05total\x18\x02 \x01(\x03R\x05total2\xee\x1d\n" +
 	"\vRentService\x12N\n" +
 	"\rGetCategories\x12\x1d.rent.v1.GetCategoriesRequest\x1a\x1e.rent.v1.GetCategoriesResponse\x12H\n" +
 	"\rCreateListing\x12\x1d.rent.v1.CreateListingRequest\x1a\x18.rent.v1.ListingResponse\x12H\n" +
@@ -5076,7 +5293,8 @@ const file_rent_proto_rawDesc = "" +
 	"\x12DeleteListingMedia\x12\".rent.v1.DeleteListingMediaRequest\x1a\x16.google.protobuf.Empty\x12R\n" +
 	"\x13ReorderListingMedia\x12#.rent.v1.ReorderListingMediaRequest\x1a\x16.google.protobuf.Empty\x12J\n" +
 	"\x0fSetAvailability\x12\x1f.rent.v1.SetAvailabilityRequest\x1a\x16.google.protobuf.Empty\x12Z\n" +
-	"\x11GetAvailableSlots\x12!.rent.v1.GetAvailableSlotsRequest\x1a\".rent.v1.GetAvailableSlotsResponse\x12H\n" +
+	"\x11GetAvailableSlots\x12!.rent.v1.GetAvailableSlotsRequest\x1a\".rent.v1.GetAvailableSlotsResponse\x12]\n" +
+	"\x12GetListingCalendar\x12\".rent.v1.GetListingCalendarRequest\x1a#.rent.v1.GetListingCalendarResponse\x12H\n" +
 	"\rCreateBooking\x12\x1d.rent.v1.CreateBookingRequest\x1a\x18.rent.v1.BookingResponse\x12B\n" +
 	"\n" +
 	"GetBooking\x12\x1a.rent.v1.GetBookingRequest\x1a\x18.rent.v1.BookingResponse\x12T\n" +
@@ -5121,7 +5339,7 @@ func file_rent_proto_rawDescGZIP() []byte {
 	return file_rent_proto_rawDescData
 }
 
-var file_rent_proto_msgTypes = make([]protoimpl.MessageInfo, 70)
+var file_rent_proto_msgTypes = make([]protoimpl.MessageInfo, 73)
 var file_rent_proto_goTypes = []any{
 	(*GetCategoriesRequest)(nil),             // 0: rent.v1.GetCategoriesRequest
 	(*GetCategoriesResponse)(nil),            // 1: rent.v1.GetCategoriesResponse
@@ -5152,179 +5370,185 @@ var file_rent_proto_goTypes = []any{
 	(*SetAvailabilityRequest)(nil),           // 26: rent.v1.SetAvailabilityRequest
 	(*GetAvailableSlotsRequest)(nil),         // 27: rent.v1.GetAvailableSlotsRequest
 	(*GetAvailableSlotsResponse)(nil),        // 28: rent.v1.GetAvailableSlotsResponse
-	(*CreateBookingRequest)(nil),             // 29: rent.v1.CreateBookingRequest
-	(*GetBookingRequest)(nil),                // 30: rent.v1.GetBookingRequest
-	(*GetRenterBookingsRequest)(nil),         // 31: rent.v1.GetRenterBookingsRequest
-	(*GetOwnerBookingsRequest)(nil),          // 32: rent.v1.GetOwnerBookingsRequest
-	(*GetListingBookingsRequest)(nil),        // 33: rent.v1.GetListingBookingsRequest
-	(*ApproveBookingRequest)(nil),            // 34: rent.v1.ApproveBookingRequest
-	(*RejectBookingRequest)(nil),             // 35: rent.v1.RejectBookingRequest
-	(*CancelBookingRequest)(nil),             // 36: rent.v1.CancelBookingRequest
-	(*RequestExtensionRequest)(nil),          // 37: rent.v1.RequestExtensionRequest
-	(*ExtensionActionRequest)(nil),           // 38: rent.v1.ExtensionActionRequest
-	(*BookingExtensionResponse)(nil),         // 39: rent.v1.BookingExtensionResponse
-	(*MarkNoShowRequest)(nil),                // 40: rent.v1.MarkNoShowRequest
-	(*BookingResponse)(nil),                  // 41: rent.v1.BookingResponse
-	(*BookingListingInfo)(nil),               // 42: rent.v1.BookingListingInfo
-	(*BookingListItem)(nil),                  // 43: rent.v1.BookingListItem
-	(*GetBookingsResponse)(nil),              // 44: rent.v1.GetBookingsResponse
-	(*CreateReviewRequest)(nil),              // 45: rent.v1.CreateReviewRequest
-	(*GetListingReviewsRequest)(nil),         // 46: rent.v1.GetListingReviewsRequest
-	(*GetUserReviewsRequest)(nil),            // 47: rent.v1.GetUserReviewsRequest
-	(*ReviewResponse)(nil),                   // 48: rent.v1.ReviewResponse
-	(*GetReviewsResponse)(nil),               // 49: rent.v1.GetReviewsResponse
-	(*AdminListRequest)(nil),                 // 50: rent.v1.AdminListRequest
-	(*AdminListListingsResponse)(nil),        // 51: rent.v1.AdminListListingsResponse
-	(*AdminListBookingsRequest)(nil),         // 52: rent.v1.AdminListBookingsRequest
-	(*AdminListBookingsResponse)(nil),        // 53: rent.v1.AdminListBookingsResponse
-	(*AdminCategoryWithCount)(nil),           // 54: rent.v1.AdminCategoryWithCount
-	(*AdminCategoriesWithCountResponse)(nil), // 55: rent.v1.AdminCategoriesWithCountResponse
-	(*AdminCategoryRequest)(nil),             // 56: rent.v1.AdminCategoryRequest
-	(*AdminUpdateCategoryRequest)(nil),       // 57: rent.v1.AdminUpdateCategoryRequest
-	(*AdminMigrateCategoryRequest)(nil),      // 58: rent.v1.AdminMigrateCategoryRequest
-	(*AdminMigrateCategoryResponse)(nil),     // 59: rent.v1.AdminMigrateCategoryResponse
-	(*AdminRentStatsResponse)(nil),           // 60: rent.v1.AdminRentStatsResponse
-	(*AdminListingIDRequest)(nil),            // 61: rent.v1.AdminListingIDRequest
-	(*AdminOwnerRequest)(nil),                // 62: rent.v1.AdminOwnerRequest
-	(*AdminActionCountResponse)(nil),         // 63: rent.v1.AdminActionCountResponse
-	(*AdminReviewIDRequest)(nil),             // 64: rent.v1.AdminReviewIDRequest
-	(*AdminReviewRecord)(nil),                // 65: rent.v1.AdminReviewRecord
-	(*AdminListReviewsResponse)(nil),         // 66: rent.v1.AdminListReviewsResponse
-	nil,                                      // 67: rent.v1.AvailabilityPeriod.WeekdayHoursEntry
-	nil,                                      // 68: rent.v1.AdminRentStatsResponse.ListingsByStatusEntry
-	nil,                                      // 69: rent.v1.AdminRentStatsResponse.BookingsByStatusEntry
-	(*timestamppb.Timestamp)(nil),            // 70: google.protobuf.Timestamp
-	(*emptypb.Empty)(nil),                    // 71: google.protobuf.Empty
+	(*GetListingCalendarRequest)(nil),        // 29: rent.v1.GetListingCalendarRequest
+	(*CalendarDay)(nil),                      // 30: rent.v1.CalendarDay
+	(*GetListingCalendarResponse)(nil),       // 31: rent.v1.GetListingCalendarResponse
+	(*CreateBookingRequest)(nil),             // 32: rent.v1.CreateBookingRequest
+	(*GetBookingRequest)(nil),                // 33: rent.v1.GetBookingRequest
+	(*GetRenterBookingsRequest)(nil),         // 34: rent.v1.GetRenterBookingsRequest
+	(*GetOwnerBookingsRequest)(nil),          // 35: rent.v1.GetOwnerBookingsRequest
+	(*GetListingBookingsRequest)(nil),        // 36: rent.v1.GetListingBookingsRequest
+	(*ApproveBookingRequest)(nil),            // 37: rent.v1.ApproveBookingRequest
+	(*RejectBookingRequest)(nil),             // 38: rent.v1.RejectBookingRequest
+	(*CancelBookingRequest)(nil),             // 39: rent.v1.CancelBookingRequest
+	(*RequestExtensionRequest)(nil),          // 40: rent.v1.RequestExtensionRequest
+	(*ExtensionActionRequest)(nil),           // 41: rent.v1.ExtensionActionRequest
+	(*BookingExtensionResponse)(nil),         // 42: rent.v1.BookingExtensionResponse
+	(*MarkNoShowRequest)(nil),                // 43: rent.v1.MarkNoShowRequest
+	(*BookingResponse)(nil),                  // 44: rent.v1.BookingResponse
+	(*BookingListingInfo)(nil),               // 45: rent.v1.BookingListingInfo
+	(*BookingListItem)(nil),                  // 46: rent.v1.BookingListItem
+	(*GetBookingsResponse)(nil),              // 47: rent.v1.GetBookingsResponse
+	(*CreateReviewRequest)(nil),              // 48: rent.v1.CreateReviewRequest
+	(*GetListingReviewsRequest)(nil),         // 49: rent.v1.GetListingReviewsRequest
+	(*GetUserReviewsRequest)(nil),            // 50: rent.v1.GetUserReviewsRequest
+	(*ReviewResponse)(nil),                   // 51: rent.v1.ReviewResponse
+	(*GetReviewsResponse)(nil),               // 52: rent.v1.GetReviewsResponse
+	(*AdminListRequest)(nil),                 // 53: rent.v1.AdminListRequest
+	(*AdminListListingsResponse)(nil),        // 54: rent.v1.AdminListListingsResponse
+	(*AdminListBookingsRequest)(nil),         // 55: rent.v1.AdminListBookingsRequest
+	(*AdminListBookingsResponse)(nil),        // 56: rent.v1.AdminListBookingsResponse
+	(*AdminCategoryWithCount)(nil),           // 57: rent.v1.AdminCategoryWithCount
+	(*AdminCategoriesWithCountResponse)(nil), // 58: rent.v1.AdminCategoriesWithCountResponse
+	(*AdminCategoryRequest)(nil),             // 59: rent.v1.AdminCategoryRequest
+	(*AdminUpdateCategoryRequest)(nil),       // 60: rent.v1.AdminUpdateCategoryRequest
+	(*AdminMigrateCategoryRequest)(nil),      // 61: rent.v1.AdminMigrateCategoryRequest
+	(*AdminMigrateCategoryResponse)(nil),     // 62: rent.v1.AdminMigrateCategoryResponse
+	(*AdminRentStatsResponse)(nil),           // 63: rent.v1.AdminRentStatsResponse
+	(*AdminListingIDRequest)(nil),            // 64: rent.v1.AdminListingIDRequest
+	(*AdminOwnerRequest)(nil),                // 65: rent.v1.AdminOwnerRequest
+	(*AdminActionCountResponse)(nil),         // 66: rent.v1.AdminActionCountResponse
+	(*AdminReviewIDRequest)(nil),             // 67: rent.v1.AdminReviewIDRequest
+	(*AdminReviewRecord)(nil),                // 68: rent.v1.AdminReviewRecord
+	(*AdminListReviewsResponse)(nil),         // 69: rent.v1.AdminListReviewsResponse
+	nil,                                      // 70: rent.v1.AvailabilityPeriod.WeekdayHoursEntry
+	nil,                                      // 71: rent.v1.AdminRentStatsResponse.ListingsByStatusEntry
+	nil,                                      // 72: rent.v1.AdminRentStatsResponse.BookingsByStatusEntry
+	(*timestamppb.Timestamp)(nil),            // 73: google.protobuf.Timestamp
+	(*emptypb.Empty)(nil),                    // 74: google.protobuf.Empty
 }
 var file_rent_proto_depIdxs = []int32{
 	2,  // 0: rent.v1.GetCategoriesResponse.categories:type_name -> rent.v1.CategoryResponse
 	3,  // 1: rent.v1.CreateListingRequest.attributes:type_name -> rent.v1.ListingAttribute
 	3,  // 2: rent.v1.UpdateListingRequest.attributes:type_name -> rent.v1.ListingAttribute
 	4,  // 3: rent.v1.ListingSummaryResponse.media:type_name -> rent.v1.ListingMedia
-	70, // 4: rent.v1.ListingSummaryResponse.created_at:type_name -> google.protobuf.Timestamp
+	73, // 4: rent.v1.ListingSummaryResponse.created_at:type_name -> google.protobuf.Timestamp
 	11, // 5: rent.v1.SearchListingsResponse.items:type_name -> rent.v1.ListingSummaryResponse
 	2,  // 6: rent.v1.ListingResponse.category:type_name -> rent.v1.CategoryResponse
 	4,  // 7: rent.v1.ListingResponse.media:type_name -> rent.v1.ListingMedia
 	3,  // 8: rent.v1.ListingResponse.attributes:type_name -> rent.v1.ListingAttribute
-	70, // 9: rent.v1.ListingResponse.created_at:type_name -> google.protobuf.Timestamp
-	70, // 10: rent.v1.ListingResponse.updated_at:type_name -> google.protobuf.Timestamp
+	73, // 9: rent.v1.ListingResponse.created_at:type_name -> google.protobuf.Timestamp
+	73, // 10: rent.v1.ListingResponse.updated_at:type_name -> google.protobuf.Timestamp
 	23, // 11: rent.v1.ReorderListingMediaRequest.items:type_name -> rent.v1.MediaReorderItem
-	67, // 12: rent.v1.AvailabilityPeriod.weekday_hours:type_name -> rent.v1.AvailabilityPeriod.WeekdayHoursEntry
+	70, // 12: rent.v1.AvailabilityPeriod.weekday_hours:type_name -> rent.v1.AvailabilityPeriod.WeekdayHoursEntry
 	25, // 13: rent.v1.SetAvailabilityRequest.periods:type_name -> rent.v1.AvailabilityPeriod
-	70, // 14: rent.v1.BookingExtensionResponse.created_at:type_name -> google.protobuf.Timestamp
-	70, // 15: rent.v1.BookingExtensionResponse.updated_at:type_name -> google.protobuf.Timestamp
-	70, // 16: rent.v1.BookingResponse.created_at:type_name -> google.protobuf.Timestamp
-	70, // 17: rent.v1.BookingResponse.updated_at:type_name -> google.protobuf.Timestamp
-	39, // 18: rent.v1.BookingResponse.pending_extension:type_name -> rent.v1.BookingExtensionResponse
-	70, // 19: rent.v1.BookingListItem.created_at:type_name -> google.protobuf.Timestamp
-	70, // 20: rent.v1.BookingListItem.updated_at:type_name -> google.protobuf.Timestamp
-	42, // 21: rent.v1.BookingListItem.listing:type_name -> rent.v1.BookingListingInfo
-	43, // 22: rent.v1.GetBookingsResponse.items:type_name -> rent.v1.BookingListItem
-	70, // 23: rent.v1.ReviewResponse.created_at:type_name -> google.protobuf.Timestamp
-	48, // 24: rent.v1.GetReviewsResponse.items:type_name -> rent.v1.ReviewResponse
-	11, // 25: rent.v1.AdminListListingsResponse.listings:type_name -> rent.v1.ListingSummaryResponse
-	43, // 26: rent.v1.AdminListBookingsResponse.bookings:type_name -> rent.v1.BookingListItem
-	54, // 27: rent.v1.AdminCategoriesWithCountResponse.categories:type_name -> rent.v1.AdminCategoryWithCount
-	68, // 28: rent.v1.AdminRentStatsResponse.listings_by_status:type_name -> rent.v1.AdminRentStatsResponse.ListingsByStatusEntry
-	69, // 29: rent.v1.AdminRentStatsResponse.bookings_by_status:type_name -> rent.v1.AdminRentStatsResponse.BookingsByStatusEntry
-	70, // 30: rent.v1.AdminReviewRecord.created_at:type_name -> google.protobuf.Timestamp
-	65, // 31: rent.v1.AdminListReviewsResponse.reviews:type_name -> rent.v1.AdminReviewRecord
-	5,  // 32: rent.v1.AvailabilityPeriod.WeekdayHoursEntry.value:type_name -> rent.v1.HourList
-	0,  // 33: rent.v1.RentService.GetCategories:input_type -> rent.v1.GetCategoriesRequest
-	6,  // 34: rent.v1.RentService.CreateListing:input_type -> rent.v1.CreateListingRequest
-	7,  // 35: rent.v1.RentService.UpdateListing:input_type -> rent.v1.UpdateListingRequest
-	8,  // 36: rent.v1.RentService.DeleteListing:input_type -> rent.v1.DeleteListingRequest
-	9,  // 37: rent.v1.RentService.GetListing:input_type -> rent.v1.GetListingRequest
-	10, // 38: rent.v1.RentService.SearchListings:input_type -> rent.v1.SearchListingsRequest
-	13, // 39: rent.v1.RentService.GetMyListings:input_type -> rent.v1.GetMyListingsRequest
-	14, // 40: rent.v1.RentService.PauseListing:input_type -> rent.v1.PauseListingRequest
-	15, // 41: rent.v1.RentService.ResumeListing:input_type -> rent.v1.ResumeListingRequest
-	17, // 42: rent.v1.RentService.UploadListingPhoto:input_type -> rent.v1.UploadListingPhotoRequest
-	18, // 43: rent.v1.RentService.GetListingVideoUploadURL:input_type -> rent.v1.GetListingVideoUploadURLRequest
-	20, // 44: rent.v1.RentService.ConfirmListingVideoUpload:input_type -> rent.v1.ConfirmListingVideoUploadRequest
-	22, // 45: rent.v1.RentService.DeleteListingMedia:input_type -> rent.v1.DeleteListingMediaRequest
-	24, // 46: rent.v1.RentService.ReorderListingMedia:input_type -> rent.v1.ReorderListingMediaRequest
-	26, // 47: rent.v1.RentService.SetAvailability:input_type -> rent.v1.SetAvailabilityRequest
-	27, // 48: rent.v1.RentService.GetAvailableSlots:input_type -> rent.v1.GetAvailableSlotsRequest
-	29, // 49: rent.v1.RentService.CreateBooking:input_type -> rent.v1.CreateBookingRequest
-	30, // 50: rent.v1.RentService.GetBooking:input_type -> rent.v1.GetBookingRequest
-	31, // 51: rent.v1.RentService.GetRenterBookings:input_type -> rent.v1.GetRenterBookingsRequest
-	32, // 52: rent.v1.RentService.GetOwnerBookings:input_type -> rent.v1.GetOwnerBookingsRequest
-	33, // 53: rent.v1.RentService.GetListingBookings:input_type -> rent.v1.GetListingBookingsRequest
-	34, // 54: rent.v1.RentService.ApproveBooking:input_type -> rent.v1.ApproveBookingRequest
-	35, // 55: rent.v1.RentService.RejectBooking:input_type -> rent.v1.RejectBookingRequest
-	36, // 56: rent.v1.RentService.CancelBooking:input_type -> rent.v1.CancelBookingRequest
-	37, // 57: rent.v1.RentService.RequestExtension:input_type -> rent.v1.RequestExtensionRequest
-	38, // 58: rent.v1.RentService.ApproveExtension:input_type -> rent.v1.ExtensionActionRequest
-	38, // 59: rent.v1.RentService.RejectExtension:input_type -> rent.v1.ExtensionActionRequest
-	40, // 60: rent.v1.RentService.MarkNoShow:input_type -> rent.v1.MarkNoShowRequest
-	45, // 61: rent.v1.RentService.CreateReview:input_type -> rent.v1.CreateReviewRequest
-	46, // 62: rent.v1.RentService.GetListingReviews:input_type -> rent.v1.GetListingReviewsRequest
-	47, // 63: rent.v1.RentService.GetUserReviews:input_type -> rent.v1.GetUserReviewsRequest
-	9,  // 64: rent.v1.RentService.AdminGetListing:input_type -> rent.v1.GetListingRequest
-	50, // 65: rent.v1.RentService.AdminListListings:input_type -> rent.v1.AdminListRequest
-	30, // 66: rent.v1.RentService.AdminGetBooking:input_type -> rent.v1.GetBookingRequest
-	52, // 67: rent.v1.RentService.AdminListBookings:input_type -> rent.v1.AdminListBookingsRequest
-	71, // 68: rent.v1.RentService.AdminGetCategoriesWithCount:input_type -> google.protobuf.Empty
-	56, // 69: rent.v1.RentService.AdminCreateCategory:input_type -> rent.v1.AdminCategoryRequest
-	57, // 70: rent.v1.RentService.AdminUpdateCategory:input_type -> rent.v1.AdminUpdateCategoryRequest
-	58, // 71: rent.v1.RentService.AdminMigrateAndDeleteCategory:input_type -> rent.v1.AdminMigrateCategoryRequest
-	71, // 72: rent.v1.RentService.AdminGetRentStats:input_type -> google.protobuf.Empty
-	61, // 73: rent.v1.RentService.AdminDeleteListing:input_type -> rent.v1.AdminListingIDRequest
-	62, // 74: rent.v1.RentService.AdminPauseUserListings:input_type -> rent.v1.AdminOwnerRequest
-	62, // 75: rent.v1.RentService.AdminCancelUserBookings:input_type -> rent.v1.AdminOwnerRequest
-	50, // 76: rent.v1.RentService.AdminListReviews:input_type -> rent.v1.AdminListRequest
-	64, // 77: rent.v1.RentService.AdminDeleteReview:input_type -> rent.v1.AdminReviewIDRequest
-	1,  // 78: rent.v1.RentService.GetCategories:output_type -> rent.v1.GetCategoriesResponse
-	16, // 79: rent.v1.RentService.CreateListing:output_type -> rent.v1.ListingResponse
-	16, // 80: rent.v1.RentService.UpdateListing:output_type -> rent.v1.ListingResponse
-	71, // 81: rent.v1.RentService.DeleteListing:output_type -> google.protobuf.Empty
-	16, // 82: rent.v1.RentService.GetListing:output_type -> rent.v1.ListingResponse
-	12, // 83: rent.v1.RentService.SearchListings:output_type -> rent.v1.SearchListingsResponse
-	12, // 84: rent.v1.RentService.GetMyListings:output_type -> rent.v1.SearchListingsResponse
-	16, // 85: rent.v1.RentService.PauseListing:output_type -> rent.v1.ListingResponse
-	16, // 86: rent.v1.RentService.ResumeListing:output_type -> rent.v1.ListingResponse
-	21, // 87: rent.v1.RentService.UploadListingPhoto:output_type -> rent.v1.UploadListingMediaResponse
-	19, // 88: rent.v1.RentService.GetListingVideoUploadURL:output_type -> rent.v1.GetListingVideoUploadURLResponse
-	21, // 89: rent.v1.RentService.ConfirmListingVideoUpload:output_type -> rent.v1.UploadListingMediaResponse
-	71, // 90: rent.v1.RentService.DeleteListingMedia:output_type -> google.protobuf.Empty
-	71, // 91: rent.v1.RentService.ReorderListingMedia:output_type -> google.protobuf.Empty
-	71, // 92: rent.v1.RentService.SetAvailability:output_type -> google.protobuf.Empty
-	28, // 93: rent.v1.RentService.GetAvailableSlots:output_type -> rent.v1.GetAvailableSlotsResponse
-	41, // 94: rent.v1.RentService.CreateBooking:output_type -> rent.v1.BookingResponse
-	41, // 95: rent.v1.RentService.GetBooking:output_type -> rent.v1.BookingResponse
-	44, // 96: rent.v1.RentService.GetRenterBookings:output_type -> rent.v1.GetBookingsResponse
-	44, // 97: rent.v1.RentService.GetOwnerBookings:output_type -> rent.v1.GetBookingsResponse
-	44, // 98: rent.v1.RentService.GetListingBookings:output_type -> rent.v1.GetBookingsResponse
-	41, // 99: rent.v1.RentService.ApproveBooking:output_type -> rent.v1.BookingResponse
-	41, // 100: rent.v1.RentService.RejectBooking:output_type -> rent.v1.BookingResponse
-	41, // 101: rent.v1.RentService.CancelBooking:output_type -> rent.v1.BookingResponse
-	39, // 102: rent.v1.RentService.RequestExtension:output_type -> rent.v1.BookingExtensionResponse
-	41, // 103: rent.v1.RentService.ApproveExtension:output_type -> rent.v1.BookingResponse
-	39, // 104: rent.v1.RentService.RejectExtension:output_type -> rent.v1.BookingExtensionResponse
-	41, // 105: rent.v1.RentService.MarkNoShow:output_type -> rent.v1.BookingResponse
-	48, // 106: rent.v1.RentService.CreateReview:output_type -> rent.v1.ReviewResponse
-	49, // 107: rent.v1.RentService.GetListingReviews:output_type -> rent.v1.GetReviewsResponse
-	49, // 108: rent.v1.RentService.GetUserReviews:output_type -> rent.v1.GetReviewsResponse
-	16, // 109: rent.v1.RentService.AdminGetListing:output_type -> rent.v1.ListingResponse
-	51, // 110: rent.v1.RentService.AdminListListings:output_type -> rent.v1.AdminListListingsResponse
-	41, // 111: rent.v1.RentService.AdminGetBooking:output_type -> rent.v1.BookingResponse
-	53, // 112: rent.v1.RentService.AdminListBookings:output_type -> rent.v1.AdminListBookingsResponse
-	55, // 113: rent.v1.RentService.AdminGetCategoriesWithCount:output_type -> rent.v1.AdminCategoriesWithCountResponse
-	54, // 114: rent.v1.RentService.AdminCreateCategory:output_type -> rent.v1.AdminCategoryWithCount
-	54, // 115: rent.v1.RentService.AdminUpdateCategory:output_type -> rent.v1.AdminCategoryWithCount
-	59, // 116: rent.v1.RentService.AdminMigrateAndDeleteCategory:output_type -> rent.v1.AdminMigrateCategoryResponse
-	60, // 117: rent.v1.RentService.AdminGetRentStats:output_type -> rent.v1.AdminRentStatsResponse
-	71, // 118: rent.v1.RentService.AdminDeleteListing:output_type -> google.protobuf.Empty
-	63, // 119: rent.v1.RentService.AdminPauseUserListings:output_type -> rent.v1.AdminActionCountResponse
-	63, // 120: rent.v1.RentService.AdminCancelUserBookings:output_type -> rent.v1.AdminActionCountResponse
-	66, // 121: rent.v1.RentService.AdminListReviews:output_type -> rent.v1.AdminListReviewsResponse
-	71, // 122: rent.v1.RentService.AdminDeleteReview:output_type -> google.protobuf.Empty
-	78, // [78:123] is the sub-list for method output_type
-	33, // [33:78] is the sub-list for method input_type
-	33, // [33:33] is the sub-list for extension type_name
-	33, // [33:33] is the sub-list for extension extendee
-	0,  // [0:33] is the sub-list for field type_name
+	30, // 14: rent.v1.GetListingCalendarResponse.days:type_name -> rent.v1.CalendarDay
+	73, // 15: rent.v1.BookingExtensionResponse.created_at:type_name -> google.protobuf.Timestamp
+	73, // 16: rent.v1.BookingExtensionResponse.updated_at:type_name -> google.protobuf.Timestamp
+	73, // 17: rent.v1.BookingResponse.created_at:type_name -> google.protobuf.Timestamp
+	73, // 18: rent.v1.BookingResponse.updated_at:type_name -> google.protobuf.Timestamp
+	42, // 19: rent.v1.BookingResponse.pending_extension:type_name -> rent.v1.BookingExtensionResponse
+	73, // 20: rent.v1.BookingListItem.created_at:type_name -> google.protobuf.Timestamp
+	73, // 21: rent.v1.BookingListItem.updated_at:type_name -> google.protobuf.Timestamp
+	45, // 22: rent.v1.BookingListItem.listing:type_name -> rent.v1.BookingListingInfo
+	46, // 23: rent.v1.GetBookingsResponse.items:type_name -> rent.v1.BookingListItem
+	73, // 24: rent.v1.ReviewResponse.created_at:type_name -> google.protobuf.Timestamp
+	51, // 25: rent.v1.GetReviewsResponse.items:type_name -> rent.v1.ReviewResponse
+	11, // 26: rent.v1.AdminListListingsResponse.listings:type_name -> rent.v1.ListingSummaryResponse
+	46, // 27: rent.v1.AdminListBookingsResponse.bookings:type_name -> rent.v1.BookingListItem
+	57, // 28: rent.v1.AdminCategoriesWithCountResponse.categories:type_name -> rent.v1.AdminCategoryWithCount
+	71, // 29: rent.v1.AdminRentStatsResponse.listings_by_status:type_name -> rent.v1.AdminRentStatsResponse.ListingsByStatusEntry
+	72, // 30: rent.v1.AdminRentStatsResponse.bookings_by_status:type_name -> rent.v1.AdminRentStatsResponse.BookingsByStatusEntry
+	73, // 31: rent.v1.AdminReviewRecord.created_at:type_name -> google.protobuf.Timestamp
+	68, // 32: rent.v1.AdminListReviewsResponse.reviews:type_name -> rent.v1.AdminReviewRecord
+	5,  // 33: rent.v1.AvailabilityPeriod.WeekdayHoursEntry.value:type_name -> rent.v1.HourList
+	0,  // 34: rent.v1.RentService.GetCategories:input_type -> rent.v1.GetCategoriesRequest
+	6,  // 35: rent.v1.RentService.CreateListing:input_type -> rent.v1.CreateListingRequest
+	7,  // 36: rent.v1.RentService.UpdateListing:input_type -> rent.v1.UpdateListingRequest
+	8,  // 37: rent.v1.RentService.DeleteListing:input_type -> rent.v1.DeleteListingRequest
+	9,  // 38: rent.v1.RentService.GetListing:input_type -> rent.v1.GetListingRequest
+	10, // 39: rent.v1.RentService.SearchListings:input_type -> rent.v1.SearchListingsRequest
+	13, // 40: rent.v1.RentService.GetMyListings:input_type -> rent.v1.GetMyListingsRequest
+	14, // 41: rent.v1.RentService.PauseListing:input_type -> rent.v1.PauseListingRequest
+	15, // 42: rent.v1.RentService.ResumeListing:input_type -> rent.v1.ResumeListingRequest
+	17, // 43: rent.v1.RentService.UploadListingPhoto:input_type -> rent.v1.UploadListingPhotoRequest
+	18, // 44: rent.v1.RentService.GetListingVideoUploadURL:input_type -> rent.v1.GetListingVideoUploadURLRequest
+	20, // 45: rent.v1.RentService.ConfirmListingVideoUpload:input_type -> rent.v1.ConfirmListingVideoUploadRequest
+	22, // 46: rent.v1.RentService.DeleteListingMedia:input_type -> rent.v1.DeleteListingMediaRequest
+	24, // 47: rent.v1.RentService.ReorderListingMedia:input_type -> rent.v1.ReorderListingMediaRequest
+	26, // 48: rent.v1.RentService.SetAvailability:input_type -> rent.v1.SetAvailabilityRequest
+	27, // 49: rent.v1.RentService.GetAvailableSlots:input_type -> rent.v1.GetAvailableSlotsRequest
+	29, // 50: rent.v1.RentService.GetListingCalendar:input_type -> rent.v1.GetListingCalendarRequest
+	32, // 51: rent.v1.RentService.CreateBooking:input_type -> rent.v1.CreateBookingRequest
+	33, // 52: rent.v1.RentService.GetBooking:input_type -> rent.v1.GetBookingRequest
+	34, // 53: rent.v1.RentService.GetRenterBookings:input_type -> rent.v1.GetRenterBookingsRequest
+	35, // 54: rent.v1.RentService.GetOwnerBookings:input_type -> rent.v1.GetOwnerBookingsRequest
+	36, // 55: rent.v1.RentService.GetListingBookings:input_type -> rent.v1.GetListingBookingsRequest
+	37, // 56: rent.v1.RentService.ApproveBooking:input_type -> rent.v1.ApproveBookingRequest
+	38, // 57: rent.v1.RentService.RejectBooking:input_type -> rent.v1.RejectBookingRequest
+	39, // 58: rent.v1.RentService.CancelBooking:input_type -> rent.v1.CancelBookingRequest
+	40, // 59: rent.v1.RentService.RequestExtension:input_type -> rent.v1.RequestExtensionRequest
+	41, // 60: rent.v1.RentService.ApproveExtension:input_type -> rent.v1.ExtensionActionRequest
+	41, // 61: rent.v1.RentService.RejectExtension:input_type -> rent.v1.ExtensionActionRequest
+	43, // 62: rent.v1.RentService.MarkNoShow:input_type -> rent.v1.MarkNoShowRequest
+	48, // 63: rent.v1.RentService.CreateReview:input_type -> rent.v1.CreateReviewRequest
+	49, // 64: rent.v1.RentService.GetListingReviews:input_type -> rent.v1.GetListingReviewsRequest
+	50, // 65: rent.v1.RentService.GetUserReviews:input_type -> rent.v1.GetUserReviewsRequest
+	9,  // 66: rent.v1.RentService.AdminGetListing:input_type -> rent.v1.GetListingRequest
+	53, // 67: rent.v1.RentService.AdminListListings:input_type -> rent.v1.AdminListRequest
+	33, // 68: rent.v1.RentService.AdminGetBooking:input_type -> rent.v1.GetBookingRequest
+	55, // 69: rent.v1.RentService.AdminListBookings:input_type -> rent.v1.AdminListBookingsRequest
+	74, // 70: rent.v1.RentService.AdminGetCategoriesWithCount:input_type -> google.protobuf.Empty
+	59, // 71: rent.v1.RentService.AdminCreateCategory:input_type -> rent.v1.AdminCategoryRequest
+	60, // 72: rent.v1.RentService.AdminUpdateCategory:input_type -> rent.v1.AdminUpdateCategoryRequest
+	61, // 73: rent.v1.RentService.AdminMigrateAndDeleteCategory:input_type -> rent.v1.AdminMigrateCategoryRequest
+	74, // 74: rent.v1.RentService.AdminGetRentStats:input_type -> google.protobuf.Empty
+	64, // 75: rent.v1.RentService.AdminDeleteListing:input_type -> rent.v1.AdminListingIDRequest
+	65, // 76: rent.v1.RentService.AdminPauseUserListings:input_type -> rent.v1.AdminOwnerRequest
+	65, // 77: rent.v1.RentService.AdminCancelUserBookings:input_type -> rent.v1.AdminOwnerRequest
+	53, // 78: rent.v1.RentService.AdminListReviews:input_type -> rent.v1.AdminListRequest
+	67, // 79: rent.v1.RentService.AdminDeleteReview:input_type -> rent.v1.AdminReviewIDRequest
+	1,  // 80: rent.v1.RentService.GetCategories:output_type -> rent.v1.GetCategoriesResponse
+	16, // 81: rent.v1.RentService.CreateListing:output_type -> rent.v1.ListingResponse
+	16, // 82: rent.v1.RentService.UpdateListing:output_type -> rent.v1.ListingResponse
+	74, // 83: rent.v1.RentService.DeleteListing:output_type -> google.protobuf.Empty
+	16, // 84: rent.v1.RentService.GetListing:output_type -> rent.v1.ListingResponse
+	12, // 85: rent.v1.RentService.SearchListings:output_type -> rent.v1.SearchListingsResponse
+	12, // 86: rent.v1.RentService.GetMyListings:output_type -> rent.v1.SearchListingsResponse
+	16, // 87: rent.v1.RentService.PauseListing:output_type -> rent.v1.ListingResponse
+	16, // 88: rent.v1.RentService.ResumeListing:output_type -> rent.v1.ListingResponse
+	21, // 89: rent.v1.RentService.UploadListingPhoto:output_type -> rent.v1.UploadListingMediaResponse
+	19, // 90: rent.v1.RentService.GetListingVideoUploadURL:output_type -> rent.v1.GetListingVideoUploadURLResponse
+	21, // 91: rent.v1.RentService.ConfirmListingVideoUpload:output_type -> rent.v1.UploadListingMediaResponse
+	74, // 92: rent.v1.RentService.DeleteListingMedia:output_type -> google.protobuf.Empty
+	74, // 93: rent.v1.RentService.ReorderListingMedia:output_type -> google.protobuf.Empty
+	74, // 94: rent.v1.RentService.SetAvailability:output_type -> google.protobuf.Empty
+	28, // 95: rent.v1.RentService.GetAvailableSlots:output_type -> rent.v1.GetAvailableSlotsResponse
+	31, // 96: rent.v1.RentService.GetListingCalendar:output_type -> rent.v1.GetListingCalendarResponse
+	44, // 97: rent.v1.RentService.CreateBooking:output_type -> rent.v1.BookingResponse
+	44, // 98: rent.v1.RentService.GetBooking:output_type -> rent.v1.BookingResponse
+	47, // 99: rent.v1.RentService.GetRenterBookings:output_type -> rent.v1.GetBookingsResponse
+	47, // 100: rent.v1.RentService.GetOwnerBookings:output_type -> rent.v1.GetBookingsResponse
+	47, // 101: rent.v1.RentService.GetListingBookings:output_type -> rent.v1.GetBookingsResponse
+	44, // 102: rent.v1.RentService.ApproveBooking:output_type -> rent.v1.BookingResponse
+	44, // 103: rent.v1.RentService.RejectBooking:output_type -> rent.v1.BookingResponse
+	44, // 104: rent.v1.RentService.CancelBooking:output_type -> rent.v1.BookingResponse
+	42, // 105: rent.v1.RentService.RequestExtension:output_type -> rent.v1.BookingExtensionResponse
+	44, // 106: rent.v1.RentService.ApproveExtension:output_type -> rent.v1.BookingResponse
+	42, // 107: rent.v1.RentService.RejectExtension:output_type -> rent.v1.BookingExtensionResponse
+	44, // 108: rent.v1.RentService.MarkNoShow:output_type -> rent.v1.BookingResponse
+	51, // 109: rent.v1.RentService.CreateReview:output_type -> rent.v1.ReviewResponse
+	52, // 110: rent.v1.RentService.GetListingReviews:output_type -> rent.v1.GetReviewsResponse
+	52, // 111: rent.v1.RentService.GetUserReviews:output_type -> rent.v1.GetReviewsResponse
+	16, // 112: rent.v1.RentService.AdminGetListing:output_type -> rent.v1.ListingResponse
+	54, // 113: rent.v1.RentService.AdminListListings:output_type -> rent.v1.AdminListListingsResponse
+	44, // 114: rent.v1.RentService.AdminGetBooking:output_type -> rent.v1.BookingResponse
+	56, // 115: rent.v1.RentService.AdminListBookings:output_type -> rent.v1.AdminListBookingsResponse
+	58, // 116: rent.v1.RentService.AdminGetCategoriesWithCount:output_type -> rent.v1.AdminCategoriesWithCountResponse
+	57, // 117: rent.v1.RentService.AdminCreateCategory:output_type -> rent.v1.AdminCategoryWithCount
+	57, // 118: rent.v1.RentService.AdminUpdateCategory:output_type -> rent.v1.AdminCategoryWithCount
+	62, // 119: rent.v1.RentService.AdminMigrateAndDeleteCategory:output_type -> rent.v1.AdminMigrateCategoryResponse
+	63, // 120: rent.v1.RentService.AdminGetRentStats:output_type -> rent.v1.AdminRentStatsResponse
+	74, // 121: rent.v1.RentService.AdminDeleteListing:output_type -> google.protobuf.Empty
+	66, // 122: rent.v1.RentService.AdminPauseUserListings:output_type -> rent.v1.AdminActionCountResponse
+	66, // 123: rent.v1.RentService.AdminCancelUserBookings:output_type -> rent.v1.AdminActionCountResponse
+	69, // 124: rent.v1.RentService.AdminListReviews:output_type -> rent.v1.AdminListReviewsResponse
+	74, // 125: rent.v1.RentService.AdminDeleteReview:output_type -> google.protobuf.Empty
+	80, // [80:126] is the sub-list for method output_type
+	34, // [34:80] is the sub-list for method input_type
+	34, // [34:34] is the sub-list for extension type_name
+	34, // [34:34] is the sub-list for extension extendee
+	0,  // [0:34] is the sub-list for field type_name
 }
 
 func init() { file_rent_proto_init() }
@@ -5343,26 +5567,27 @@ func file_rent_proto_init() {
 	file_rent_proto_msgTypes[14].OneofWrappers = []any{}
 	file_rent_proto_msgTypes[15].OneofWrappers = []any{}
 	file_rent_proto_msgTypes[16].OneofWrappers = []any{}
-	file_rent_proto_msgTypes[31].OneofWrappers = []any{}
-	file_rent_proto_msgTypes[32].OneofWrappers = []any{}
-	file_rent_proto_msgTypes[33].OneofWrappers = []any{}
+	file_rent_proto_msgTypes[30].OneofWrappers = []any{}
+	file_rent_proto_msgTypes[34].OneofWrappers = []any{}
 	file_rent_proto_msgTypes[35].OneofWrappers = []any{}
 	file_rent_proto_msgTypes[36].OneofWrappers = []any{}
-	file_rent_proto_msgTypes[41].OneofWrappers = []any{}
-	file_rent_proto_msgTypes[42].OneofWrappers = []any{}
-	file_rent_proto_msgTypes[43].OneofWrappers = []any{}
+	file_rent_proto_msgTypes[38].OneofWrappers = []any{}
+	file_rent_proto_msgTypes[39].OneofWrappers = []any{}
+	file_rent_proto_msgTypes[44].OneofWrappers = []any{}
 	file_rent_proto_msgTypes[45].OneofWrappers = []any{}
+	file_rent_proto_msgTypes[46].OneofWrappers = []any{}
 	file_rent_proto_msgTypes[48].OneofWrappers = []any{}
-	file_rent_proto_msgTypes[52].OneofWrappers = []any{}
-	file_rent_proto_msgTypes[54].OneofWrappers = []any{}
-	file_rent_proto_msgTypes[56].OneofWrappers = []any{}
+	file_rent_proto_msgTypes[51].OneofWrappers = []any{}
+	file_rent_proto_msgTypes[55].OneofWrappers = []any{}
+	file_rent_proto_msgTypes[57].OneofWrappers = []any{}
+	file_rent_proto_msgTypes[59].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_rent_proto_rawDesc), len(file_rent_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   70,
+			NumMessages:   73,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

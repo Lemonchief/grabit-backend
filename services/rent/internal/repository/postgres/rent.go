@@ -159,6 +159,11 @@ type Review struct {
 	CreatedAt       time.Time
 }
 
+type CalendarDay struct {
+	Date        string // YYYY-MM-DD
+	Utilization *int32 // 0–100; nil если день вне расписания
+}
+
 // ─── Repository ───────────────────────────────────────────────────────────────
 
 type Repository struct {
@@ -741,6 +746,95 @@ func (r *Repository) GetAvailableHours(ctx context.Context, listingID uuid.UUID,
 		hours = append(hours, h)
 	}
 	return hours, rows.Err()
+}
+
+// GetListingCalendar возвращает процент загруженности объявления на каждый день месяца.
+// Utilization = round(fully_booked_hours / scheduled_hours * 100), nil если день вне расписания.
+func (r *Repository) GetListingCalendar(ctx context.Context, listingID uuid.UUID, year, month int) ([]CalendarDay, error) {
+	query := `
+		WITH
+		listing_info AS (
+		    SELECT quantity, buffer_hours FROM listings WHERE id = $1
+		),
+		month_dates AS (
+		    SELECT generate_series(
+		        make_date($2::int, $3::int, 1),
+		        make_date($2::int, $3::int, 1) + interval '1 month' - interval '1 day',
+		        interval '1 day'
+		    )::date AS d
+		),
+		date_schedule AS (
+		    SELECT md.d AS date, la.weekday_hours
+		    FROM month_dates md
+		    JOIN LATERAL (
+		        SELECT weekday_hours
+		        FROM listing_availability
+		        WHERE listing_id = $1
+		          AND valid_from  <= md.d
+		          AND valid_until >= md.d
+		        ORDER BY valid_from DESC
+		        LIMIT 1
+		    ) la ON true
+		),
+		day_hours AS (
+		    SELECT ds.date, elem::int AS hour
+		    FROM date_schedule ds
+		    CROSS JOIN LATERAL
+		        jsonb_array_elements(ds.weekday_hours->EXTRACT(ISODOW FROM ds.date)::int::text) AS elem
+		),
+		hour_load AS (
+		    SELECT dh.date, dh.hour,
+		           COALESCE(SUM(b.quantity), 0) AS booked_qty,
+		           li.quantity
+		    FROM day_hours dh
+		    CROSS JOIN listing_info li
+		    LEFT JOIN bookings b ON
+		        b.listing_id = $1
+		        AND b.status IN ('pending', 'approved', 'active')
+		        AND tstzrange(
+		                lower(b.booking_range),
+		                upper(b.booking_range) + (li.buffer_hours || ' hours')::interval,
+		                '[)'
+		            ) && tstzrange(
+		                (dh.date + (dh.hour || ' hours')::interval)::timestamptz,
+		                (dh.date + ((dh.hour + 1) || ' hours')::interval)::timestamptz,
+		                '[)'
+		            )
+		    GROUP BY dh.date, dh.hour, li.quantity
+		),
+		day_summary AS (
+		    SELECT
+		        date,
+		        COUNT(*)::int                                                AS scheduled_hours,
+		        COUNT(*) FILTER (WHERE booked_qty >= quantity)::int         AS fully_booked_hours
+		    FROM hour_load
+		    GROUP BY date
+		)
+		SELECT
+		    md.d::text AS date,
+		    CASE
+		        WHEN ds.scheduled_hours IS NULL OR ds.scheduled_hours = 0 THEN NULL
+		        ELSE ROUND(ds.fully_booked_hours::numeric / ds.scheduled_hours * 100)::int
+		    END AS utilization
+		FROM month_dates md
+		LEFT JOIN day_summary ds ON ds.date = md.d
+		ORDER BY md.d`
+
+	rows, err := r.db.Query(ctx, query, listingID, year, month)
+	if err != nil {
+		return nil, fmt.Errorf("GetListingCalendar: %w", err)
+	}
+	defer rows.Close()
+
+	var days []CalendarDay
+	for rows.Next() {
+		var d CalendarDay
+		if err = rows.Scan(&d.Date, &d.Utilization); err != nil {
+			return nil, fmt.Errorf("GetListingCalendar scan: %w", err)
+		}
+		days = append(days, d)
+	}
+	return days, rows.Err()
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════

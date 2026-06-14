@@ -35,6 +35,7 @@ type RentServiceServer interface {
 	ReorderMedia(ctx context.Context, callerID, listingID uuid.UUID, mediaType string, items []postgres.ReorderItem) error
 	SetAvailability(ctx context.Context, callerID, listingID uuid.UUID, periods []postgres.AvailabilityPeriod) error
 	GetAvailableSlots(ctx context.Context, listingID uuid.UUID, date time.Time) ([]int32, error)
+	GetListingCalendar(ctx context.Context, listingID uuid.UUID, year, month int) ([]postgres.CalendarDay, error)
 	CreateBooking(ctx context.Context, renterID, listingID uuid.UUID, quantity int32, start, end time.Time) (*postgres.Booking, error)
 	GetBooking(ctx context.Context, callerID, bookingID uuid.UUID) (*postgres.Booking, error)
 	GetRenterBookings(ctx context.Context, renterID uuid.UUID, status *string, page, pageSize int32) ([]postgres.BookingListItem, int64, error)
@@ -408,6 +409,35 @@ func (h *Handler) GetAvailableSlots(ctx context.Context, req *pb.GetAvailableSlo
 		return nil, h.mapErr("GetAvailableSlots", err)
 	}
 	return &pb.GetAvailableSlotsResponse{Date: req.Date, AvailableHours: hours}, nil
+}
+
+func (h *Handler) GetListingCalendar(ctx context.Context, req *pb.GetListingCalendarRequest) (*pb.GetListingCalendarResponse, error) {
+	listingID, err := uuid.Parse(req.ListingId)
+	if err != nil {
+		return nil, status.Error(codes.InvalidArgument, "invalid listing_id")
+	}
+	if req.Year < 2000 || req.Year > 2100 {
+		return nil, status.Error(codes.InvalidArgument, "invalid year")
+	}
+	if req.Month < 1 || req.Month > 12 {
+		return nil, status.Error(codes.InvalidArgument, "invalid month")
+	}
+
+	days, err := h.svc.GetListingCalendar(ctx, listingID, int(req.Year), int(req.Month))
+	if err != nil {
+		return nil, h.mapErr("GetListingCalendar", err)
+	}
+
+	resp := &pb.GetListingCalendarResponse{
+		ListingId: req.ListingId,
+		Year:      req.Year,
+		Month:     req.Month,
+		Days:      make([]*pb.CalendarDay, 0, len(days)),
+	}
+	for _, d := range days {
+		resp.Days = append(resp.Days, &pb.CalendarDay{Date: d.Date, Utilization: d.Utilization})
+	}
+	return resp, nil
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -784,6 +814,8 @@ func toListingSummaryPB(l *postgres.Listing) *pb.ListingSummaryResponse {
 		ReviewCount:    l.ReviewCount,
 		OwnerIsPremium: l.OwnerIsPremium,
 		CreatedAt:      timestamppb.New(l.CreatedAt),
+		Lat:            l.Lat,
+		Lon:            l.Lon,
 	}
 	for _, m := range l.Media {
 		resp.Media = append(resp.Media, &pb.ListingMedia{

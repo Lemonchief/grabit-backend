@@ -38,8 +38,9 @@ service RentService {
   rpc ReorderListingMedia(ReorderListingMediaRequest)           returns (google.protobuf.Empty);
 
   // === Доступность ===
-  rpc SetAvailability(SetAvailabilityRequest)     returns (google.protobuf.Empty);
-  rpc GetAvailableSlots(GetAvailableSlotsRequest) returns (GetAvailableSlotsResponse);
+  rpc SetAvailability(SetAvailabilityRequest)         returns (google.protobuf.Empty);
+  rpc GetAvailableSlots(GetAvailableSlotsRequest)     returns (GetAvailableSlotsResponse);
+  rpc GetListingCalendar(GetListingCalendarRequest)   returns (GetListingCalendarResponse);
 
   // === Бронирования ===
   rpc CreateBooking(CreateBookingRequest)             returns (BookingResponse);
@@ -184,6 +185,8 @@ message ListingSummaryResponse {
   repeated ListingMedia media = 9; // только фото, максимум 5
   google.protobuf.Timestamp created_at = 10;
   bool owner_is_premium = 11;
+  optional double lat = 12;
+  optional double lon = 13;
 }
 
 message SearchListingsResponse {
@@ -292,6 +295,26 @@ message GetAvailableSlotsRequest {
 message GetAvailableSlotsResponse {
   string         date            = 1;  // YYYY-MM-DD
   repeated int32 available_hours = 2;  // часы начала доступных слотов (0-23)
+}
+
+message GetListingCalendarRequest {
+  string listing_id = 1;
+  int32  year       = 2;
+  int32  month      = 3;
+}
+
+// CalendarDay — загруженность одного дня месяца.
+// utilization: 0–100 (% занятых часов по расписанию); не задан если день вне расписания.
+message CalendarDay {
+  string         date        = 1;  // YYYY-MM-DD
+  optional int32 utilization = 2;
+}
+
+message GetListingCalendarResponse {
+  string               listing_id = 1;
+  int32                year       = 2;
+  int32                month      = 3;
+  repeated CalendarDay days       = 4;
 }
 
 // ─── Бронирования ─────────────────────────────────────────────────────────────

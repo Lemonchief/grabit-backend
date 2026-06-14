@@ -76,6 +76,7 @@ func NewRouter(log *slog.Logger, allowedOrigins []string, ssoH *SSOHandler, ssoM
 		mux.HandleFunc("GET "+p+"/rent/listings", rentH.SearchListings)
 		mux.HandleFunc("GET "+p+"/rent/listings/{id}", rentH.GetListing)
 		mux.HandleFunc("GET "+p+"/rent/listings/{id}/slots", rentH.GetAvailableSlots)
+		mux.HandleFunc("GET "+p+"/rent/listings/{id}/calendar", rentH.GetListingCalendar)
 		mux.HandleFunc("GET "+p+"/rent/listings/{id}/reviews", rentH.GetListingReviews)
 		mux.HandleFunc("GET "+p+"/rent/users/{userID}/reviews", rentH.GetUserReviews)
 	}

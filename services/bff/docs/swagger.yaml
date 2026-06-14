@@ -94,9 +94,15 @@ definitions:
       created_at:
         example: "2024-01-15T10:30:00Z"
         type: string
+      lat:
+        example: 55.7558
+        type: number
       listing_id:
         example: 550e8400-e29b-41d4-a716-446655440001
         type: string
+      lon:
+        example: 37.6176
+        type: number
       owner_id:
         example: 550e8400-e29b-41d4-a716-446655440000
         type: string
@@ -411,6 +417,15 @@ definitions:
         example: "2026-05-20T08:00:00Z"
         type: string
     type: object
+  http.CalendarDayResp:
+    properties:
+      date:
+        example: "2026-06-15"
+        type: string
+      utilization:
+        example: 30
+        type: integer
+    type: object
   http.CancelBookingReq:
     properties:
       reason:
@@ -620,6 +635,21 @@ definitions:
         example: L
         type: string
     type: object
+  http.ListingCalendarResp:
+    properties:
+      days:
+        items:
+          $ref: '#/definitions/http.CalendarDayResp'
+        type: array
+      listing_id:
+        type: string
+      month:
+        example: 6
+        type: integer
+      year:
+        example: 2026
+        type: integer
+    type: object
   http.ListingMediaResp:
     properties:
       id:
@@ -707,9 +737,15 @@ definitions:
       created_at:
         example: "2024-01-15T10:30:00Z"
         type: string
+      lat:
+        example: 55.7558
+        type: number
       listing_id:
         example: 550e8400-e29b-41d4-a716-446655440000
         type: string
+      lon:
+        example: 37.6176
+        type: number
       media:
         items:
           $ref: '#/definitions/http.ListingMediaResp'
@@ -3481,6 +3517,51 @@ paths:
       summary: Бронирования конкретного объявления
       tags:
       - Rent/Bookings
+  /mobile/rent/listings/{id}/calendar:
+    get:
+      description: Возвращает процент занятых часов (0–100) для каждого дня месяца.
+        Поле utilization отсутствует если день вне расписания.
+      parameters:
+      - description: ID объявления
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Год
+        example: 2026
+        in: query
+        name: year
+        required: true
+        type: integer
+      - description: Месяц (1–12)
+        example: 6
+        in: query
+        name: month
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/http.ListingCalendarResp'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      summary: Загруженность объявления на месяц
+      tags:
+      - Rent/Availability
   /mobile/rent/listings/{id}/media/{mediaID}:
     delete:
       parameters:
@@ -6051,6 +6132,51 @@ paths:
       summary: Бронирования конкретного объявления
       tags:
       - Rent/Bookings
+  /web/rent/listings/{id}/calendar:
+    get:
+      description: Возвращает процент занятых часов (0–100) для каждого дня месяца.
+        Поле utilization отсутствует если день вне расписания.
+      parameters:
+      - description: ID объявления
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Год
+        example: 2026
+        in: query
+        name: year
+        required: true
+        type: integer
+      - description: Месяц (1–12)
+        example: 6
+        in: query
+        name: month
+        required: true
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/http.APIResponse'
+            - properties:
+                data:
+                  $ref: '#/definitions/http.ListingCalendarResp'
+              type: object
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/http.ErrorResponse'
+      summary: Загруженность объявления на месяц
+      tags:
+      - Rent/Availability
   /web/rent/listings/{id}/media/{mediaID}:
     delete:
       parameters:

@@ -64,6 +64,14 @@ func (c *Client) GetAvailableSlots(ctx context.Context, listingID, date string) 
 	return resp, nil
 }
 
+func (c *Client) GetListingCalendar(ctx context.Context, listingID string, year, month int32) (*pb.GetListingCalendarResponse, error) {
+	resp, err := c.client.GetListingCalendar(ctx, &pb.GetListingCalendarRequest{ListingId: listingID, Year: year, Month: month})
+	if err != nil {
+		return nil, fmt.Errorf("RentService.GetListingCalendar: %w", err)
+	}
+	return resp, nil
+}
+
 func (c *Client) GetListingReviews(ctx context.Context, req *pb.GetListingReviewsRequest) (*pb.GetReviewsResponse, error) {
 	resp, err := c.client.GetListingReviews(ctx, req)
 	if err != nil {

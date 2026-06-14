@@ -36,6 +36,7 @@ const (
 	RentService_ReorderListingMedia_FullMethodName           = "/rent.v1.RentService/ReorderListingMedia"
 	RentService_SetAvailability_FullMethodName               = "/rent.v1.RentService/SetAvailability"
 	RentService_GetAvailableSlots_FullMethodName             = "/rent.v1.RentService/GetAvailableSlots"
+	RentService_GetListingCalendar_FullMethodName            = "/rent.v1.RentService/GetListingCalendar"
 	RentService_CreateBooking_FullMethodName                 = "/rent.v1.RentService/CreateBooking"
 	RentService_GetBooking_FullMethodName                    = "/rent.v1.RentService/GetBooking"
 	RentService_GetRenterBookings_FullMethodName             = "/rent.v1.RentService/GetRenterBookings"
@@ -101,6 +102,7 @@ type RentServiceClient interface {
 	// === Доступность ===
 	SetAvailability(ctx context.Context, in *SetAvailabilityRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	GetAvailableSlots(ctx context.Context, in *GetAvailableSlotsRequest, opts ...grpc.CallOption) (*GetAvailableSlotsResponse, error)
+	GetListingCalendar(ctx context.Context, in *GetListingCalendarRequest, opts ...grpc.CallOption) (*GetListingCalendarResponse, error)
 	// === Бронирования ===
 	CreateBooking(ctx context.Context, in *CreateBookingRequest, opts ...grpc.CallOption) (*BookingResponse, error)
 	GetBooking(ctx context.Context, in *GetBookingRequest, opts ...grpc.CallOption) (*BookingResponse, error)
@@ -297,6 +299,16 @@ func (c *rentServiceClient) GetAvailableSlots(ctx context.Context, in *GetAvaila
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(GetAvailableSlotsResponse)
 	err := c.cc.Invoke(ctx, RentService_GetAvailableSlots_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *rentServiceClient) GetListingCalendar(ctx context.Context, in *GetListingCalendarRequest, opts ...grpc.CallOption) (*GetListingCalendarResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetListingCalendarResponse)
+	err := c.cc.Invoke(ctx, RentService_GetListingCalendar_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -627,6 +639,7 @@ type RentServiceServer interface {
 	// === Доступность ===
 	SetAvailability(context.Context, *SetAvailabilityRequest) (*emptypb.Empty, error)
 	GetAvailableSlots(context.Context, *GetAvailableSlotsRequest) (*GetAvailableSlotsResponse, error)
+	GetListingCalendar(context.Context, *GetListingCalendarRequest) (*GetListingCalendarResponse, error)
 	// === Бронирования ===
 	CreateBooking(context.Context, *CreateBookingRequest) (*BookingResponse, error)
 	GetBooking(context.Context, *GetBookingRequest) (*BookingResponse, error)
@@ -716,6 +729,9 @@ func (UnimplementedRentServiceServer) SetAvailability(context.Context, *SetAvail
 }
 func (UnimplementedRentServiceServer) GetAvailableSlots(context.Context, *GetAvailableSlotsRequest) (*GetAvailableSlotsResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetAvailableSlots not implemented")
+}
+func (UnimplementedRentServiceServer) GetListingCalendar(context.Context, *GetListingCalendarRequest) (*GetListingCalendarResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetListingCalendar not implemented")
 }
 func (UnimplementedRentServiceServer) CreateBooking(context.Context, *CreateBookingRequest) (*BookingResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method CreateBooking not implemented")
@@ -1109,6 +1125,24 @@ func _RentService_GetAvailableSlots_Handler(srv interface{}, ctx context.Context
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(RentServiceServer).GetAvailableSlots(ctx, req.(*GetAvailableSlotsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _RentService_GetListingCalendar_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetListingCalendarRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(RentServiceServer).GetListingCalendar(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: RentService_GetListingCalendar_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(RentServiceServer).GetListingCalendar(ctx, req.(*GetListingCalendarRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -1705,6 +1739,10 @@ var RentService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetAvailableSlots",
 			Handler:    _RentService_GetAvailableSlots_Handler,
+		},
+		{
+			MethodName: "GetListingCalendar",
+			Handler:    _RentService_GetListingCalendar_Handler,
 		},
 		{
 			MethodName: "CreateBooking",

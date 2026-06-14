@@ -24,6 +24,7 @@ type RentClient interface {
 	GetListing(ctx context.Context, listingID, lang string) (*pb.ListingResponse, error)
 	SearchListings(ctx context.Context, req *pb.SearchListingsRequest) (*pb.SearchListingsResponse, error)
 	GetAvailableSlots(ctx context.Context, listingID, date string) (*pb.GetAvailableSlotsResponse, error)
+	GetListingCalendar(ctx context.Context, listingID string, year, month int32) (*pb.GetListingCalendarResponse, error)
 	GetListingReviews(ctx context.Context, req *pb.GetListingReviewsRequest) (*pb.GetReviewsResponse, error)
 	GetUserReviews(ctx context.Context, req *pb.GetUserReviewsRequest) (*pb.GetReviewsResponse, error)
 	// Protected
@@ -202,6 +203,8 @@ type ListingSummaryResp struct {
 	Title          string             `json:"title"               example:"Велосипед Trek"`
 	PricePerHour   float64            `json:"price_per_hour"      example:"150.00"`
 	Address        *string            `json:"address,omitempty"   example:"Москва, ул. Арбат, 1"`
+	Lat            *float64           `json:"lat"                 example:"55.7558"`
+	Lon            *float64           `json:"lon"                 example:"37.6176"`
 	Status         string             `json:"status"              example:"active"`
 	AvgRating      float64            `json:"avg_rating"          example:"4.8"`
 	ReviewCount    int32              `json:"review_count"        example:"12"`
@@ -242,6 +245,18 @@ type MediaReorderItemReq struct {
 type AvailableSlotsResp struct {
 	Date           string  `json:"date"            example:"2026-06-15"`
 	AvailableHours []int32 `json:"available_hours"`
+}
+
+type CalendarDayResp struct {
+	Date        string `json:"date"                  example:"2026-06-15"`
+	Utilization *int32 `json:"utilization" example:"30"`
+}
+
+type ListingCalendarResp struct {
+	ListingID string            `json:"listing_id"`
+	Year      int32             `json:"year"  example:"2026"`
+	Month     int32             `json:"month" example:"6"`
+	Days      []CalendarDayResp `json:"days"`
 }
 
 type BookingExtensionResp struct {
@@ -936,6 +951,57 @@ func (h *RentHandler) GetAvailableSlots(w http.ResponseWriter, r *http.Request) 
 	})
 }
 
+// GetListingCalendar godoc
+// @Summary      Загруженность объявления на месяц
+// @Description  Возвращает процент занятых часов (0–100) для каждого дня месяца. Поле utilization отсутствует если день вне расписания.
+// @Tags         Rent/Availability
+// @Produce      json
+// @Param        id     path   string  true  "ID объявления"
+// @Param        year   query  int     true  "Год"               example(2026)
+// @Param        month  query  int     true  "Месяц (1–12)"      example(6)
+// @Success      200  {object}  APIResponse{data=ListingCalendarResp}
+// @Failure      400  {object}  ErrorResponse
+// @Failure      404  {object}  ErrorResponse
+// @Router       /web/rent/listings/{id}/calendar [get]
+// @Router       /mobile/rent/listings/{id}/calendar [get]
+func (h *RentHandler) GetListingCalendar(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+
+	yearStr := r.URL.Query().Get("year")
+	monthStr := r.URL.Query().Get("month")
+	if yearStr == "" || monthStr == "" {
+		writeError(w, http.StatusBadRequest, "year and month query parameters required")
+		return
+	}
+	year, err := strconv.Atoi(yearStr)
+	if err != nil || year < 2000 || year > 2100 {
+		writeError(w, http.StatusBadRequest, "invalid year")
+		return
+	}
+	month, err := strconv.Atoi(monthStr)
+	if err != nil || month < 1 || month > 12 {
+		writeError(w, http.StatusBadRequest, "invalid month")
+		return
+	}
+
+	resp, err := h.rent.GetListingCalendar(r.Context(), id, int32(year), int32(month))
+	if err != nil {
+		writeRentGRPCError(w, err)
+		return
+	}
+
+	days := make([]CalendarDayResp, 0, len(resp.Days))
+	for _, d := range resp.Days {
+		days = append(days, CalendarDayResp{Date: d.Date, Utilization: d.Utilization})
+	}
+	writeSuccess(w, http.StatusOK, ListingCalendarResp{
+		ListingID: resp.ListingId,
+		Year:      resp.Year,
+		Month:     resp.Month,
+		Days:      days,
+	})
+}
+
 // ─── Bookings ─────────────────────────────────────────────────────────────────
 
 // CreateBooking godoc
@@ -1449,6 +1515,8 @@ func toSearchListingsResp(resp *pb.SearchListingsResponse) SearchListingsResp {
 			Title:          l.Title,
 			PricePerHour:   l.PricePerHour,
 			Address:        l.Address,
+			Lat:            l.Lat,
+			Lon:            l.Lon,
 			Status:         l.Status,
 			AvgRating:      l.AvgRating,
 			ReviewCount:    l.ReviewCount,

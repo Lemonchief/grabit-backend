@@ -36,14 +36,16 @@ type AdminUserResp struct {
 
 // AdminListingResp — объявление в admin-панели.
 type AdminListingResp struct {
-	ListingID    string  `json:"listing_id"    example:"550e8400-e29b-41d4-a716-446655440001"`
-	OwnerID      string  `json:"owner_id"      example:"550e8400-e29b-41d4-a716-446655440000"`
-	Title        string  `json:"title"         example:"Велосипед горный"`
-	PricePerHour float64 `json:"price_per_hour" example:"250.00"`
-	Status       string  `json:"status"        example:"active"`
-	AvgRating    float64 `json:"avg_rating"    example:"4.5"`
-	ReviewCount  int32   `json:"review_count"  example:"12"`
-	CreatedAt    string  `json:"created_at"    example:"2024-01-15T10:30:00Z"`
+	ListingID    string   `json:"listing_id"    example:"550e8400-e29b-41d4-a716-446655440001"`
+	OwnerID      string   `json:"owner_id"      example:"550e8400-e29b-41d4-a716-446655440000"`
+	Title        string   `json:"title"         example:"Велосипед горный"`
+	PricePerHour float64  `json:"price_per_hour" example:"250.00"`
+	Lat          *float64 `json:"lat"           example:"55.7558"`
+	Lon          *float64 `json:"lon"           example:"37.6176"`
+	Status       string   `json:"status"        example:"active"`
+	AvgRating    float64  `json:"avg_rating"    example:"4.5"`
+	ReviewCount  int32    `json:"review_count"  example:"12"`
+	CreatedAt    string   `json:"created_at"    example:"2024-01-15T10:30:00Z"`
 }
 
 // AdminBookingResp — бронирование в admin-панели.

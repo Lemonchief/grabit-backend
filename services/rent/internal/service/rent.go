@@ -55,6 +55,7 @@ type RentRepository interface {
 	// Availability
 	ReplaceAvailability(ctx context.Context, listingID uuid.UUID, periods []postgres.AvailabilityPeriod) error
 	GetAvailableHours(ctx context.Context, listingID uuid.UUID, date time.Time) ([]int32, error)
+	GetListingCalendar(ctx context.Context, listingID uuid.UUID, year, month int) ([]postgres.CalendarDay, error)
 
 	// Bookings
 	CheckAvailability(ctx context.Context, listingID uuid.UUID, quantity int32, start, end time.Time, excludeID *uuid.UUID) error
@@ -497,6 +498,10 @@ func (s *RentService) SetAvailability(ctx context.Context, callerID, listingID u
 
 func (s *RentService) GetAvailableSlots(ctx context.Context, listingID uuid.UUID, date time.Time) ([]int32, error) {
 	return s.repo.GetAvailableHours(ctx, listingID, date)
+}
+
+func (s *RentService) GetListingCalendar(ctx context.Context, listingID uuid.UUID, year, month int) ([]postgres.CalendarDay, error) {
+	return s.repo.GetListingCalendar(ctx, listingID, year, month)
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════

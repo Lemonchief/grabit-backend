@@ -3814,6 +3814,75 @@ const docTemplate = `{
                 }
             }
         },
+        "/mobile/rent/listings/{id}/calendar": {
+            "get": {
+                "description": "Возвращает процент занятых часов (0–100) для каждого дня месяца. Поле utilization отсутствует если день вне расписания.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Rent/Availability"
+                ],
+                "summary": "Загруженность объявления на месяц",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID объявления",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "example": 2026,
+                        "description": "Год",
+                        "name": "year",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "example": 6,
+                        "description": "Месяц (1–12)",
+                        "name": "month",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/http.APIResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/http.ListingCalendarResp"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/http.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/http.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/mobile/rent/listings/{id}/media/photo": {
             "post": {
                 "security": [
@@ -8003,6 +8072,75 @@ const docTemplate = `{
                 }
             }
         },
+        "/web/rent/listings/{id}/calendar": {
+            "get": {
+                "description": "Возвращает процент занятых часов (0–100) для каждого дня месяца. Поле utilization отсутствует если день вне расписания.",
+                "produces": [
+                    "application/json"
+                ],
+                "tags": [
+                    "Rent/Availability"
+                ],
+                "summary": "Загруженность объявления на месяц",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "ID объявления",
+                        "name": "id",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "example": 2026,
+                        "description": "Год",
+                        "name": "year",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "integer",
+                        "example": 6,
+                        "description": "Месяц (1–12)",
+                        "name": "month",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "allOf": [
+                                {
+                                    "$ref": "#/definitions/http.APIResponse"
+                                },
+                                {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/definitions/http.ListingCalendarResp"
+                                        }
+                                    }
+                                }
+                            ]
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request",
+                        "schema": {
+                            "$ref": "#/definitions/http.ErrorResponse"
+                        }
+                    },
+                    "404": {
+                        "description": "Not Found",
+                        "schema": {
+                            "$ref": "#/definitions/http.ErrorResponse"
+                        }
+                    }
+                }
+            }
+        },
         "/web/rent/listings/{id}/media/photo": {
             "post": {
                 "security": [
@@ -9563,9 +9701,17 @@ const docTemplate = `{
                     "type": "string",
                     "example": "2024-01-15T10:30:00Z"
                 },
+                "lat": {
+                    "type": "number",
+                    "example": 55.7558
+                },
                 "listing_id": {
                     "type": "string",
                     "example": "550e8400-e29b-41d4-a716-446655440001"
+                },
+                "lon": {
+                    "type": "number",
+                    "example": 37.6176
                 },
                 "owner_id": {
                     "type": "string",
@@ -10005,6 +10151,19 @@ const docTemplate = `{
                 }
             }
         },
+        "http.CalendarDayResp": {
+            "type": "object",
+            "properties": {
+                "date": {
+                    "type": "string",
+                    "example": "2026-06-15"
+                },
+                "utilization": {
+                    "type": "integer",
+                    "example": 30
+                }
+            }
+        },
         "http.CancelBookingReq": {
             "type": "object",
             "properties": {
@@ -10304,6 +10463,28 @@ const docTemplate = `{
                 }
             }
         },
+        "http.ListingCalendarResp": {
+            "type": "object",
+            "properties": {
+                "days": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#/definitions/http.CalendarDayResp"
+                    }
+                },
+                "listing_id": {
+                    "type": "string"
+                },
+                "month": {
+                    "type": "integer",
+                    "example": 6
+                },
+                "year": {
+                    "type": "integer",
+                    "example": 2026
+                }
+            }
+        },
         "http.ListingMediaResp": {
             "type": "object",
             "properties": {
@@ -10424,9 +10605,17 @@ const docTemplate = `{
                     "type": "string",
                     "example": "2024-01-15T10:30:00Z"
                 },
+                "lat": {
+                    "type": "number",
+                    "example": 55.7558
+                },
                 "listing_id": {
                     "type": "string",
                     "example": "550e8400-e29b-41d4-a716-446655440000"
+                },
+                "lon": {
+                    "type": "number",
+                    "example": 37.6176
                 },
                 "media": {
                     "type": "array",

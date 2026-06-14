@@ -19,12 +19,13 @@ const ContextKeyCallerID contextKey = "caller_id"
 
 // publicMethods — методы, не требующие авторизации.
 var publicMethods = map[string]bool{
-	"/rent.v1.RentService/GetCategories":     true,
-	"/rent.v1.RentService/GetListing":        true,
-	"/rent.v1.RentService/SearchListings":    true,
-	"/rent.v1.RentService/GetAvailableSlots": true,
-	"/rent.v1.RentService/GetListingReviews": true,
-	"/rent.v1.RentService/GetUserReviews":    true,
+	"/rent.v1.RentService/GetCategories":      true,
+	"/rent.v1.RentService/GetListing":         true,
+	"/rent.v1.RentService/SearchListings":     true,
+	"/rent.v1.RentService/GetAvailableSlots":  true,
+	"/rent.v1.RentService/GetListingCalendar": true,
+	"/rent.v1.RentService/GetListingReviews":  true,
+	"/rent.v1.RentService/GetUserReviews":     true,
 	// Admin методы — авторизация проверяется в BFF (роль grabit-admin в JWT).
 	"/rent.v1.RentService/AdminGetListing":               true,
 	"/rent.v1.RentService/AdminListListings":             true,
