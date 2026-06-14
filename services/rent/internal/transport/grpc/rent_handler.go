@@ -220,7 +220,7 @@ func (h *Handler) SearchListings(ctx context.Context, req *pb.SearchListingsRequ
 		return nil, h.internalErr("SearchListings", err)
 	}
 	return &pb.SearchListingsResponse{
-		Items:    toListingsSummaryPB(listings),
+		Items:    toListingsSummaryPB(listings, derefString(req.Lang, "ru")),
 		Total:    total,
 		Page:     req.Page,
 		PageSize: req.PageSize,
@@ -237,7 +237,7 @@ func (h *Handler) GetMyListings(ctx context.Context, req *pb.GetMyListingsReques
 		return nil, h.internalErr("GetMyListings", err)
 	}
 	return &pb.SearchListingsResponse{
-		Items:    toListingsSummaryPB(listings),
+		Items:    toListingsSummaryPB(listings, derefString(req.Lang, "ru")),
 		Total:    total,
 		Page:     req.Page,
 		PageSize: req.PageSize,
@@ -802,7 +802,7 @@ func toListingsPB(listings []postgres.Listing, lang string) []*pb.ListingRespons
 	return result
 }
 
-func toListingSummaryPB(l *postgres.Listing) *pb.ListingSummaryResponse {
+func toListingSummaryPB(l *postgres.Listing, lang string) *pb.ListingSummaryResponse {
 	resp := &pb.ListingSummaryResponse{
 		ListingId:      l.ID.String(),
 		OwnerId:        l.OwnerID.String(),
@@ -817,6 +817,13 @@ func toListingSummaryPB(l *postgres.Listing) *pb.ListingSummaryResponse {
 		Lat:            l.Lat,
 		Lon:            l.Lon,
 	}
+	if l.Category != nil {
+		name := l.Category.NameRu
+		if lang == "en" {
+			name = l.Category.NameEn
+		}
+		resp.Category = &pb.CategoryShortResponse{Id: l.Category.ID, Name: name}
+	}
 	for _, m := range l.Media {
 		resp.Media = append(resp.Media, &pb.ListingMedia{
 			Id: m.ID.String(), Url: m.ObjectKey, MediaType: m.MediaType, SortOrder: m.SortOrder,
@@ -825,10 +832,10 @@ func toListingSummaryPB(l *postgres.Listing) *pb.ListingSummaryResponse {
 	return resp
 }
 
-func toListingsSummaryPB(listings []postgres.Listing) []*pb.ListingSummaryResponse {
+func toListingsSummaryPB(listings []postgres.Listing, lang string) []*pb.ListingSummaryResponse {
 	result := make([]*pb.ListingSummaryResponse, 0, len(listings))
 	for i := range listings {
-		result = append(result, toListingSummaryPB(&listings[i]))
+		result = append(result, toListingSummaryPB(&listings[i], lang))
 	}
 	return result
 }
@@ -1009,7 +1016,7 @@ func (h *Handler) AdminListListings(ctx context.Context, req *pb.AdminListReques
 	}
 	items := make([]*pb.ListingSummaryResponse, 0, len(listings))
 	for i := range listings {
-		items = append(items, toListingSummaryPB(&listings[i]))
+		items = append(items, toListingSummaryPB(&listings[i], "ru"))
 	}
 	return &pb.AdminListListingsResponse{Listings: items, Total: total}, nil
 }

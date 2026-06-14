@@ -343,27 +343,35 @@ func (r *Repository) SearchListings(ctx context.Context, p SearchListingsParams)
 	offset := (p.Page - 1) * p.PageSize
 
 	query := `
-		SELECT id, owner_id, title, description, category_id, price_per_hour,
-		       quantity, buffer_hours,
-		       ST_Y(location::geometry), ST_X(location::geometry),
-		       address, status, avg_rating, review_count, owner_is_premium, created_at, updated_at,
+		WITH RECURSIVE category_tree AS (
+		    SELECT id FROM categories WHERE id = $2
+		    UNION ALL
+		    SELECT cat.id FROM categories cat
+		    JOIN category_tree ct ON cat.parent_id = ct.id
+		)
+		SELECT l.id, l.owner_id, l.title, l.description, l.category_id, l.price_per_hour,
+		       l.quantity, l.buffer_hours,
+		       ST_Y(l.location::geometry), ST_X(l.location::geometry),
+		       l.address, l.status, l.avg_rating, l.review_count, l.owner_is_premium, l.created_at, l.updated_at,
+		       c.id, c.name_ru, c.name_en,
 		       COUNT(*) OVER() AS total
-		FROM listings
-		WHERE ($1::text IS NULL OR status = $1)
-		  AND ($2::int IS NULL OR category_id = $2)
-		  AND ($3::double precision IS NULL OR price_per_hour >= $3)
-		  AND ($4::double precision IS NULL OR price_per_hour <= $4)
-		  AND ($5::uuid IS NULL OR owner_id = $5)
-		  AND ($6::text IS NULL OR search_vector @@ plainto_tsquery('russian', $6))
-		  AND ($7::double precision IS NULL OR $8::double precision IS NULL OR location IS NULL OR
-		       ST_DWithin(location, ST_SetSRID(ST_MakePoint($8, $7), 4326)::geography, $9 * 1000))
-		  AND status != 'deleted'
+		FROM listings l
+		JOIN categories c ON c.id = l.category_id
+		WHERE ($1::text IS NULL OR l.status = $1)
+		  AND ($2::int IS NULL OR l.category_id IN (SELECT id FROM category_tree))
+		  AND ($3::double precision IS NULL OR l.price_per_hour >= $3)
+		  AND ($4::double precision IS NULL OR l.price_per_hour <= $4)
+		  AND ($5::uuid IS NULL OR l.owner_id = $5)
+		  AND ($6::text IS NULL OR l.search_vector @@ plainto_tsquery('russian', $6))
+		  AND ($7::double precision IS NULL OR $8::double precision IS NULL OR l.location IS NULL OR
+		       ST_DWithin(l.location, ST_SetSRID(ST_MakePoint($8, $7), 4326)::geography, $9 * 1000))
+		  AND l.status != 'deleted'
 		ORDER BY
-		    owner_is_premium DESC,
-		    CASE WHEN $6::text IS NOT NULL THEN ts_rank(search_vector, plainto_tsquery('russian', $6)) END DESC NULLS LAST,
-		    CASE WHEN $7::double precision IS NOT NULL AND $8::double precision IS NOT NULL AND location IS NOT NULL
-		         THEN ST_Distance(location, ST_SetSRID(ST_MakePoint($8, $7), 4326)::geography) END ASC NULLS LAST,
-		    created_at DESC
+		    l.owner_is_premium DESC,
+		    CASE WHEN $6::text IS NOT NULL THEN ts_rank(l.search_vector, plainto_tsquery('russian', $6)) END DESC NULLS LAST,
+		    CASE WHEN $7::double precision IS NOT NULL AND $8::double precision IS NOT NULL AND l.location IS NOT NULL
+		         THEN ST_Distance(l.location, ST_SetSRID(ST_MakePoint($8, $7), 4326)::geography) END ASC NULLS LAST,
+		    l.created_at DESC
 		LIMIT $10 OFFSET $11`
 
 	// Default status for search: active only; for GetMyListings: filter by owner
@@ -394,14 +402,18 @@ func (r *Repository) SearchListings(ctx context.Context, p SearchListingsParams)
 	var total int64
 	for rows.Next() {
 		var l Listing
+		var cat Category
 		if err = rows.Scan(
 			&l.ID, &l.OwnerID, &l.Title, &l.Description, &l.CategoryID, &l.PricePerHour,
 			&l.Quantity, &l.BufferHours, &l.Lat, &l.Lon,
 			&l.Address, &l.Status, &l.AvgRating, &l.ReviewCount, &l.OwnerIsPremium,
-			&l.CreatedAt, &l.UpdatedAt, &total,
+			&l.CreatedAt, &l.UpdatedAt,
+			&cat.ID, &cat.NameRu, &cat.NameEn,
+			&total,
 		); err != nil {
 			return nil, 0, fmt.Errorf("SearchListings scan: %w", err)
 		}
+		l.Category = &cat
 		listings = append(listings, l)
 	}
 	if err = rows.Err(); err != nil {

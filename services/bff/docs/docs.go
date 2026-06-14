@@ -3319,6 +3319,16 @@ const docTemplate = `{
                         "description": "Размер страницы (по умолчанию 20)",
                         "name": "page_size",
                         "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "ru",
+                            "en"
+                        ],
+                        "type": "string",
+                        "description": "Язык названия категории: ru (по умолчанию) или en",
+                        "name": "lang",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -3450,6 +3460,16 @@ const docTemplate = `{
                         "type": "integer",
                         "description": "Размер страницы",
                         "name": "page_size",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "ru",
+                            "en"
+                        ],
+                        "type": "string",
+                        "description": "Язык названия категории: ru (по умолчанию) или en",
+                        "name": "lang",
                         "in": "query"
                     }
                 ],
@@ -7577,6 +7597,16 @@ const docTemplate = `{
                         "description": "Размер страницы (по умолчанию 20)",
                         "name": "page_size",
                         "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "ru",
+                            "en"
+                        ],
+                        "type": "string",
+                        "description": "Язык названия категории: ru (по умолчанию) или en",
+                        "name": "lang",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -7708,6 +7738,16 @@ const docTemplate = `{
                         "type": "integer",
                         "description": "Размер страницы",
                         "name": "page_size",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "ru",
+                            "en"
+                        ],
+                        "type": "string",
+                        "description": "Язык названия категории: ru (по умолчанию) или en",
+                        "name": "lang",
                         "in": "query"
                     }
                 ],
@@ -10198,6 +10238,19 @@ const docTemplate = `{
                 }
             }
         },
+        "http.CategoryShortResp": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "integer",
+                    "example": 10
+                },
+                "name": {
+                    "type": "string",
+                    "example": "Велосипеды"
+                }
+            }
+        },
         "http.CompleteProfileReq": {
             "type": "object",
             "properties": {
@@ -10600,6 +10653,9 @@ const docTemplate = `{
                 "avg_rating": {
                     "type": "number",
                     "example": 4.8
+                },
+                "category": {
+                    "$ref": "#/definitions/http.CategoryShortResp"
                 },
                 "created_at": {
                     "type": "string",

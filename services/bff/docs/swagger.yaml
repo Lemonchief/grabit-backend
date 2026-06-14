@@ -450,6 +450,15 @@ definitions:
         example: 1
         type: integer
     type: object
+  http.CategoryShortResp:
+    properties:
+      id:
+        example: 10
+        type: integer
+      name:
+        example: Велосипеды
+        type: string
+    type: object
   http.CompleteProfileReq:
     properties:
       birth_date:
@@ -734,6 +743,8 @@ definitions:
       avg_rating:
         example: 4.8
         type: number
+      category:
+        $ref: '#/definitions/http.CategoryShortResp'
       created_at:
         example: "2024-01-15T10:30:00Z"
         type: string
@@ -3245,6 +3256,13 @@ paths:
         in: query
         name: page_size
         type: integer
+      - description: 'Язык названия категории: ru (по умолчанию) или en'
+        enum:
+        - ru
+        - en
+        in: query
+        name: lang
+        type: string
       produces:
       - application/json
       responses:
@@ -4016,6 +4034,13 @@ paths:
         in: query
         name: page_size
         type: integer
+      - description: 'Язык названия категории: ru (по умолчанию) или en'
+        enum:
+        - ru
+        - en
+        in: query
+        name: lang
+        type: string
       produces:
       - application/json
       responses:
@@ -5860,6 +5885,13 @@ paths:
         in: query
         name: page_size
         type: integer
+      - description: 'Язык названия категории: ru (по умолчанию) или en'
+        enum:
+        - ru
+        - en
+        in: query
+        name: lang
+        type: string
       produces:
       - application/json
       responses:
@@ -6631,6 +6663,13 @@ paths:
         in: query
         name: page_size
         type: integer
+      - description: 'Язык названия категории: ru (по умолчанию) или en'
+        enum:
+        - ru
+        - en
+        in: query
+        name: lang
+        type: string
       produces:
       - application/json
       responses:

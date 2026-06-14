@@ -3316,6 +3316,16 @@
                         "description": "Размер страницы (по умолчанию 20)",
                         "name": "page_size",
                         "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "ru",
+                            "en"
+                        ],
+                        "type": "string",
+                        "description": "Язык названия категории: ru (по умолчанию) или en",
+                        "name": "lang",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -3447,6 +3457,16 @@
                         "type": "integer",
                         "description": "Размер страницы",
                         "name": "page_size",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "ru",
+                            "en"
+                        ],
+                        "type": "string",
+                        "description": "Язык названия категории: ru (по умолчанию) или en",
+                        "name": "lang",
                         "in": "query"
                     }
                 ],
@@ -7574,6 +7594,16 @@
                         "description": "Размер страницы (по умолчанию 20)",
                         "name": "page_size",
                         "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "ru",
+                            "en"
+                        ],
+                        "type": "string",
+                        "description": "Язык названия категории: ru (по умолчанию) или en",
+                        "name": "lang",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -7705,6 +7735,16 @@
                         "type": "integer",
                         "description": "Размер страницы",
                         "name": "page_size",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "ru",
+                            "en"
+                        ],
+                        "type": "string",
+                        "description": "Язык названия категории: ru (по умолчанию) или en",
+                        "name": "lang",
                         "in": "query"
                     }
                 ],
@@ -10195,6 +10235,19 @@
                 }
             }
         },
+        "http.CategoryShortResp": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "integer",
+                    "example": 10
+                },
+                "name": {
+                    "type": "string",
+                    "example": "Велосипеды"
+                }
+            }
+        },
         "http.CompleteProfileReq": {
             "type": "object",
             "properties": {
@@ -10597,6 +10650,9 @@
                 "avg_rating": {
                     "type": "number",
                     "example": 4.8
+                },
+                "category": {
+                    "$ref": "#/definitions/http.CategoryShortResp"
                 },
                 "created_at": {
                     "type": "string",

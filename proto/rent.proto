@@ -89,6 +89,11 @@ message GetCategoriesResponse {
   repeated CategoryResponse categories = 1;
 }
 
+message CategoryShortResponse {
+  int32  id   = 1;
+  string name = 2;
+}
+
 message CategoryResponse {
   int32          id         = 1;
   optional int32 parent_id  = 2;
@@ -171,6 +176,7 @@ message SearchListingsRequest {
   int32 page      = 11;
   int32 page_size = 12;
   optional string owner_id    = 13; // internal user UUID — фильтр по владельцу
+  optional string lang        = 14; // "ru" | "en", по умолчанию "ru"
 }
 
 message ListingSummaryResponse {
@@ -187,6 +193,7 @@ message ListingSummaryResponse {
   bool owner_is_premium = 11;
   optional double lat = 12;
   optional double lon = 13;
+  CategoryShortResponse category = 14;
 }
 
 message SearchListingsResponse {
@@ -200,6 +207,7 @@ message GetMyListingsRequest {
   optional string status = 1; // фильтр по статусу
   int32 page      = 2;
   int32 page_size = 3;
+  optional string lang   = 4; // "ru" | "en", по умолчанию "ru"
 }
 
 message PauseListingRequest  { string listing_id = 1; optional string lang = 2; }

@@ -151,6 +151,11 @@ type CancelBookingReq struct {
 
 // ─── Response DTOs ────────────────────────────────────────────────────────────
 
+type CategoryShortResp struct {
+	ID   int32  `json:"id"   example:"10"`
+	Name string `json:"name" example:"Велосипеды"`
+}
+
 type CategoryResp struct {
 	ID        int32  `json:"id"                  example:"10"`
 	ParentID  *int32 `json:"parent_id,omitempty" example:"5"`
@@ -201,6 +206,7 @@ type ListingSummaryResp struct {
 	ListingID      string             `json:"listing_id"          example:"550e8400-e29b-41d4-a716-446655440000"`
 	OwnerID        string             `json:"owner_id"            example:"660e8400-e29b-41d4-a716-446655440001"`
 	Title          string             `json:"title"               example:"Велосипед Trek"`
+	Category       CategoryShortResp  `json:"category"`
 	PricePerHour   float64            `json:"price_per_hour"      example:"150.00"`
 	Address        *string            `json:"address,omitempty"   example:"Москва, ул. Арбат, 1"`
 	Lat            *float64           `json:"lat"                 example:"55.7558"`
@@ -525,6 +531,7 @@ func (h *RentHandler) DeleteListing(w http.ResponseWriter, r *http.Request) {
 // @Param        owner_id     query  string  false  "UUID владельца (фильтр по пользователю)"
 // @Param        page         query  int     false  "Страница (по умолчанию 1)"
 // @Param        page_size    query  int     false  "Размер страницы (по умолчанию 20)"
+// @Param        lang         query  string  false  "Язык названия категории: ru (по умолчанию) или en"  Enums(ru,en)
 // @Success      200  {object}  APIResponse{data=SearchListingsResp}
 // @Failure      400  {object}  ErrorResponse
 // @Router       /web/rent/listings [get]
@@ -562,6 +569,8 @@ func (h *RentHandler) SearchListings(w http.ResponseWriter, r *http.Request) {
 	if v := q.Get("owner_id"); v != "" {
 		req.OwnerId = &v
 	}
+	lang := langFromRequest(r)
+	req.Lang = &lang
 
 	resp, err := h.rent.SearchListings(r.Context(), req)
 	if err != nil {
@@ -579,6 +588,7 @@ func (h *RentHandler) SearchListings(w http.ResponseWriter, r *http.Request) {
 // @Param        status     query  string  false  "Фильтр по статусу (active | paused | deleted)"
 // @Param        page       query  int     false  "Страница"
 // @Param        page_size  query  int     false  "Размер страницы"
+// @Param        lang       query  string  false  "Язык названия категории: ru (по умолчанию) или en"  Enums(ru,en)
 // @Success      200  {object}  APIResponse{data=SearchListingsResp}
 // @Failure      401  {object}  ErrorResponse
 // @Router       /web/rent/listings/my [get]
@@ -593,6 +603,8 @@ func (h *RentHandler) GetMyListings(w http.ResponseWriter, r *http.Request) {
 	if v := q.Get("status"); v != "" {
 		req.Status = &v
 	}
+	lang := langFromRequest(r)
+	req.Lang = &lang
 	resp, err := h.rent.GetMyListings(r.Context(), token, req)
 	if err != nil {
 		writeRentGRPCError(w, err)
@@ -1522,6 +1534,9 @@ func toSearchListingsResp(resp *pb.SearchListingsResponse) SearchListingsResp {
 			ReviewCount:    l.ReviewCount,
 			OwnerIsPremium: l.OwnerIsPremium,
 			Media:          make([]ListingMediaResp, 0, len(l.Media)),
+		}
+		if l.Category != nil {
+			item.Category = CategoryShortResp{ID: l.Category.Id, Name: l.Category.Name}
 		}
 		if l.CreatedAt != nil {
 			item.CreatedAt = l.CreatedAt.AsTime().Format(time.RFC3339)
