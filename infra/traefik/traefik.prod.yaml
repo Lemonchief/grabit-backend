@@ -20,7 +20,8 @@ providers:
 certificatesResolvers:
   letsencrypt:
     acme:
-      email: "${ACME_EMAIL}"
+      # email задаётся через переменную окружения TRAEFIK_CERTIFICATESRESOLVERS_LETSENCRYPT_ACME_EMAIL —
+      # файлы статического конфига Traefik не подставляют ${VAR} из .env, в отличие от compose-файлов
       storage: /letsencrypt/acme.json
       dnsChallenge:
         provider: regru

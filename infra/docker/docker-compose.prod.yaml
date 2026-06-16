@@ -6,7 +6,7 @@ services:
       - ./infra/traefik/logs:/var/log/traefik
       - letsencrypt-data:/letsencrypt
     environment:
-      ACME_EMAIL: ${ACME_EMAIL}
+      TRAEFIK_CERTIFICATESRESOLVERS_LETSENCRYPT_ACME_EMAIL: ${ACME_EMAIL}
       REGRU_USERNAME: ${REGRU_USERNAME}
       REGRU_PASSWORD: ${REGRU_PASSWORD}
     labels:
