@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"strings"
 
-	httpSwagger "github.com/swaggo/http-swagger"
 	"github.com/swaggo/swag"
 )
 
@@ -23,15 +22,9 @@ func NewRouter(log *slog.Logger, allowedOrigins []string, ssoH *SSOHandler, ssoM
 	mux.HandleFunc("GET /api/v1/web/swagger/doc.json", swaggerSpec("web"))
 	mux.HandleFunc("GET /api/v1/mobile/swagger/doc.json", swaggerSpec("mobile"))
 	mux.HandleFunc("GET /api/v1/admin/swagger/doc.json", swaggerSpec("admin"))
-	mux.Handle("/api/v1/web/swagger/", httpSwagger.Handler(
-		httpSwagger.URL("/api/v1/web/swagger/doc.json"),
-	))
-	mux.Handle("/api/v1/mobile/swagger/", httpSwagger.Handler(
-		httpSwagger.URL("/api/v1/mobile/swagger/doc.json"),
-	))
-	mux.Handle("/api/v1/admin/swagger/", httpSwagger.Handler(
-		httpSwagger.URL("/api/v1/admin/swagger/doc.json"),
-	))
+	mux.Handle("/api/v1/web/swagger/", swaggerUI("/api/v1/web/swagger/", "/api/v1/web/swagger/doc.json"))
+	mux.Handle("/api/v1/mobile/swagger/", swaggerUI("/api/v1/mobile/swagger/", "/api/v1/mobile/swagger/doc.json"))
+	mux.Handle("/api/v1/admin/swagger/", swaggerUI("/api/v1/admin/swagger/", "/api/v1/admin/swagger/doc.json"))
 
 	// --- SSO: WEB ---
 	mux.HandleFunc("GET /api/v1/web/sso/login", ssoH.Login)
