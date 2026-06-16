@@ -355,7 +355,7 @@ definitions:
         example: 4.8
         type: number
       cover_url:
-        example: https://media.test/listing-media/abc.jpg
+        example: https://media.grab-it.ru/listing-media/abc.jpg
         type: string
       listing_id:
         example: 550e8400-e29b-41d4-a716-446655440001
@@ -677,7 +677,7 @@ definitions:
         example: 1
         type: integer
       url:
-        example: https://media.test/listings/abc.jpg
+        example: https://media.grab-it.ru/listings/abc.jpg
         type: string
     type: object
   http.ListingResp:
@@ -1111,7 +1111,7 @@ definitions:
         example: 1
         type: integer
       url:
-        example: https://media.test/listing-media/abc.jpg
+        example: https://media.grab-it.ru/listing-media/abc.jpg
         type: string
     type: object
   http.UserProfileResp:
@@ -1195,10 +1195,10 @@ definitions:
         example: 550e8400-e29b-41d4-a716-446655440000/abc123-def456.mp4
         type: string
       upload_url:
-        example: https://media.test/listing-media/550e8400.../abc123.mp4?X-Amz-Signature=...
+        example: https://media.grab-it.ru/listing-media/550e8400.../abc123.mp4?X-Amz-Signature=...
         type: string
     type: object
-host: grabit.test
+host: grab-it.ru
 info:
   contact: {}
   description: Auth gateway для платформы аренды GrabIt. Обрабатывает SSO через Keycloak

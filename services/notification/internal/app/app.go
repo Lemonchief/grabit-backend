@@ -87,7 +87,7 @@ func New(ctx context.Context, log *slog.Logger, cfg *config.Config) *App {
 	}
 
 	// ── 5. Delivery clients ──────────────────────────────────────────────────
-	emailClient := email.NewClient(cfg.SMTP.Host, cfg.SMTP.Port, cfg.SMTP.From)
+	emailClient := email.NewClient(cfg.SMTP.Host, cfg.SMTP.Port, cfg.SMTP.From, cfg.SMTP.User, cfg.SMTP.Password)
 	webpushClient := webpushclient.NewClient(cfg.VAPID.PublicKey, cfg.VAPID.PrivateKey, cfg.VAPID.Subject)
 
 	var fcmSender service.FCMSender

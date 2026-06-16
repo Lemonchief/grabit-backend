@@ -8,13 +8,15 @@ import (
 )
 
 type Client struct {
-	host string
-	port int
-	from string
+	host     string
+	port     int
+	from     string
+	user     string
+	password string
 }
 
-func NewClient(host string, port int, from string) *Client {
-	return &Client{host: host, port: port, from: from}
+func NewClient(host string, port int, from, user, password string) *Client {
+	return &Client{host: host, port: port, from: from, user: user, password: password}
 }
 
 func (c *Client) Send(ctx context.Context, to, subject, body string) error {
@@ -28,11 +30,22 @@ func (c *Client) Send(ctx context.Context, to, subject, body string) error {
 	msg.Subject(subject)
 	msg.SetBodyString(mail.TypeTextPlain, body)
 
-	client, err := mail.NewClient(c.host,
-		mail.WithPort(c.port),
-		mail.WithTLSPortPolicy(mail.NoTLS),
-		mail.WithSMTPAuth(mail.SMTPAuthNoAuth),
-	)
+	opts := []mail.Option{mail.WithPort(c.port)}
+	if c.user != "" {
+		opts = append(opts,
+			mail.WithSSL(),
+			mail.WithSMTPAuth(mail.SMTPAuthAutoDiscover),
+			mail.WithUsername(c.user),
+			mail.WithPassword(c.password),
+		)
+	} else {
+		opts = append(opts,
+			mail.WithTLSPortPolicy(mail.NoTLS),
+			mail.WithSMTPAuth(mail.SMTPAuthNoAuth),
+		)
+	}
+
+	client, err := mail.NewClient(c.host, opts...)
 	if err != nil {
 		return fmt.Errorf("email.NewClient: %w", err)
 	}

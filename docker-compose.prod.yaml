@@ -1,0 +1,63 @@
+services:
+  bff:
+    volumes:
+      - ./services/bff/config/config.prod.yaml:/app/config/config.yaml:ro
+    labels:
+      - "traefik.http.routers.bff-secure.rule=Host(`grab-it.ru`) && PathPrefix(`/api/v1`)"
+      - "traefik.http.routers.bff-secure.tls.certresolver=letsencrypt"
+
+  user:
+    volumes:
+      - ./services/user/config/config.prod.yaml:/app/config/config.yaml:ro
+
+  rent:
+    volumes:
+      - ./services/rent/config/config.prod.yaml:/app/config/config.yaml:ro
+
+  notification:
+    environment:
+      - SMTP_HOST=smtp.yandex.ru
+      - SMTP_PORT=465
+      - SMTP_FROM=gr4b-it@yandex.ru
+      - SMTP_USER=gr4b-it@yandex.ru
+      - SMTP_PASSWORD=${YANDEX_EMAIL_PASSWORD}
+    depends_on:
+      mailhog:
+        condition: service_started
+        required: false
+
+  frontend:
+    image: nginx:alpine
+    container_name: frontend
+    restart: unless-stopped
+    volumes:
+      - ./frontend-dist:/usr/share/nginx/html:ro
+    networks:
+      - proxy
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=proxy"
+      - "traefik.http.routers.frontend-secure.entrypoints=https"
+      - "traefik.http.routers.frontend-secure.rule=Host(`grab-it.ru`)"
+      - "traefik.http.routers.frontend-secure.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.frontend-secure.priority=1"
+      - "traefik.http.routers.frontend-secure.service=frontend-service"
+      - "traefik.http.services.frontend-service.loadbalancer.server.port=80"
+
+  frontend-admin:
+    image: nginx:alpine
+    container_name: frontend-admin
+    restart: unless-stopped
+    volumes:
+      - ./admin-dist:/usr/share/nginx/html:ro
+    networks:
+      - proxy
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=proxy"
+      - "traefik.http.routers.frontend-admin-secure.entrypoints=https"
+      - "traefik.http.routers.frontend-admin-secure.rule=Host(`grab-it.ru`) && PathPrefix(`/admin`)"
+      - "traefik.http.routers.frontend-admin-secure.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.frontend-admin-secure.priority=10"
+      - "traefik.http.routers.frontend-admin-secure.service=frontend-admin-service"
+      - "traefik.http.services.frontend-admin-service.loadbalancer.server.port=80"

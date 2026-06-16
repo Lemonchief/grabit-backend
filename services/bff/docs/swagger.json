@@ -9,7 +9,7 @@
         "contact": {},
         "version": "1.0"
     },
-    "host": "grabit.test",
+    "host": "grab-it.ru",
     "basePath": "/api/v1",
     "paths": {
         "/admin/bookings": {
@@ -10246,7 +10246,7 @@
                 },
                 "cover_url": {
                     "type": "string",
-                    "example": "https://media.test/listing-media/abc.jpg"
+                    "example": "https://media.grab-it.ru/listing-media/abc.jpg"
                 },
                 "listing_id": {
                     "type": "string",
@@ -10702,7 +10702,7 @@
                 },
                 "url": {
                     "type": "string",
-                    "example": "https://media.test/listings/abc.jpg"
+                    "example": "https://media.grab-it.ru/listings/abc.jpg"
                 }
             }
         },
@@ -11308,7 +11308,7 @@
                 },
                 "url": {
                     "type": "string",
-                    "example": "https://media.test/listing-media/abc.jpg"
+                    "example": "https://media.grab-it.ru/listing-media/abc.jpg"
                 }
             }
         },
@@ -11424,7 +11424,7 @@
                 },
                 "upload_url": {
                     "type": "string",
-                    "example": "https://media.test/listing-media/550e8400.../abc123.mp4?X-Amz-Signature=..."
+                    "example": "https://media.grab-it.ru/listing-media/550e8400.../abc123.mp4?X-Amz-Signature=..."
                 }
             }
         }

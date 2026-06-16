@@ -22,7 +22,7 @@ redis:
   dial_timeout: 5s
   read_timeout: 3s
   write_timeout: 3s
-  poo1l_size: 10
+  pool_size: 10
 
 keycloak:
   base_url: "https://keycloak.test/realms/grabit"

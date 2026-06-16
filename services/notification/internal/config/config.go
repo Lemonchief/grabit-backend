@@ -47,9 +47,11 @@ type UserServiceConfig struct {
 }
 
 type SMTPConfig struct {
-	Host string `yaml:"host" env:"SMTP_HOST" env-default:"mailhog"`
-	Port int    `yaml:"port" env:"SMTP_PORT" env-default:"1025"`
-	From string `yaml:"from" env:"SMTP_FROM" env-default:"noreply@grabit.test"`
+	Host     string `yaml:"host" env:"SMTP_HOST" env-default:"mailhog"`
+	Port     int    `yaml:"port" env:"SMTP_PORT" env-default:"1025"`
+	From     string `yaml:"from" env:"SMTP_FROM" env-default:"noreply@grabit.test"`
+	User     string `yaml:"user" env:"SMTP_USER"`
+	Password string `yaml:"password" env:"SMTP_PASSWORD"`
 }
 
 type VAPIDConfig struct {

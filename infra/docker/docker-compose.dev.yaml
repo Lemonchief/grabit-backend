@@ -84,6 +84,7 @@ services:
       # Переменные для подстановки в grabit.json
       KEYCLOAK_WEB_SECRET: ${KEYCLOAK_WEB_SECRET}
       KEYCLOAK_MOBILE_SECRET: ${KEYCLOAK_MOBILE_SECRET}
+      WEB_BASE_URL: https://grabit.test
       YANDEX_CLIENT_ID: ${YANDEX_CLIENT_ID}
       YANDEX_SECRET: ${YANDEX_SECRET}
       YANDEX_EMAIL_PASSWORD: ${YANDEX_EMAIL_PASSWORD}
@@ -293,6 +294,7 @@ services:
     image: mailhog/mailhog:v1.0.1
     container_name: mailhog
     restart: unless-stopped
+    profiles: ["mailhog"]
     networks:
       - proxy
     labels:

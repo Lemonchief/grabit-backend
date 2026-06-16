@@ -10249,7 +10249,7 @@ const docTemplate = `{
                 },
                 "cover_url": {
                     "type": "string",
-                    "example": "https://media.test/listing-media/abc.jpg"
+                    "example": "https://media.grab-it.ru/listing-media/abc.jpg"
                 },
                 "listing_id": {
                     "type": "string",
@@ -10705,7 +10705,7 @@ const docTemplate = `{
                 },
                 "url": {
                     "type": "string",
-                    "example": "https://media.test/listings/abc.jpg"
+                    "example": "https://media.grab-it.ru/listings/abc.jpg"
                 }
             }
         },
@@ -11311,7 +11311,7 @@ const docTemplate = `{
                 },
                 "url": {
                     "type": "string",
-                    "example": "https://media.test/listing-media/abc.jpg"
+                    "example": "https://media.grab-it.ru/listing-media/abc.jpg"
                 }
             }
         },
@@ -11427,7 +11427,7 @@ const docTemplate = `{
                 },
                 "upload_url": {
                     "type": "string",
-                    "example": "https://media.test/listing-media/550e8400.../abc123.mp4?X-Amz-Signature=..."
+                    "example": "https://media.grab-it.ru/listing-media/550e8400.../abc123.mp4?X-Amz-Signature=..."
                 }
             }
         }
@@ -11437,7 +11437,7 @@ const docTemplate = `{
 // SwaggerInfo holds exported Swagger Info so clients can modify it
 var SwaggerInfo = &swag.Spec{
 	Version:          "1.0",
-	Host:             "grabit.test",
+	Host:             "grab-it.ru",
 	BasePath:         "/api/v1",
 	Schemes:          []string{"https"},
 	Title:            "GrabIt BFF API",

@@ -170,7 +170,7 @@ type GetCategoriesResp struct {
 
 type ListingMediaResp struct {
 	ID        string `json:"id"         example:"770e8400-e29b-41d4-a716-446655440000"`
-	URL       string `json:"url"        example:"https://media.test/listings/abc.jpg"`
+	URL       string `json:"url"        example:"https://media.grab-it.ru/listings/abc.jpg"`
 	MediaType string `json:"media_type" example:"photo"`
 	SortOrder int32  `json:"sort_order" example:"1"`
 }
@@ -230,13 +230,13 @@ type SearchListingsResp struct {
 
 type UploadMediaResp struct {
 	MediaID   string `json:"media_id"   example:"770e8400-e29b-41d4-a716-446655440000"`
-	URL       string `json:"url"        example:"https://media.test/listing-media/abc.jpg"`
+	URL       string `json:"url"        example:"https://media.grab-it.ru/listing-media/abc.jpg"`
 	MediaType string `json:"media_type" example:"photo"`
 	SortOrder int32  `json:"sort_order" example:"1"`
 }
 
 type VideoUploadURLResp struct {
-	UploadURL string `json:"upload_url" example:"https://media.test/listing-media/550e8400.../abc123.mp4?X-Amz-Signature=..."`
+	UploadURL string `json:"upload_url" example:"https://media.grab-it.ru/listing-media/550e8400.../abc123.mp4?X-Amz-Signature=..."`
 	ObjectKey string `json:"object_key" example:"550e8400-e29b-41d4-a716-446655440000/abc123-def456.mp4"`
 }
 
@@ -302,7 +302,7 @@ type BookingListingInfoResp struct {
 	Status         string  `json:"status"         example:"active"`
 	AvgRating      float64 `json:"avg_rating"     example:"4.8"`
 	ReviewCount    int32   `json:"review_count"   example:"12"`
-	CoverURL       *string `json:"cover_url"        example:"https://media.test/listing-media/abc.jpg"`
+	CoverURL       *string `json:"cover_url"        example:"https://media.grab-it.ru/listing-media/abc.jpg"`
 	OwnerIsPremium bool    `json:"owner_is_premium" example:"false"`
 }
 
