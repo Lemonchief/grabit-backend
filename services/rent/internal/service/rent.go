@@ -15,6 +15,10 @@ import (
 	"github.com/GrabIt-org/grabit-backend/services/rent/internal/repository/postgres"
 	"github.com/disintegration/imaging"
 	"github.com/google/uuid"
+
+	// Регистрирует WebP-декодер: imaging.Decode сам по себе WebP не понимает,
+	// а проверка типа файла его разрешает (image/webp).
+	_ "golang.org/x/image/webp"
 )
 
 var ErrListingLimitReached = errors.New("listing limit reached: upgrade to premium")
