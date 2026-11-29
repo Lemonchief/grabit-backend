@@ -1,0 +1,109 @@
+version: "3"
+
+dotenv: ['.env']
+
+tasks:
+  gen-auth-proto:
+    desc: "Generate auth code from proto file"
+    cmds:
+      - protoc -I proto proto/auth.proto --go_out=./gen/auth/ --go_opt=paths=source_relative --go-grpc_out=./gen/auth/ --go-grpc_opt=paths=source_relative
+
+  gen-user-proto:
+    desc: "Generate User Service gRPC code from proto/user.proto"
+    cmds:
+      - mkdir -p gen/user
+      - protoc -I proto proto/user.proto --go_out=./gen/user/ --go_opt=paths=source_relative --go-grpc_out=./gen/user/ --go-grpc_opt=paths=source_relative
+      - cd gen/user && go mod tidy
+
+  gen-rent-proto:
+    desc: "Generate Rent Service gRPC code from proto/rent.proto"
+    cmds:
+      - mkdir -p gen/rent
+      - protoc -I proto proto/rent.proto --go_out=./gen/rent/ --go_opt=paths=source_relative --go-grpc_out=./gen/rent/ --go-grpc_opt=paths=source_relative
+      - cd gen/rent && go mod tidy
+
+  gen-notification-proto:
+    desc: "Generate Notification Service gRPC code from proto/notification.proto"
+    cmds:
+      - mkdir -p gen/notification
+      - protoc -I proto proto/notification.proto --go_out=./gen/notification/ --go_opt=paths=source_relative --go-grpc_out=./gen/notification/ --go-grpc_opt=paths=source_relative
+      - cd gen/notification && go mod tidy
+
+  gen-chat-proto:
+    desc: "Generate Chat Service gRPC code from proto/chat.proto"
+    cmds:
+      - mkdir -p gen/chat
+      - protoc -I proto proto/chat.proto --go_out=./gen/chat/ --go_opt=paths=source_relative --go-grpc_out=./gen/chat/ --go-grpc_opt=paths=source_relative
+      - cd gen/chat && go mod tidy
+
+  swagger-bff:
+    desc: "Regenerate Swagger docs for BFF service"
+    dir: services/bff
+    cmds:
+      - swag init -g cmd/app/main.go -o docs
+
+  keycloak-apply:
+    desc: "Повторно применить конфиг Keycloak после изменения infra/keycloak/config/grabit.json"
+    cmds:
+      - docker compose -f docker-compose.dev.yaml restart keycloak-config
+
+  mkcert:
+    desc: "Выпустить dev-сертификат для всех локальных доменов (требует установленного mkcert)"
+    cmds:
+      - mkcert
+          -cert-file infra/traefik/cert/localhost.pem
+          -key-file  infra/traefik/cert/localhost-key.pem
+          grabit.test
+          keycloak.test
+          minio.test
+          media.test
+          rabbitmq.test
+          traefik-dashboard.test
+          adminer.test
+          mailhog.test
+          localhost
+          127.0.0.1
+          ::1
+
+  seed:
+    desc: "Наполнить БД тестовыми данными (только dev)"
+    cmds:
+      - docker cp infra/keycloak/test-users.json keycloak:/tmp/kc-test-users.json
+      - docker cp scripts/seed/kc_seed_users.sh keycloak:/tmp/kc_seed_users.sh
+      - docker exec keycloak sh /tmp/kc_seed_users.sh
+      - docker exec -i user-db psql -U $USER_DB_USER user_db < scripts/seed/user_seed.sql
+      - docker exec -i rent-db psql -U $RENT_DB_USER rent_db < scripts/seed/rent_seed.sql
+
+  seed-down:
+    desc: "Удалить тестовые данные из БД"
+    cmds:
+      - docker exec -i rent-db psql -U $RENT_DB_USER rent_db < scripts/seed/rent_seed_down.sql
+      - docker exec -i user-db psql -U $USER_DB_USER user_db < scripts/seed/user_seed_down.sql
+      - docker cp scripts/seed/kc_seed_users_down.sh keycloak:/tmp/kc_seed_users_down.sh
+      - docker exec keycloak sh /tmp/kc_seed_users_down.sh
+
+  dev:
+    desc: "Запустить dev-окружение"
+    cmds:
+      - docker compose -f docker-compose.dev.yaml up
+
+  dev-rebuild:
+    desc: "Пересобрать и запустить dev-окружение (без кэша Docker)"
+    cmds:
+      - docker compose -f docker-compose.dev.yaml up --build --no-cache
+
+  dev-clean:
+    desc: "Снести dev-окружение вместе с томами и локальными образами, затем поднять заново"
+    cmds:
+      - docker compose -f docker-compose.dev.yaml down -v --rmi local
+      - docker compose -f docker-compose.dev.yaml up --build
+
+  prod:
+    desc: "Запустить prod-окружение"
+    cmds:
+      - docker compose -f docker-compose.prod.yaml up -d
+
+  down:
+    desc: "Остановить все контейнеры"
+    cmds:
+      - docker compose down

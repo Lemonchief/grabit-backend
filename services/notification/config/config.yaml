@@ -1,0 +1,34 @@
+service_name: notification_service
+env: dev
+
+grpc:
+  host: "0.0.0.0"
+  port: "50053"
+  shutdown_timeout: 10s
+
+postgres:
+  dsn: "${NOTIFICATION_DB_DSN}"
+  max_conns: 10
+
+rabbitmq:
+  reconnect_wait: 5s
+
+keycloak:
+  jwks_url: "${KEYCLOAK_JWKS_URL}"
+  jwks_refresh_ttl: 1h
+
+user_service:
+  addr: "${USER_SERVICE_ADDR}"
+
+smtp:
+  host: "${SMTP_HOST}"
+  port: 1025
+  from: "${SMTP_FROM}"
+
+vapid:
+  public_key: "${VAPID_PUBLIC_KEY}"
+  private_key: "${VAPID_PRIVATE_KEY}"
+  subject: "${VAPID_SUBJECT}"
+
+firebase:
+  credentials_json: "${FIREBASE_CREDENTIALS_JSON}"

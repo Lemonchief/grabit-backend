@@ -1,0 +1,32 @@
+service_name: rent_service
+env: dev
+
+grpc:
+  host: "0.0.0.0"
+  port: "50052"
+  shutdown_timeout: 10s
+
+postgres:
+  dsn: "${RENT_DB_DSN}"
+  max_conns: 10
+  connect_timeout: 5s
+
+minio:
+  endpoint: "minio:9000"
+  bucket: "listing-media"
+  use_ssl: false
+  public_endpoint: "https://media.test"
+
+rabbitmq:
+  reconnect_wait: 5s
+
+keycloak:
+  jwks_url: "http://keycloak:8080/realms/grabit/protocol/openid-connect/certs"
+  jwks_refresh_ttl: 1h
+
+user_service:
+  addr: "user:50051"
+
+media:
+  max_photos: 10
+  max_videos: 1

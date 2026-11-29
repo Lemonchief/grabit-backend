@@ -1,0 +1,16 @@
+http:
+  middlewares:
+    minio-cors:
+      headers:
+        accessControlAllowOriginList:
+          - "https://grab-it.ru"
+        accessControlAllowMethods:
+          - "GET"
+          - "PUT"
+          - "HEAD"
+          - "OPTIONS"
+        accessControlAllowHeaders:
+          - "*"
+        accessControlExposeHeaders:
+          - "ETag"
+        accessControlMaxAge: 86400

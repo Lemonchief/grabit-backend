@@ -1,0 +1,181 @@
+name: grabit-dev
+
+include:
+  - path: ./infra/docker/docker-compose.dev.yaml
+
+services:
+  bff:
+    build:
+      # Context — корень монорепо, т.к. Dockerfile копирует gen/user и services/bff
+      context: .
+      dockerfile: services/bff/Dockerfile
+    container_name: bff
+    restart: unless-stopped
+    environment:
+      - CONFIG_PATH=/app/config/config.yaml
+      - KEYCLOAK_WEB_SECRET=${KEYCLOAK_WEB_SECRET}
+      - KEYCLOAK_MOBILE_SECRET=${KEYCLOAK_MOBILE_SECRET}
+      - USER_SERVICE_ADDR=user:50051
+      - RENT_SERVICE_ADDR=rent:50052
+      - NOTIFICATION_SERVICE_ADDR=notification:50053
+      - CHAT_SERVICE_ADDR=chat:50054
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://localhost:8000/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+    depends_on:
+      redis:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+      user:
+        condition: service_healthy
+      rent:
+        condition: service_healthy
+      notification:
+        condition: service_healthy
+      chat:
+        condition: service_healthy
+    networks:
+      - proxy
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=proxy"
+
+      - "traefik.http.routers.bff-secure.entrypoints=https"
+      - "traefik.http.routers.bff-secure.rule=Host(`grabit.test`) && PathPrefix(`/api/v1`)"
+      - "traefik.http.routers.bff-secure.tls=true"
+      - "traefik.http.routers.bff-secure.service=bff-service"
+
+      - "traefik.http.services.bff-service.loadbalancer.server.port=8000"
+
+  user:
+    build:
+      # Context — корень монорепо, т.к. Dockerfile копирует gen/user и services/user
+      context: .
+      dockerfile: services/user/Dockerfile
+    container_name: user
+    restart: unless-stopped
+    environment:
+      - CONFIG_PATH=/app/config/config.yaml
+      - USER_DB_DSN=postgresql://${USER_DB_USER}:${USER_DB_PASSWORD}@postgres-user:5432/user_db
+      - MINIO_ACCESS_KEY=${MINIO_ACCESS_KEY}
+      - MINIO_SECRET_KEY=${MINIO_SECRET_KEY}
+      - RABBITMQ_URL=amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672/
+      - KEYCLOAK_JWKS_URL=http://keycloak:8080/realms/grabit/protocol/openid-connect/certs
+    healthcheck:
+      test: ["CMD", "nc", "-z", "localhost", "50051"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 15s
+    depends_on:
+      postgres-user:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    networks:
+      - proxy
+
+  rent:
+    build:
+      context: .
+      dockerfile: services/rent/Dockerfile
+    container_name: rent
+    restart: unless-stopped
+    environment:
+      - CONFIG_PATH=/app/config/config.yaml
+      - RENT_DB_DSN=postgresql://${RENT_DB_USER}:${RENT_DB_PASSWORD}@postgres-rent:5432/rent_db
+      - MINIO_ACCESS_KEY=${MINIO_ACCESS_KEY}
+      - MINIO_SECRET_KEY=${MINIO_SECRET_KEY}
+      - RABBITMQ_URL=amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672/
+      - KEYCLOAK_JWKS_URL=http://keycloak:8080/realms/grabit/protocol/openid-connect/certs
+    healthcheck:
+      test: ["CMD", "nc", "-z", "localhost", "50052"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 15s
+    depends_on:
+      postgres-rent:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    networks:
+      - proxy
+
+  chat:
+    build:
+      context: .
+      dockerfile: services/chat/Dockerfile
+    container_name: chat
+    restart: unless-stopped
+    environment:
+      - CONFIG_PATH=/app/config/config.yaml
+      - CHAT_DB_DSN=postgresql://${CHAT_DB_USER}:${CHAT_DB_PASSWORD}@postgres-chat:5432/chat_db
+      - RABBITMQ_URL=amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672/
+      - KEYCLOAK_JWKS_URL=http://keycloak:8080/realms/grabit/protocol/openid-connect/certs
+    healthcheck:
+      test: ["CMD", "nc", "-z", "localhost", "50054"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 15s
+    depends_on:
+      postgres-chat:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    networks:
+      - proxy
+
+  notification:
+    build:
+      context: .
+      dockerfile: services/notification/Dockerfile
+    container_name: notification
+    restart: unless-stopped
+    environment:
+      - CONFIG_PATH=/app/config/config.yaml
+      - NOTIFICATION_DB_DSN=postgresql://${NOTIFICATION_DB_USER}:${NOTIFICATION_DB_PASSWORD}@postgres-notification:5432/notification_db
+      - RABBITMQ_URL=amqp://${RABBITMQ_USER}:${RABBITMQ_PASSWORD}@rabbitmq:5672/
+      - KEYCLOAK_JWKS_URL=http://keycloak:8080/realms/grabit/protocol/openid-connect/certs
+      - USER_SERVICE_ADDR=user:50051
+      - SMTP_HOST=mailhog
+      - SMTP_PORT=1025
+      - SMTP_FROM=noreply@grabit.test
+      - VAPID_PUBLIC_KEY=${VAPID_PUBLIC_KEY}
+      - VAPID_PRIVATE_KEY=${VAPID_PRIVATE_KEY}
+      - VAPID_SUBJECT=${VAPID_SUBJECT}
+      - FIREBASE_CREDENTIALS_JSON=${FIREBASE_CREDENTIALS_JSON}
+    healthcheck:
+      test: ["CMD", "nc", "-z", "localhost", "50053"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 15s
+    depends_on:
+      postgres-notification:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+      user:
+        condition: service_healthy
+      mailhog:
+        condition: service_started
+    networks:
+      - proxy

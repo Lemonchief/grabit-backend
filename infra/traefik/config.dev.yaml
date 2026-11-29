@@ -1,0 +1,42 @@
+#http:
+#  routers:
+#    frontend:
+#      rule: "Host(`grabit.test`)"
+#      entryPoints: [https]
+#      tls: {}
+#      service: frontend
+#      priority: 1
+#  services:
+#    frontend:
+#      loadBalancer:
+#        passHostHeader: true
+#        servers:
+#          - url: "http://host.docker.internal:5173"
+
+http:
+  middlewares:
+    minio-cors:
+      headers:
+        accessControlAllowOriginList:
+          - "https://grabit.test"
+          - "http://localhost:5173"
+        accessControlAllowMethods:
+          - "GET"
+          - "PUT"
+          - "HEAD"
+          - "OPTIONS"
+        accessControlAllowHeaders:
+          - "*"
+        accessControlExposeHeaders:
+          - "ETag"
+        accessControlMaxAge: 86400
+
+tls:
+  certificates:
+    - certFile: /etc/traefik/cert/localhost.pem
+      keyFile: /etc/traefik/cert/localhost-key.pem
+  stores:
+    default:
+      defaultCertificate:
+        certFile: /etc/traefik/cert/localhost.pem
+        keyFile: /etc/traefik/cert/localhost-key.pem

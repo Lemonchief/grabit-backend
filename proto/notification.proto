@@ -1,0 +1,99 @@
+syntax = "proto3";
+
+package notification.v1;
+
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/GrabIt-org/grabit-backend/gen/notification";
+
+service NotificationService {
+  rpc GetNotifications(GetNotificationsRequest) returns (GetNotificationsResponse);
+  rpc MarkAsRead(MarkAsReadRequest) returns (google.protobuf.Empty);
+  rpc MarkAllAsRead(google.protobuf.Empty) returns (google.protobuf.Empty);
+  rpc GetUnreadCount(google.protobuf.Empty) returns (GetUnreadCountResponse);
+
+  rpc RegisterDeviceToken(RegisterDeviceTokenRequest) returns (google.protobuf.Empty);
+  rpc UnregisterDeviceToken(UnregisterDeviceTokenRequest) returns (google.protobuf.Empty);
+
+  rpc RegisterWebPushSubscription(RegisterWebPushSubscriptionRequest) returns (RegisterWebPushSubscriptionResponse);
+  rpc UnregisterWebPushSubscription(UnregisterWebPushSubscriptionRequest) returns (google.protobuf.Empty);
+  rpc GetVapidPublicKey(google.protobuf.Empty) returns (GetVapidPublicKeyResponse);
+
+  rpc GetPreferences(google.protobuf.Empty) returns (NotificationPreferences);
+  rpc UpdatePreferences(UpdatePreferencesRequest) returns (NotificationPreferences);
+}
+
+// ─── Messages ────────────────────────────────────────────────────────────────
+
+message NotificationItem {
+  string notification_id = 1;
+  string event_type      = 2;
+  string title           = 3;
+  string body            = 4;
+  string data            = 5; // JSON: booking_id, listing_id и т.д.
+  bool   is_read         = 6;
+  google.protobuf.Timestamp created_at = 7;
+  google.protobuf.Timestamp read_at    = 8;
+}
+
+message GetNotificationsRequest {
+  int32  page      = 1;
+  int32  page_size = 2;
+  optional string filter = 3; // "all" | "unread"
+}
+
+message GetNotificationsResponse {
+  repeated NotificationItem items = 1;
+  int64 total = 2;
+}
+
+message MarkAsReadRequest {
+  repeated string notification_ids = 1;
+}
+
+message GetUnreadCountResponse {
+  int64 count = 1;
+}
+
+message RegisterDeviceTokenRequest {
+  string token    = 1;
+  string platform = 2; // "android" | "ios"
+}
+
+message UnregisterDeviceTokenRequest {
+  string token = 1;
+}
+
+message RegisterWebPushSubscriptionRequest {
+  string endpoint   = 1;
+  string p256dh     = 2;
+  string auth       = 3;
+  optional string user_agent = 4;
+}
+
+message RegisterWebPushSubscriptionResponse {
+  string subscription_id = 1;
+}
+
+message UnregisterWebPushSubscriptionRequest {
+  string subscription_id = 1;
+}
+
+message GetVapidPublicKeyResponse {
+  string public_key = 1;
+}
+
+message NotificationPreferences {
+  bool email_enabled        = 1;
+  bool mobile_push_enabled  = 2; // FCM (Android/iOS)
+  bool browser_push_enabled = 3; // Web Push (браузер)
+  bool inbox_enabled        = 4;
+}
+
+message UpdatePreferencesRequest {
+  optional bool email_enabled        = 1;
+  optional bool mobile_push_enabled  = 2;
+  optional bool browser_push_enabled = 3;
+  optional bool inbox_enabled        = 4;
+}

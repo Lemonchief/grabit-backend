@@ -1,0 +1,198 @@
+syntax = "proto3";
+
+package chat.v1;
+
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/GrabIt-org/grabit-backend/gen/chat";
+
+service ChatService {
+  // ─── Conversations ──────────────────────────────────────────────────────────
+
+  // Создать или получить диалог по listing_id. Только арендатор.
+  rpc GetOrCreateConversation(GetOrCreateConversationRequest) returns (ConversationResponse);
+  // Привязать бронь к диалогу; создаёт диалог если не было. Вызывает BFF.
+  rpc AttachBooking(AttachBookingRequest) returns (ConversationResponse);
+  // Список диалогов текущего пользователя.
+  rpc GetConversations(GetConversationsRequest) returns (GetConversationsResponse);
+  // Общий счётчик непрочитанных (бейдж в навигации).
+  rpc GetUnreadCount(google.protobuf.Empty) returns (GetUnreadCountResponse);
+
+  // ─── Messages ───────────────────────────────────────────────────────────────
+
+  // История сообщений с cursor-пагинацией (before ИЛИ after).
+  rpc GetMessages(GetMessagesRequest) returns (GetMessagesResponse);
+  // Отправить сообщение.
+  rpc SendMessage(SendMessageRequest) returns (MessageResponse);
+  // Server-side stream новых сообщений (MESSAGE, SYSTEM, TYPING).
+  rpc StreamMessages(StreamMessagesRequest) returns (stream MessageEvent);
+  // Пометить прочитанными все сообщения до message_id включительно.
+  rpc MarkRead(MarkReadRequest) returns (MarkReadResponse);
+  // Удалить сообщение (отзыв): только отправитель, только непрочитанное, 5 мин.
+  rpc DeleteMessage(DeleteMessageRequest) returns (google.protobuf.Empty);
+  // Редактировать сообщение: только отправитель, 5 мин.
+  rpc EditMessage(EditMessageRequest) returns (MessageResponse);
+  // Событие "печатает": не сохраняется в БД, in-memory рассылка.
+  rpc NotifyTyping(NotifyTypingRequest) returns (google.protobuf.Empty);
+
+  // ─── Block / Mute ────────────────────────────────────────────────────────────
+
+  rpc BlockUser(BlockUserRequest) returns (google.protobuf.Empty);
+  rpc UnblockUser(UnblockUserRequest) returns (google.protobuf.Empty);
+  rpc GetBlockedUsers(google.protobuf.Empty) returns (GetBlockedUsersResponse);
+  rpc MuteConversation(MuteConversationRequest) returns (google.protobuf.Empty);
+  rpc UnmuteConversation(UnmuteConversationRequest) returns (google.protobuf.Empty);
+}
+
+// ─── Enums ────────────────────────────────────────────────────────────────────
+
+enum MessageType {
+  TEXT   = 0;
+  SYSTEM = 1;
+}
+
+// ─── Core types ───────────────────────────────────────────────────────────────
+
+message ConversationResponse {
+  string conversation_id  = 1;
+  string listing_id       = 2;
+  string listing_title    = 3;
+  string booking_id       = 4;   // пустая строка если брони нет
+  string renter_id        = 5;
+  string owner_id         = 6;
+  int64  unread_count     = 7;
+  MessageResponse last_message = 8;
+  bool   is_muted         = 9;
+  bool   blocked_by_me    = 10;
+  bool   blocked_by_them  = 11;
+  google.protobuf.Timestamp created_at      = 12;
+  google.protobuf.Timestamp last_message_at = 13;
+}
+
+message MessageResponse {
+  string message_id       = 1;
+  string conversation_id  = 2;
+  string sender_id        = 3;   // "00000000-0000-0000-0000-000000000000" для системных
+  MessageType message_type = 4;
+  string event_type       = 5;   // для SYSTEM: "booking_created" | "booking_confirmed" | ...
+  string content          = 6;
+  string reference_id     = 7;   // для SYSTEM: booking_id (deep link)
+  bool   is_deleted       = 8;
+  bool   is_edited        = 9;
+  google.protobuf.Timestamp sent_at   = 10;
+  google.protobuf.Timestamp read_at   = 11;
+  google.protobuf.Timestamp edited_at = 12;
+}
+
+// MessageEvent — то что летит по gRPC stream (и через WS клиенту).
+message MessageEvent {
+  enum EventKind {
+    KIND_MESSAGE = 0;
+    KIND_SYSTEM  = 1;
+    KIND_TYPING  = 2;  // не сохраняется, только real-time
+  }
+  EventKind kind = 1;
+  // Поля заполнены для KIND_MESSAGE и KIND_SYSTEM; для KIND_TYPING только sender_id.
+  MessageResponse message = 2;
+}
+
+// ─── Conversation requests ────────────────────────────────────────────────────
+
+message GetOrCreateConversationRequest {
+  string listing_id    = 1;
+  string owner_id      = 2;   // BFF передаёт, верифицировано через Rent Service
+  string listing_title = 3;   // BFF передаёт для хранения в conversations
+}
+
+message AttachBookingRequest {
+  string listing_id    = 1;
+  string renter_id     = 2;
+  string booking_id    = 3;
+  string owner_id      = 4;   // нужен если диалога ещё не существует
+  string listing_title = 5;
+}
+
+message GetConversationsRequest {
+  int32  page      = 1;
+  int32  page_size = 2;
+  optional string listing_id = 3;  // фильтр для владельца
+}
+
+message GetConversationsResponse {
+  repeated ConversationResponse items = 1;
+  bool has_more = 2;
+}
+
+message GetUnreadCountResponse {
+  int64 count = 1;
+}
+
+// ─── Message requests ─────────────────────────────────────────────────────────
+
+message GetMessagesRequest {
+  string conversation_id = 1;
+  int32  limit           = 2;   // по умолчанию 50
+  optional string before_message_id = 3;  // cursor для скролла вверх
+  optional string after_message_id  = 4;  // cursor для догона после реконнекта
+}
+
+message GetMessagesResponse {
+  repeated MessageResponse items = 1;   // sorted sent_at DESC
+  bool has_more = 2;
+}
+
+message SendMessageRequest {
+  string conversation_id = 1;
+  string content         = 2;
+}
+
+message StreamMessagesRequest {
+  string conversation_id = 1;
+}
+
+message MarkReadRequest {
+  string conversation_id  = 1;
+  string last_message_id  = 2;
+}
+
+message MarkReadResponse {
+  int64 new_unread_count = 1;
+}
+
+message DeleteMessageRequest {
+  string conversation_id = 1;
+  string message_id      = 2;
+}
+
+message EditMessageRequest {
+  string conversation_id = 1;
+  string message_id      = 2;
+  string content         = 3;
+}
+
+message NotifyTypingRequest {
+  string conversation_id = 1;
+}
+
+// ─── Block / Mute requests ────────────────────────────────────────────────────
+
+message BlockUserRequest {
+  string user_id = 1;
+}
+
+message UnblockUserRequest {
+  string user_id = 1;
+}
+
+message GetBlockedUsersResponse {
+  repeated string user_ids = 1;
+}
+
+message MuteConversationRequest {
+  string conversation_id = 1;
+}
+
+message UnmuteConversationRequest {
+  string conversation_id = 1;
+}

@@ -1,0 +1,580 @@
+syntax = "proto3";
+
+package rent.v1;
+
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/GrabIt-org/grabit-backend/gen/rent";
+
+// RentService управляет объявлениями, бронированиями и отзывами.
+//
+// Авторизация: Rent Service валидирует JWT через JWKS Keycloak.
+// BFF передаёт access_token: "authorization: Bearer <token>".
+// BFF также передаёт internal user UUID: "x-internal-user-id: <uuid>".
+// gRPC-интерцептор проверяет JWT и читает x-internal-user-id для owner_id.
+//
+// Публичные методы (без авторизации): GetCategories, GetListing, SearchListings,
+// GetAvailableSlots, GetListingReviews, GetUserReviews.
+service RentService {
+  // === Категории ===
+  rpc GetCategories(GetCategoriesRequest) returns (GetCategoriesResponse);
+
+  // === Объявления ===
+  rpc CreateListing(CreateListingRequest)   returns (ListingResponse);
+  rpc UpdateListing(UpdateListingRequest)   returns (ListingResponse);
+  rpc DeleteListing(DeleteListingRequest)   returns (google.protobuf.Empty);
+  rpc GetListing(GetListingRequest)         returns (ListingResponse);
+  rpc SearchListings(SearchListingsRequest) returns (SearchListingsResponse);
+  rpc GetMyListings(GetMyListingsRequest)   returns (SearchListingsResponse);
+  rpc PauseListing(PauseListingRequest)     returns (ListingResponse);
+  rpc ResumeListing(ResumeListingRequest)   returns (ListingResponse);
+
+  // === Медиа ===
+  rpc UploadListingPhoto(UploadListingPhotoRequest)             returns (UploadListingMediaResponse);
+  rpc GetListingVideoUploadURL(GetListingVideoUploadURLRequest) returns (GetListingVideoUploadURLResponse);
+  rpc ConfirmListingVideoUpload(ConfirmListingVideoUploadRequest) returns (UploadListingMediaResponse);
+  rpc DeleteListingMedia(DeleteListingMediaRequest)             returns (google.protobuf.Empty);
+  rpc ReorderListingMedia(ReorderListingMediaRequest)           returns (google.protobuf.Empty);
+
+  // === Доступность ===
+  rpc SetAvailability(SetAvailabilityRequest)         returns (google.protobuf.Empty);
+  rpc GetAvailableSlots(GetAvailableSlotsRequest)     returns (GetAvailableSlotsResponse);
+  rpc GetListingCalendar(GetListingCalendarRequest)   returns (GetListingCalendarResponse);
+
+  // === Бронирования ===
+  rpc CreateBooking(CreateBookingRequest)             returns (BookingResponse);
+  rpc GetBooking(GetBookingRequest)                   returns (BookingResponse);
+  rpc GetRenterBookings(GetRenterBookingsRequest)     returns (GetBookingsResponse);
+  rpc GetOwnerBookings(GetOwnerBookingsRequest)       returns (GetBookingsResponse);
+  rpc GetListingBookings(GetListingBookingsRequest)   returns (GetBookingsResponse);
+  rpc ApproveBooking(ApproveBookingRequest)           returns (BookingResponse);
+  rpc RejectBooking(RejectBookingRequest)             returns (BookingResponse);
+  rpc CancelBooking(CancelBookingRequest)             returns (BookingResponse);
+  rpc RequestExtension(RequestExtensionRequest)       returns (BookingExtensionResponse);
+  rpc ApproveExtension(ExtensionActionRequest)        returns (BookingResponse);
+  rpc RejectExtension(ExtensionActionRequest)         returns (BookingExtensionResponse);
+  rpc MarkNoShow(MarkNoShowRequest)                   returns (BookingResponse);
+
+  // === Отзывы ===
+  rpc CreateReview(CreateReviewRequest)             returns (ReviewResponse);
+  rpc GetListingReviews(GetListingReviewsRequest)   returns (GetReviewsResponse);
+  rpc GetUserReviews(GetUserReviewsRequest)         returns (GetReviewsResponse);
+
+  // === Admin методы (без JWT, авторизация проверяется в BFF) ===
+  rpc AdminGetListing(GetListingRequest)                            returns (ListingResponse);
+  rpc AdminListListings(AdminListRequest)                           returns (AdminListListingsResponse);
+  rpc AdminGetBooking(GetBookingRequest)                            returns (BookingResponse);
+  rpc AdminListBookings(AdminListBookingsRequest)                   returns (AdminListBookingsResponse);
+  rpc AdminGetCategoriesWithCount(google.protobuf.Empty)           returns (AdminCategoriesWithCountResponse);
+  rpc AdminCreateCategory(AdminCategoryRequest)                    returns (AdminCategoryWithCount);
+  rpc AdminUpdateCategory(AdminUpdateCategoryRequest)              returns (AdminCategoryWithCount);
+  rpc AdminMigrateAndDeleteCategory(AdminMigrateCategoryRequest)   returns (AdminMigrateCategoryResponse);
+  rpc AdminGetRentStats(google.protobuf.Empty)                     returns (AdminRentStatsResponse);
+  rpc AdminDeleteListing(AdminListingIDRequest)                   returns (google.protobuf.Empty);
+  rpc AdminPauseUserListings(AdminOwnerRequest)                   returns (AdminActionCountResponse);
+  rpc AdminCancelUserBookings(AdminOwnerRequest)                  returns (AdminActionCountResponse);
+  rpc AdminListReviews(AdminListRequest)                          returns (AdminListReviewsResponse);
+  rpc AdminDeleteReview(AdminReviewIDRequest)                     returns (google.protobuf.Empty);
+}
+
+// ─── Категории ───────────────────────────────────────────────────────────────
+
+message GetCategoriesRequest {
+  optional int32  parent_id = 1; // если не задан — возвращает все категории
+  optional string lang      = 2; // "ru" | "en", по умолчанию "ru"
+}
+
+message GetCategoriesResponse {
+  repeated CategoryResponse categories = 1;
+}
+
+message CategoryShortResponse {
+  int32  id   = 1;
+  string name = 2;
+}
+
+message CategoryResponse {
+  int32          id         = 1;
+  optional int32 parent_id  = 2;
+  string         name       = 3;
+  string         slug       = 4;
+  int32          sort_order = 5;
+}
+
+// ─── Вспомогательные типы ────────────────────────────────────────────────────
+
+message ListingAttribute {
+  string key   = 1;
+  string value = 2;
+}
+
+message ListingMedia {
+  string id         = 1;
+  string url        = 2;
+  string media_type = 3; // "photo" | "video"
+  int32  sort_order = 4;
+}
+
+// HourList — список часов (0-23) для одного дня недели.
+message HourList {
+  repeated int32 hours = 1;
+}
+
+// ─── Объявления ──────────────────────────────────────────────────────────────
+
+message CreateListingRequest {
+  string title          = 1;
+  string description    = 2;
+  int32  category_id    = 3;
+  double price_per_hour = 4;
+  int32  quantity       = 5;
+  optional int32  buffer_hours = 6;
+  optional double lat          = 7;
+  optional double lon          = 8;
+  optional string address      = 9;
+  repeated ListingAttribute attributes = 10;
+  optional string lang = 11; // "ru" | "en", по умолчанию "ru"
+}
+
+message UpdateListingRequest {
+  string listing_id     = 1;
+  optional string title          = 2;
+  optional string description    = 3;
+  optional int32  category_id    = 4;
+  optional double price_per_hour = 5;
+  optional int32  quantity       = 6;
+  optional int32  buffer_hours   = 7;
+  optional double lat            = 8;
+  optional double lon            = 9;
+  optional string address        = 10;
+  // Если непустой — полностью заменяет атрибуты объявления
+  repeated ListingAttribute attributes = 11;
+  optional string lang = 12; // "ru" | "en", по умолчанию "ru"
+}
+
+message DeleteListingRequest {
+  string listing_id = 1;
+}
+
+message GetListingRequest {
+  string          listing_id = 1;
+  optional string lang       = 2; // "ru" | "en", по умолчанию "ru"
+}
+
+message SearchListingsRequest {
+  optional string query       = 1;  // полнотекстовый поиск
+  optional int32  category_id = 2;
+  optional double lat         = 3;
+  optional double lon         = 4;
+  optional double radius_km   = 5;
+  optional double min_price   = 6;
+  optional double max_price   = 7;
+  optional string start_time  = 8;  // RFC3339 — фильтр по доступности
+  optional string end_time    = 9;
+  optional int32  quantity    = 10;
+  int32 page      = 11;
+  int32 page_size = 12;
+  optional string owner_id    = 13; // internal user UUID — фильтр по владельцу
+  optional string lang        = 14; // "ru" | "en", по умолчанию "ru"
+  string          sort        = 15; // new|old|cheap|expensive|popular|highRating|lowRating, default: new
+}
+
+message ListingSummaryResponse {
+  string listing_id     = 1;
+  string owner_id       = 2;
+  string title          = 3;
+  double price_per_hour = 4;
+  optional string address = 5;
+  string status         = 6;
+  double avg_rating     = 7;
+  int32  review_count   = 8;
+  repeated ListingMedia media = 9; // только фото, максимум 5
+  google.protobuf.Timestamp created_at = 10;
+  bool owner_is_premium = 11;
+  optional double lat = 12;
+  optional double lon = 13;
+  CategoryShortResponse category = 14;
+}
+
+message SearchListingsResponse {
+  repeated ListingSummaryResponse items = 1;
+  int64 total     = 2;
+  int32 page      = 3;
+  int32 page_size = 4;
+}
+
+message GetMyListingsRequest {
+  optional string status = 1; // фильтр по статусу
+  int32 page      = 2;
+  int32 page_size = 3;
+  optional string lang   = 4; // "ru" | "en", по умолчанию "ru"
+}
+
+message PauseListingRequest  { string listing_id = 1; optional string lang = 2; }
+message ResumeListingRequest { string listing_id = 1; optional string lang = 2; }
+
+message ListingResponse {
+  string           listing_id    = 1;
+  string           owner_id      = 2;  // internal user UUID владельца
+  string           title         = 3;
+  string           description   = 4;
+  CategoryResponse category      = 5;
+  double           price_per_hour = 6;
+  int32  quantity       = 7;
+  int32  buffer_hours   = 8;
+  optional double lat     = 9;
+  optional double lon     = 10;
+  optional string address = 11;
+  string status           = 12;
+  double avg_rating       = 13;
+  int32  review_count     = 14;
+  repeated ListingMedia     media      = 15;
+  repeated ListingAttribute attributes = 16;
+  google.protobuf.Timestamp created_at = 17;
+  google.protobuf.Timestamp updated_at = 18;
+  bool owner_is_premium = 19;
+  optional string available_from  = 20; // "YYYY-MM-DD", null если расписания нет или все периоды истекли
+  optional string available_until = 21; // "YYYY-MM-DD"
+}
+
+// ─── Медиа ───────────────────────────────────────────────────────────────────
+
+message UploadListingPhotoRequest {
+  string listing_id = 1;
+  bytes  data       = 2;
+  int32  sort_order = 3; // 1..max_photos, определяется фронтом
+}
+
+message GetListingVideoUploadURLRequest {
+  string listing_id = 1;
+}
+
+message GetListingVideoUploadURLResponse {
+  string upload_url  = 1; // presigned PUT URL (TTL 15 мин)
+  string object_key  = 2; // "{listingID}/{mediaID}.mp4"
+}
+
+message ConfirmListingVideoUploadRequest {
+  string listing_id  = 1;
+  string object_key  = 2;
+  int32  sort_order  = 3; // 1..max_videos, определяется фронтом
+}
+
+message UploadListingMediaResponse {
+  string media_id   = 1;
+  string url        = 2;
+  string media_type = 3; // "photo" | "video"
+  int32  sort_order = 4;
+}
+
+message DeleteListingMediaRequest {
+  string media_id = 1;
+}
+
+message MediaReorderItem {
+  string media_id   = 1;
+  int32  sort_order = 2;
+}
+
+message ReorderListingMediaRequest {
+  string listing_id = 1;
+  string media_type = 2; // "photo" | "video"
+  repeated MediaReorderItem items = 3;
+}
+
+// ─── Доступность ─────────────────────────────────────────────────────────────
+
+// AvailabilityPeriod описывает доступность объявления на временной период.
+// weekday_hours: ключ = день недели (1=пн, 7=вс), значение = список часов начала (0-23).
+message AvailabilityPeriod {
+  string                valid_from    = 1;  // YYYY-MM-DD
+  string                valid_until   = 2;  // YYYY-MM-DD
+  map<int32, HourList>  weekday_hours = 3;
+}
+
+message SetAvailabilityRequest {
+  string                     listing_id = 1;
+  repeated AvailabilityPeriod periods   = 2;
+}
+
+message GetAvailableSlotsRequest {
+  string listing_id = 1;
+  string date       = 2;  // YYYY-MM-DD
+}
+
+message GetAvailableSlotsResponse {
+  string         date            = 1;  // YYYY-MM-DD
+  repeated int32 available_hours = 2;  // часы начала доступных слотов (0-23)
+}
+
+message GetListingCalendarRequest {
+  string listing_id = 1;
+  int32  year       = 2;
+  int32  month      = 3;
+}
+
+// CalendarDay — загруженность одного дня месяца.
+// utilization: 0–100 (% занятых часов по расписанию); не задан если день вне расписания.
+message CalendarDay {
+  string         date        = 1;  // YYYY-MM-DD
+  optional int32 utilization = 2;
+}
+
+message GetListingCalendarResponse {
+  string               listing_id = 1;
+  int32                year       = 2;
+  int32                month      = 3;
+  repeated CalendarDay days       = 4;
+}
+
+// ─── Бронирования ─────────────────────────────────────────────────────────────
+
+message CreateBookingRequest {
+  string listing_id = 1;
+  int32  quantity   = 2;
+  string start_time = 3;  // RFC3339, выровнено по часам
+  string end_time   = 4;  // RFC3339, выровнено по часам
+}
+
+message GetBookingRequest { string booking_id = 1; }
+
+message GetRenterBookingsRequest {
+  optional string status = 1;
+  int32 page      = 2;
+  int32 page_size = 3;
+}
+
+message GetOwnerBookingsRequest {
+  optional string status = 1;
+  int32 page      = 2;
+  int32 page_size = 3;
+}
+
+message GetListingBookingsRequest {
+  string         listing_id = 1;
+  optional string status    = 2;
+  int32 page                = 3;
+  int32 page_size           = 4;
+}
+
+message ApproveBookingRequest { string booking_id = 1; }
+
+message RejectBookingRequest {
+  string         booking_id = 1;
+  optional string reason    = 2;
+}
+
+message CancelBookingRequest {
+  string         booking_id = 1;
+  optional string reason    = 2;
+}
+
+message RequestExtensionRequest {
+  string booking_id   = 1;
+  string new_end_time = 2;  // RFC3339
+}
+
+message ExtensionActionRequest {
+  string booking_id = 1;
+}
+
+message BookingExtensionResponse {
+  string id           = 1;
+  string booking_id   = 2;
+  string new_end_time = 3;  // RFC3339
+  string status       = 4;  // "pending" | "approved" | "rejected"
+  google.protobuf.Timestamp created_at = 5;
+  google.protobuf.Timestamp updated_at = 6;
+}
+
+message MarkNoShowRequest { string booking_id = 1; }
+
+message BookingResponse {
+  string booking_id           = 1;
+  string listing_id           = 2;
+  string renter_id            = 3;  // internal user UUID
+  int32  quantity             = 4;
+  string start_time           = 5;  // RFC3339
+  string end_time             = 6;  // RFC3339
+  string status               = 7;
+  optional string cancelled_by = 8; // "owner" | "renter" | "system"; только при status=cancelled
+  double total_price          = 9;
+  google.protobuf.Timestamp created_at = 10;
+  google.protobuf.Timestamp updated_at = 11;
+  optional BookingExtensionResponse pending_extension = 12; // только при status=active
+  bool renter_is_premium           = 13;
+  optional string owner_phone      = 14; // только при approved/active/completed
+  optional string renter_phone     = 15; // только при approved/active/completed
+  bool has_my_review               = 16;
+}
+
+// BookingListingInfo — краткая информация об объявлении внутри списка бронирований.
+message BookingListingInfo {
+  string listing_id     = 1;
+  string owner_id       = 2;
+  string title          = 3;
+  double price_per_hour = 4;
+  optional string address   = 5;
+  string status             = 6;
+  double avg_rating         = 7;
+  int32  review_count       = 8;
+  optional string cover_url = 9;  // URL первого фото; null если фото нет
+  bool owner_is_premium     = 10;
+}
+
+// BookingListItem — элемент списка бронирований с вложенным объявлением.
+message BookingListItem {
+  string booking_id            = 1;
+  string renter_id             = 2;
+  int32  quantity              = 3;
+  string start_time            = 4;  // RFC3339
+  string end_time              = 5;  // RFC3339
+  string status                = 6;
+  optional string cancelled_by = 7; // "owner" | "renter" | "system"; только при status=cancelled
+  double total_price           = 8;
+  google.protobuf.Timestamp created_at = 9;
+  google.protobuf.Timestamp updated_at = 10;
+  BookingListingInfo listing   = 11;
+  bool renter_is_premium       = 12;
+  bool has_my_review           = 13;
+}
+
+message GetBookingsResponse {
+  repeated BookingListItem items = 1;
+  int64 total     = 2;
+  int32 page      = 3;
+  int32 page_size = 4;
+}
+
+// ─── Отзывы ───────────────────────────────────────────────────────────────────
+
+message CreateReviewRequest {
+  string         booking_id  = 1;
+  string         review_type = 2;  // "owner_to_renter" | "renter_to_listing"
+  int32          rating      = 3;  // 1-5
+  optional string comment    = 4;
+}
+
+message GetListingReviewsRequest {
+  string         listing_id    = 1;
+  int32          page          = 2;
+  int32          page_size     = 3;
+  string         sort          = 4; // new|old|high|low, default: new
+  repeated int32 rating_filter = 5; // 1-5; empty = all
+}
+
+message GetUserReviewsRequest {
+  string         user_id       = 1;  // internal user UUID
+  int32          page          = 2;
+  int32          page_size     = 3;
+  string         sort          = 4; // new|old|high|low, default: new
+  repeated int32 rating_filter = 5; // 1-5; empty = all
+}
+
+message ReviewResponse {
+  string         review_id   = 1;
+  string         booking_id  = 2;
+  string         listing_id  = 3;
+  string         author_id   = 4;  // internal user UUID
+  optional string target_id  = 5;  // internal user UUID (NULL для renter_to_listing)
+  string         review_type = 6;
+  int32          rating      = 7;
+  string         comment     = 8;
+  google.protobuf.Timestamp created_at = 9;
+  bool           author_is_premium = 10;
+}
+
+message GetReviewsResponse {
+  repeated ReviewResponse items = 1;
+  int64 total     = 2;
+  int32 page      = 3;
+  int32 page_size = 4;
+}
+
+// ─── Admin messages ───────────────────────────────────────────────────────────
+
+message AdminListRequest {
+  int32 limit  = 1;
+  int32 offset = 2;
+}
+
+message AdminListListingsResponse {
+  repeated ListingSummaryResponse listings = 1;
+  int64                           total    = 2;
+}
+
+message AdminListBookingsRequest {
+  int32           limit  = 1;
+  int32           offset = 2;
+  optional string status = 3;
+}
+
+message AdminListBookingsResponse {
+  repeated BookingListItem bookings = 1;
+  int64                    total    = 2;
+}
+
+message AdminCategoryWithCount {
+  int32          id            = 1;
+  optional int32 parent_id    = 2;
+  string         name_ru      = 3;
+  string         name_en      = 4;
+  string         slug         = 5;
+  int32          sort_order   = 6;
+  int64          listing_count = 7;
+}
+
+message AdminCategoriesWithCountResponse {
+  repeated AdminCategoryWithCount categories = 1;
+}
+
+message AdminCategoryRequest {
+  string         name_ru    = 1;
+  string         name_en    = 2;
+  optional int32 parent_id  = 3;
+  optional int32 sort_order = 4;
+}
+
+message AdminUpdateCategoryRequest {
+  int32  id      = 1;
+  string name_ru = 2;
+  string name_en = 3;
+}
+
+message AdminMigrateCategoryRequest {
+  int32 from_id = 1;
+  int32 to_id   = 2;
+}
+
+message AdminMigrateCategoryResponse {
+  int64 migrated_count = 1;
+}
+
+message AdminRentStatsResponse {
+  map<string, int64> listings_by_status = 1;
+  map<string, int64> bookings_by_status = 2;
+  double             total_revenue      = 3;
+  int64              total_reviews      = 4;
+}
+
+message AdminListingIDRequest    { string listing_id = 1; }
+message AdminOwnerRequest        { string user_id    = 1; }
+message AdminActionCountResponse { int64  count      = 1; }
+message AdminReviewIDRequest     { string review_id  = 1; }
+
+message AdminReviewRecord {
+  string review_id   = 1;
+  string booking_id  = 2;
+  string listing_id  = 3;
+  string author_id   = 4;
+  string review_type = 5;
+  int32  rating      = 6;
+  string comment     = 7;
+  google.protobuf.Timestamp created_at = 8;
+}
+
+message AdminListReviewsResponse {
+  repeated AdminReviewRecord reviews = 1;
+  int64                      total   = 2;
+}
